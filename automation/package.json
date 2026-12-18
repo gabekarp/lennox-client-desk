@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Måndagsjobbet för Klientdesk: dagordningar och veckouppdateringar i Teams",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "dependencies": {
     "docx": "9.5.1"
   }
