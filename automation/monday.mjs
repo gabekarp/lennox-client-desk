@@ -2,37 +2,24 @@
 // Körs av GitHub Actions (.github/workflows/monday.yml) varje måndag:
 //   1. läser veckans möten i kalendern (calendarUser i config.js)
 //   2. skapar en Word-dagordning per kundmöte i kundens SharePoint-mapp
-//   3. postar veckouppdateringen i varje kunds Teams-kanal via kanalens Workflows-webhook
+//   3. postar veckouppdateringen i varje kunds Teams-kanal via kanalens Workflows-webhook,
+//      med månadens tid från Fortnox (_klientdesk/tid.json) om den finns
 //   4. skriver vad som hände i _klientdesk/state.json så att appen kan visa det
 // Loggen innehåller bara antal, aldrig kundnamn eller mötesrubriker.
 
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
-import vm from 'node:vm';
+import { C, readConfig, graphClient, mergeClients, isMain } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
-const here = path.dirname(fileURLToPath(import.meta.url));
-const C = require(path.join(here, '..', 'core.js'));
 const docx = require('docx');
-
-const G = 'https://graph.microsoft.com/v1.0';
-const CFG_DIR = '_klientdesk';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
-export function readConfig(file = path.join(here, '..', 'config.js')) {
-  const ctx = { window: {} };
-  vm.runInNewContext(readFileSync(file, 'utf8'), ctx);
-  return ctx.window.CLIENT_DESK || {};
-}
+export { readConfig };
 
 export async function run({ env = process.env, fetch = globalThis.fetch, now = () => new Date(), sleep = ms => new Promise(r => setTimeout(r, ms)), log = console.log } = {}) {
   const CD = readConfig(env.CONFIG_FILE || undefined);
   const force = env.FORCE === 'true', manual = env.MANUAL === 'true', dry = env.DRY_RUN === 'true';
   const need = ['siteUrl', 'calendarUser'].filter(k => !CD[k]);
   if (need.length) throw new Error(`config.js saknar ${need.join(', ')}`);
-  for (const k of ['AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET']) if (!env[k]) throw new Error(`GitHub-secret ${k} saknas`);
 
   /* ---- rätt tid? (GitHub kör jobbet varje timme på måndagsmorgonen; bara en körning gör jobbet) ---- */
   const [hh, mm] = String(CD.mondayTime || '08:00').split(':').map(Number);
@@ -42,54 +29,9 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     if (target - start > 25 * 60e3) { log(`För tidigt (${C.fT(start)}) – en senare körning tar det.`); return { skipped: 'early' }; }
   }
 
-  /* ---- Microsoft Graph med appens egen behörighet ---- */
-  let tok = '';
-  async function token() {
-    const body = new URLSearchParams({ client_id: env.AZURE_CLIENT_ID, client_secret: env.AZURE_CLIENT_SECRET, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' });
-    const r = await fetch(`https://login.microsoftonline.com/${env.AZURE_TENANT_ID || CD.tenantId}/oauth2/v2.0/token`, { method: 'POST', body });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error('Inloggningen mot Microsoft misslyckades: ' + String(j.error_description || j.error || r.status).split('\n')[0]);
-    return j.access_token;
-  }
-  async function g(p, o = {}) {
-    tok ||= await token();
-    const h = { Authorization: 'Bearer ' + tok, ...(o.headers || {}) };
-    let body = o.body;
-    if (body && !(body instanceof Uint8Array) && typeof body !== 'string') { h['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
-    for (let a = 0; ; a++) {
-      const r = await fetch(p.startsWith('http') ? p : G + p, { method: o.method || 'GET', headers: h, body });
-      if ((r.status === 429 || r.status === 503 || r.status === 504) && a < 4) { await sleep((+r.headers.get('Retry-After') || 3) * 1000); continue; }
-      if (r.status === 404 && o.ok404) return null;
-      if (r.status === 409 && o.ok409) return { conflict: true };
-      if (!r.ok) { let m = r.statusText; try { m = (await r.json()).error?.message || m; } catch {} throw new Error(`${m} (${r.status})`); }
-      if (o.json === false) return r;
-      return r.status === 204 ? {} : r.json();
-    }
-  }
-  async function gAll(p) { const out = []; let u = p; while (u) { const j = await g(u); out.push(...(j.value || [])); u = j['@odata.nextLink']; } return out; }
-  const enc = p => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
-
-  /* ---- SharePoint ---- */
-  const u = new URL(CD.siteUrl.trim()), sm = u.pathname.match(/^\/(sites|teams)\/[^/]+/i);
-  const site = await g(`/sites/${u.hostname}${sm ? ':' + sm[0] : ''}?$select=id`);
-  let drive;
-  if (CD.library) { const all = (await g(`/sites/${site.id}/drives?$select=id,name`)).value; drive = all.find(x => C.fold(x.name) === C.fold(CD.library)); if (!drive) throw new Error('Dokumentbiblioteket i config.js hittades inte'); }
-  else drive = await g(`/sites/${site.id}/drive?$select=id`);
-  const root = CD.clientsFolder ? await g(`/drives/${drive.id}/root:/${enc(CD.clientsFolder)}?$select=id`, { ok404: true }) : await g(`/drives/${drive.id}/root?$select=id`);
-  if (!root) throw new Error('Kundmappen i config.js hittades inte');
-  const readJson = async name => { const r = await g(`/drives/${drive.id}/items/${root.id}:/${CFG_DIR}/${name}:/content`, { ok404: true, json: false }); return r ? r.json() : null; };
-  async function ensureFolder(parentId, p) {
-    let id = parentId;
-    for (const seg of p.split('/').filter(Boolean)) {
-      const ex = await g(`/drives/${drive.id}/items/${id}:/${encodeURIComponent(seg)}?$select=id`, { ok404: true });
-      id = ex ? ex.id : (await g(`/drives/${drive.id}/items/${id}/children`, { method: 'POST', body: { name: seg, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' } })).id;
-    }
-    return id;
-  }
-  const writeJson = async (name, data) => {
-    const fid = await ensureFolder(root.id, CFG_DIR);
-    await g(`/drives/${drive.id}/items/${fid}:/${name}:/content`, { method: 'PUT', body: JSON.stringify(data, null, 2), headers: { 'Content-Type': 'application/json' } });
-  };
+  /* ---- Microsoft 365 (appens egen behörighet) ---- */
+  const { g, gAll, enc, open } = graphClient({ env, fetch, sleep, CD });
+  const { site, drive, root, ensureFolder, readJson, writeJson } = await open();
 
   const cfg = (await readJson('config.json')) || {};
   if (!cfg.clients) { log('Inga kundinställningar än – öppna Klientdesk och spara inställningarna först.'); return { skipped: 'no-config' }; }
@@ -101,12 +43,9 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
   if (!manual && !force) { const wait = target - now(); if (wait > 0) { log(`Väntar ${Math.ceil(wait / 60e3)} min till kl. ${CD.mondayTime}.`); await sleep(wait); } }
 
   /* ---- kunder (samma ordning och kortnamn som appen) ---- */
-  const folders = (await gAll(`/drives/${drive.id}/items/${root.id}/children?$top=200&$select=id,name,folder,webUrl`)).filter(f => f.folder && !/^[_.]/.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
-  const seen = {};
-  const clients = folders.map(f => {
-    const c = cfg.clients[f.name] || {}; let s = C.slug(f.name); if (seen[s]) s += '-' + (++seen[s]); else seen[s] = 1;
-    return { id: f.id, name: f.name, webUrl: f.webUrl, slug: s, domains: c.domains || [], keywords: c.keywords || [], webhook: c.webhook || '', listId: c.listId || '', listUrl: c.listUrl || '', agendaFolder: c.agendaFolder || '', hidden: !!c.hidden };
-  }).filter(c => !c.hidden);
+  const folders = await gAll(`/drives/${drive.id}/items/${root.id}/children?$top=200&$select=id,name,folder,webUrl`);
+  const clients = mergeClients(folders, cfg.clients).filter(c => !c.hidden);
+  const tid = await readJson('tid.json').catch(() => null);
   log(`${clients.length} kunder, ${clients.filter(c => c.webhook).length} med webhook.`);
 
   /* ---- åtgärder ---- */
@@ -157,7 +96,8 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     if (!c.webhook) continue;
     if (!ev.length && !its.some(i => i.status !== 'Klar')) { run.clients[c.name] = { posted: false, skipped: 'inget att rapportera' }; continue; }
     const desk = CD.appUrl ? CD.appUrl.replace(/#.*$/, '') + '#c-' + c.slug : '';
-    const model = C.updateModel({ client: c, week, events: ev, items: its, agendas, intro: cfg.intro, outro: cfg.outro, links: { list: c.listUrl, desk, folder: c.webUrl }, now: day });
+    const model = C.updateModel({ client: c, week, events: ev, items: its, agendas, intro: cfg.intro, outro: cfg.outro, links: { list: c.listUrl, desk, folder: c.webUrl }, now: day,
+      time: tid ? C.timeSummary(tid, C.fortnoxNumbers(c, tid).numbers, c.budget, day) : null });
     if (dry) { run.clients[c.name] = { posted: false, dryRun: true }; continue; }
     try {
       const r = await fetch(c.webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(C.webhookPayload(C.updateCard(model))) });
@@ -177,6 +117,6 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
   return { posted, created, errors };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (isMain(import.meta.url)) {
   run().then(r => { if (r?.errors) process.exitCode = 1; }).catch(e => { console.error('Fel: ' + e.message); process.exitCode = 1; });
 }

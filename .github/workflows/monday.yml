@@ -40,6 +40,17 @@ jobs:
       - name: Installera
         working-directory: automation
         run: npm ci --omit=dev --no-audit --no-fund
+      - name: Hämta färsk tid från Fortnox
+        working-directory: automation
+        run: node fortnox.mjs
+        continue-on-error: true
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FORTNOX_CLIENT_ID: ${{ secrets.FORTNOX_CLIENT_ID }}
+          FORTNOX_CLIENT_SECRET: ${{ secrets.FORTNOX_CLIENT_SECRET }}
+          FORTNOX_TENANT_ID: ${{ secrets.FORTNOX_TENANT_ID }}
       - name: Skapa dagordningar och posta veckouppdateringar
         working-directory: automation
         run: node monday.mjs

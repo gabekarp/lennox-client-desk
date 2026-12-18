@@ -5,6 +5,7 @@ Projektdesk för Lennox kundarbete, byggd på Microsoft 365.
 - **Alla kunder**: veckans möten, öppna och försenade åtgärder, nästa möte, kommentarer från Teams och om veckouppdateringen är postad.
 - **En sida per kund**: kommande möten, åtgärder, kundens SharePoint-mappar och senast ändrade filer, filsök, kommentarer från Teams och veckouppdateringen.
 - **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna åtgärder per ansvarig.
+- **Tid från Fortnox**: tid kvar av månadens timmar per kund och hur mycket var och en har lagt. Siffrorna hämtas från Fortnox varje timme på vardagar och står också i måndagens veckouppdatering.
 - **I Teams**: varje kanal har kundens åtgärdslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till åtgärder med ett klick.
 
 Adress: **https://gabekarp.github.io/lennox-client-desk/**
@@ -18,6 +19,7 @@ Adress: **https://gabekarp.github.io/lennox-client-desk/**
 | Åtgärder | En SharePoint-lista per kund, ”Åtgärder – Kundnamn” | Skapas automatiskt. Läggs som flik i kundens Teams-kanal. |
 | Inställningar | `Kundmappen/_klientdesk/config.json` | Team, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
 | Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
+| Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. |
 | Postning i Teams | En Workflows-webhook per kanal | Microsoft tillåter inte att ett automatiskt jobb postar vanliga kanalmeddelanden direkt, så inlägget går via kanalens arbetsflöde och visas som ”Gabe Karp via Workflows”. |
 
 ## Installation
@@ -135,6 +137,27 @@ Adressen fungerar som en nyckel: den som har den kan posta i kanalen. Dela den i
 - med **dry_run** ikryssat läser jobbet allt men skapar och postar ingenting. Loggen visar antal kunder, möten och vad som skulle hända.
 - utan kryss körs allt direkt, en gång per vecka. Kryssa i **force** för att köra igen samma vecka.
 
+### 8. Fortnox-tid
+
+Kräver att Lennox Fortnox har licens för tidredovisning och en integrationslicens (ingår i de flesta paket).
+
+1. **Registrera appen i Fortnox.** Logga in på [Fortnox utvecklarportal](https://apps.fortnox.se/developer) med ett Fortnox-konto. Det kan vara ett eget utvecklarkonto, det behöver inte vara Lennox. Skapa en app som heter `Klientdesk`:
+   - Behörigheter: **Tidredovisning** (`timereporting`) och **Företagsinformation** (`companyinformation`).
+   - Omdirigerings-URI: `https://gabekarp.github.io/lennox-client-desk/fortnox.html`
+   - Slå på **servicekonto**, alltså att bara en administratör kan aktivera.
+   - Kopiera **Client-ID** och **Client-Secret**.
+2. Lägg in Client-ID som `fortnoxClientId` i `config.js`. Det är inte hemligt.
+3. Lägg in två GitHub-hemligheter: `FORTNOX_CLIENT_ID` och `FORTNOX_CLIENT_SECRET`.
+4. **Anslut.** En systemadministratör i Lennox Fortnox öppnar Klientdesk och klickar på **Inställningar → Fortnox → Anslut Fortnox**, och godkänner sedan. Fortnox skickar personen till en sida med en engångskod. Inom 10 minuter: **Actions → Fortnox-tid → Run workflow**, klistra in koden och kör.
+   Därefter loggar jobbet in med Fortnox servicekonto (Client Credentials). Det finns inga lösenord eller refresh-tokens som behöver förnyas.
+5. **Per kund** under Inställningar → Kunder anger du:
+   - **Fortnox-kundnummer** (flera går att ange med komma). Kunder som heter samma sak i Fortnox kopplas automatiskt.
+   - **Timmar per månad**.
+
+Det som räknas är arbetad tid i Fortnox på kundens kundnummer. Frånvaro räknas inte. ”Före plan” betyder att mer tid har gått åt än vad månadens passerade vardagar motsvarar.
+
+Tiden står också i veckouppdateringen i kundens Teams-kanal, så alla i kanalen ser den.
+
 ## Varje vecka
 
 - **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
@@ -171,6 +194,9 @@ Adressen fungerar som en nyckel: den som har den kan posta i kanalen. Dela den i
 | ”Kunde inte läsa kanalen” | Du måste vara medlem i kanalen, och `ChannelMessage.Read.All` måste vara godkänd. |
 | Jobbet: *Inloggningen mot Microsoft misslyckades* | Kontrollera de tre GitHub-hemligheterna och att hemligheten inte har gått ut. |
 | Jobbet: *Access denied* mot SharePoint | Steg 3.4, behörigheten `write` på kundwebbplatsen, saknas. |
+| Fortnox-tid: *Fortnox godtog inte koden* | Koden gäller i 10 minuter och bara en gång. Anslut igen från Inställningar → Fortnox. |
+| Fortnox-tid: *Inloggningen mot Fortnox misslyckades* | Kontrollera `FORTNOX_CLIENT_ID` och `FORTNOX_CLIENT_SECRET`, och att anslutningen inte har tagits bort i Fortnox. |
+| En kund visar ”Inte kopplad” under tid | Ange kundens Fortnox-kundnummer under Inställningar → Kunder. Inställningar → Fortnox listar tid på okopplade kunder. |
 | Jobbet: *webhooken svarade 4xx* | Flödet i kanalen är avstängt eller borttaget. Skapa ett nytt och klistra in den nya adressen. |
 
 ## Filer
@@ -181,6 +207,10 @@ Adressen fungerar som en nyckel: den som har den kan posta i kanalen. Dela den i
 | `core.js` | Delad logik: datum, mötesmatchning, dagordningen och veckouppdateringen |
 | `config.js` | Inställningar för installationen |
 | `vendor/` | Microsofts inloggningsbibliotek (MSAL 4.30.0) och docx 9.5.1 för Word |
+| `fortnox.html` | Sidan Fortnox skickar tillbaka till när anslutningen godkänts |
 | `automation/monday.mjs` | Måndagsjobbet |
+| `automation/fortnox.mjs` | Hämtar tid från Fortnox |
+| `automation/lib.mjs` | Delad kod för jobben |
 | `.github/workflows/monday.yml` | Schemat för måndagsjobbet |
+| `.github/workflows/fortnox.yml` | Schemat för Fortnox-tid |
 | `.github/workflows/pages.yml` | Publicering till GitHub Pages |

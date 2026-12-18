@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anslut Fortnox · Klientdesk</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f1ed'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' text-anchor='middle' fill='%23141414'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--side:#f5f1ed;--ink:#141414;--ink2:#5f5a54;--line:#e5dfd8;--acc:#7451fa;--red:#c92f2f;--ok:#2f8f5b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--side);color:var(--ink);font:16px/1.55 Inter,"Helvetica Neue",Arial,sans-serif}
+main{max-width:620px;margin:8vh auto;padding:36px 36px 30px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.wm{font:400 22px/1 Newsreader,Georgia,serif;letter-spacing:.07em;text-transform:uppercase}
+.wm span{font:13px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink2);margin-left:8px}
+h1{font:400 34px/1.1 Newsreader,Georgia,serif;margin:26px 0 10px}
+p{color:var(--ink2);margin:0 0 16px}
+.code{display:flex;gap:8px;margin:18px 0 24px}
+.code input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:15px ui-monospace,Menlo,Consolas,monospace;background:var(--side)}
+button,.btn{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:500 15px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+ol{padding-left:22px;margin:0 0 20px}
+li{margin-bottom:10px}
+a{color:var(--acc);font-weight:500}
+.err{color:var(--red)}
+.hint{font-size:13px;color:var(--ink2)}
+@media(max-width:600px){main{margin:0;border-radius:0;border:0;padding:24px 18px}.code{flex-direction:column}}
+</style>
+</head>
+<body>
+<main id="m"><div class="wm">Lennox<span>Klientdesk</span></div><h1>Anslut Fortnox</h1><p>Läser svaret från Fortnox…</p></main>
+<script src="config.js"></script>
+<script>
+{
+  const CD = window.CLIENT_DESK || {}, q = new URLSearchParams(location.search), m = document.getElementById('m');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const wf = CD.repo ? `https://github.com/${CD.repo}/actions/workflows/fortnox.yml` : '';
+  const head = '<div class="wm">Lennox<span>Klientdesk</span></div>';
+  const code = q.get('code'), err = q.get('error');
+  if (code || err) history.replaceState(null, '', location.pathname);
+  if (err) {
+    m.innerHTML = `${head}<h1>Fortnox avbröt anslutningen</h1><p class="err">${esc(q.get('error_description') || err)}</p><p>Det är bara en systemadministratör i Fortnox som kan godkänna integrationen. Försök igen från Klientdesk › Inställningar › Fortnox.</p><a class="btn" href="./#settings">Tillbaka till Klientdesk</a>`;
+  } else if (code) {
+    m.innerHTML = `${head}<h1>Ett steg kvar</h1><p>Fortnox har godkänt Klientdesk. Kör nu GitHub-jobbet en gång med koden nedan, så sparas anslutningen. <b>Koden gäller i 10 minuter</b> och kan bara användas en gång.</p>
+      <div class="code"><input id="c" value="${esc(code)}" readonly aria-label="Engångskod från Fortnox"><button id="cp">Kopiera</button></div>
+      <ol><li>Öppna ${wf ? `<a href="${esc(wf)}" target="_blank" rel="noopener">Fortnox-tid i GitHub Actions</a>` : 'Fortnox-tid under Actions i GitHub-repot'}.</li>
+      <li>Klicka på <b>Run workflow</b>, klistra in koden i fältet <i>Engångskod från Fortnox</i> och klicka på den gröna knappen.</li>
+      <li>När körningen blir grön är Fortnox anslutet. Tiden syns i Klientdesk efter någon minut, och uppdateras sedan varje timme på vardagar.</li></ol>
+      <p class="hint">Koden visas bara här och skickas inte vidare någonstans. Om tiden går ut: anslut igen från Klientdesk.</p>
+      <a href="./#settings">Tillbaka till Klientdesk</a>`;
+    document.getElementById('cp').onclick = async e => {
+      const i = document.getElementById('c'); i.select();
+      try { await navigator.clipboard.writeText(i.value); e.target.textContent = 'Kopierad'; } catch { e.target.textContent = 'Markerad – kopiera med ⌘C'; }
+    };
+  } else {
+    m.innerHTML = `${head}<h1>Anslut Fortnox</h1><p>Den här sidan används när Fortnox skickar tillbaka dig efter att du godkänt Klientdesk. Starta anslutningen från Klientdesk › Inställningar › Fortnox.</p><a class="btn" href="./#settings">Till Klientdesk</a>`;
+  }
+}
+</script>
+</body>
+</html>

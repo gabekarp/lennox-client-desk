@@ -3,7 +3,7 @@ name: Publicera Klientdesk
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'core.js', 'config.js', 'vendor/**', '.github/workflows/pages.yml']
+    paths: ['index.html', 'fortnox.html', 'core.js', 'config.js', 'vendor/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Samla webbplatsens filer
-        run: mkdir _site && cp -r index.html core.js config.js vendor _site/ && touch _site/.nojekyll
+        run: mkdir _site && cp -r index.html fortnox.html core.js config.js vendor _site/ && touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

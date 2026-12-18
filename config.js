@@ -16,6 +16,9 @@ window.CLIENT_DESK = {
   calendarUser: '',      // vems kalender som läses, t.ex. 'gabe@lennoxpr.se'
   mondayTime: '08:00',   // svensk tid
 
+  // Fortnox: appens Client-ID från Fortnox utvecklarportal (inte hemligt; hemligheten ligger i GitHub)
+  fortnoxClientId: '',
+
   // Länkar
   appUrl: 'https://gabekarp.github.io/lennox-client-desk/',
   repo: 'gabekarp/lennox-client-desk'

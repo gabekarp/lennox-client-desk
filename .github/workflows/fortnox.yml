@@ -1,0 +1,42 @@
+name: Fortnox-tid
+
+on:
+  schedule:
+    # Varje timme på vardagar, ungefär 06–19 svensk tid
+    - cron: '20 5-18 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      code:
+        description: 'Engångskod från Fortnox (bara när du ansluter första gången)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fortnox-time
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Stockholm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Hämta tid från Fortnox
+        working-directory: automation
+        run: node fortnox.mjs
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FORTNOX_CLIENT_ID: ${{ secrets.FORTNOX_CLIENT_ID }}
+          FORTNOX_CLIENT_SECRET: ${{ secrets.FORTNOX_CLIENT_SECRET }}
+          FORTNOX_TENANT_ID: ${{ secrets.FORTNOX_TENANT_ID }}
+          FORTNOX_CODE: ${{ inputs.code }}

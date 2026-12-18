@@ -42,6 +42,48 @@
   const doneDate = i => i.completed || i.modified || '';
   const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || String(a.title).localeCompare(String(b.title), 'sv');
 
+  /* ---------- tid (Fortnox) ---------- */
+  const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  const monthName = d => MONTHS_LONG[d.getMonth()];
+  const fH = h => String(Math.round((h || 0) * 10) / 10).replace('.', ',') + ' h';
+  /* Andel av månadens vardagar som har passerat till och med d (för att se om tiden går i takt). */
+  function workdayShare(d) {
+    const y = d.getFullYear(), m = d.getMonth(), last = new Date(y, m + 1, 0).getDate();
+    let all = 0, done = 0;
+    for (let i = 1; i <= last; i++) { const wd = new Date(y, m, i).getDay(); if (wd > 0 && wd < 6) { all++; if (i <= d.getDate()) done++; } }
+    return all ? done / all : 0;
+  }
+  /* Vilka Fortnox-kundnummer hör till kunden: angivna i inställningarna, annars gissade på namnet. */
+  function fortnoxNumbers(client, tid) {
+    const set = (client.fortnox || []).map(String).filter(Boolean);
+    if (set.length) return { numbers: set, auto: false };
+    const n = fold(client.name).replace(/\b(ab|aktiebolag|group|sverige|sweden)\b/g, '').trim();
+    if (n.length < 3) return { numbers: [], auto: false };
+    const hit = ((tid && tid.customers) || []).filter(x => { const f = fold(x.name); return f === n || f.startsWith(n + ' ') || f.startsWith(n) || n.startsWith(f.replace(/\b(ab|aktiebolag)\b/g, '').trim() || '\u0000'); });
+    return { numbers: hit.length === 1 ? [String(hit[0].number)] : [], auto: hit.length === 1 };
+  }
+  function timeSummary(tid, numbers, budget, now) {
+    now = now || new Date();
+    const months = (tid && tid.months) || {}, prevD = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const sum = m => {
+      let hours = 0, charge = 0; const users = {};
+      for (const n of numbers) {
+        const x = m && m.customers && m.customers[n]; if (!x) continue;
+        hours += x.hours || 0; charge += x.charge || 0;
+        for (const [u, v] of Object.entries(x.users || {})) users[u] = (users[u] || 0) + (v.hours || 0);
+      }
+      return { hours, charge, users };
+    };
+    const cur = sum(months[monthKey(now)]), prev = sum(months[monthKey(prevD)]);
+    const b = +budget || 0, pace = b * workdayShare(now);
+    const status = !b ? '' : cur.hours > b ? 'over' : cur.hours > pace * 1.1 + 1 ? 'ahead' : 'ok';
+    return {
+      month: monthName(now), prevMonth: monthName(prevD), hours: cur.hours, charge: cur.charge, budget: b,
+      left: b ? b - cur.hours : null, pace, status, prevHours: prev.hours, hasData: !!months[monthKey(now)],
+      users: Object.entries(cur.users).map(([name, hours]) => ({ name, hours })).sort((a, z) => z.hours - a.hours),
+    };
+  }
+
   /* ---------- text ---------- */
   const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const slug = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kund';
@@ -117,7 +159,8 @@
 
   /* ---------- veckouppdatering ---------- */
   /* events: kundens möten den veckan · items: kundens åtgärder · agendas: { eventId: webUrl } */
-  function updateModel({ client, week, events, items, agendas, intro, outro, links, now }) {
+  /* time = timeSummary(...) för kunden, eller null om Fortnox inte är kopplat */
+  function updateModel({ client, week, events, items, agendas, intro, outro, links, now, time }) {
     now = now || today();
     const wk = isoWeek(week);
     const open = items.filter(i => i.status !== 'Klar').sort(byDue);
@@ -135,7 +178,15 @@
       intro: fill(intro ?? DEFAULT_INTRO, client.name, wk), outro: fill(outro ?? DEFAULT_OUTRO, client.name, wk),
       meetings: events.map(e => ({ when: `${fD(e.start)} ${fT(e.start)}`, subject: e.subject, agenda: (agendas || {})[e.id] || '' })),
       owners, done, links: links || {},
+      time: time && time.hasData ? { month: time.month, hours: time.hours, budget: time.budget, left: time.left, status: time.status, users: time.users.filter(x => x.hours > 0) } : null,
     };
+  }
+  /* En rad om månadens tid, t.ex. ”12,5 h kvar av 40 h · 27,5 h rapporterat”. */
+  function timeLine(t, strong) {
+    const b = x => strong ? strong(x) : x;
+    if (!t.budget) return `${fH(t.hours)} rapporterat hittills`;
+    if (t.left < 0) return `${b(fH(-t.left) + ' över budget')} · ${fH(t.hours)} av ${fH(t.budget)}`;
+    return `${b(fH(t.left) + ' kvar')} av ${fH(t.budget)} · ${fH(t.hours)} rapporterat${t.status === 'ahead' ? ' (före plan)' : ''}`;
   }
   const httpsOnly = u => (/^https:\/\//i.test(u || '') ? u : '');
   function updateHtml(u) {
@@ -144,6 +195,7 @@
     if (u.intro) h += `<p>${esc(u.intro)}</p>`;
     h += '<h3>Veckans möten</h3>' + (u.meetings.length ? `<ul>${u.meetings.map(m => `<li>${esc(m.when)} – ${esc(m.subject)}${httpsOnly(m.agenda) ? ` (<a href="${esc(m.agenda)}">dagordning</a>)` : ''}</li>`).join('')}</ul>` : '<p>Inga möten inplanerade.</p>');
     h += '<h3>Öppna åtgärder</h3>' + (u.owners.length ? u.owners.map(o => `<p><strong>${esc(o.name)}</strong></p><ul>${o.items.map(it).join('')}</ul>`).join('') : '<p>Inget öppet.</p>');
+    if (u.time) h += `<h3>Tid i ${esc(u.time.month)}</h3><p>${timeLine(u.time, x => `<strong>${esc(x)}</strong>`)}</p>${u.time.users.length ? `<p>${u.time.users.map(x => `${esc(x.name)} ${esc(fH(x.hours))}`).join(' · ')}</p>` : ''}`;
     if (u.done.length) h += `<h3>Klart sedan förra veckan</h3><ul>${u.done.map(i => `<li>${esc(i.title)}${i.owner ? ` – ${esc(i.owner)}` : ''}</li>`).join('')}</ul>`;
     if (u.outro) h += `<p>${esc(u.outro)}</p>`;
     const l = u.links || {}, links = [[l.list, 'Uppdatera status'], [l.desk, 'Öppna i Klientdesk'], [l.folder, 'Kundmappen']].filter(x => httpsOnly(x[0]));
@@ -163,6 +215,11 @@
       body.push(tb(o.name, { weight: 'Bolder', spacing: 'Medium' }));
       for (const i of o.items) body.push(tb(`• ${md(i.title)} – ${i.late ? `**försenad**, skulle varit klar ${i.dueText}` : i.due ? `senast ${i.dueText}` : 'inget datum'}${i.status === 'Pågår' ? ' _(pågår)_' : ''}`, { spacing: 'Small', color: i.late ? 'Attention' : 'Default' }));
     }
+    if (u.time) {
+      body.push(tb(`Tid i ${u.time.month}`, { weight: 'Bolder', spacing: 'Large' }));
+      body.push(tb(timeLine(u.time, x => `**${x}**`), { spacing: 'Small', color: u.time.status === 'over' ? 'Attention' : 'Default' }));
+      if (u.time.users.length) body.push({ type: 'FactSet', spacing: 'Small', facts: u.time.users.map(x => ({ title: x.name, value: fH(x.hours) })) });
+    }
     if (u.done.length) {
       body.push(tb('Klart sedan förra veckan', { weight: 'Bolder', spacing: 'Large' }));
       for (const i of u.done) body.push(tb(`✓ ${md(i.title)}${i.owner ? ` – ${md(i.owner)}` : ''}`, { spacing: 'Small', color: 'Good' }));
@@ -177,6 +234,7 @@
   const api = {
     STATUSES, DAYS, DAYS_LONG, MONTHS, AGENDA_POINTS, DEFAULT_INTRO, DEFAULT_OUTRO,
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
+    monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,
   };
   root.ClientDeskCore = api;
