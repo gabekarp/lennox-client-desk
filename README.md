@@ -7,6 +7,7 @@ Projektdesk för Lennox kundarbete, byggd på Microsoft 365.
 - **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna åtgärder per ansvarig.
 - **Tid från Fortnox**: tid kvar av månadens timmar per kund och hur mycket var och en har lagt. Siffrorna hämtas från Fortnox varje timme på vardagar och står också i måndagens veckouppdatering.
 - **Publicitet**: en medietracker per kund och en sammanställning för alla kunder, med medium, rubrik, datum, länk, webb/print, räckvidd, annonsvärde, PDF och kampanj. Går att sortera och filtrera på tid, kampanj och typ. Nya artiklar hämtas från Retriever varje timme och aviseras i kundens Teams-kanal.
+- **Månadsrapport**: en rapport per kund och månad med tid per person från Fortnox, åtgärder som blev klara, möten och publicitet. Den går att redigera direkt i Klientdesk och laddas ner som Word eller PDF. När den markeras som klar sparas den som Word i kundens mapp.
 - **I Teams**: varje kanal har kundens åtgärdslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till åtgärder med ett klick.
 
 Adress: **https://gabekarp.github.io/lennox-client-desk/**
@@ -20,7 +21,8 @@ Adress: **https://gabekarp.github.io/lennox-client-desk/**
 | Åtgärder | En SharePoint-lista per kund, ”Åtgärder – Kundnamn” | Skapas automatiskt. Läggs som flik i kundens Teams-kanal. |
 | Inställningar | `Kundmappen/_klientdesk/config.json` | Team, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
 | Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
-| Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. |
+| Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. De senaste 13 månaderna sparas, så att månadsrapporterna har tiden. |
+| Månadsrapporter | `_klientdesk/rapporter`, en fil per kund och månad | Redigeras i appen. När en rapport markeras som klar sparas en Word-fil i kundens mapp, standard `Rapporter`. |
 | Publicitet | Retriever-flöden → GitHub Actions (`.github/workflows/media.yml`, `automation/media.mjs`) → SharePoint-listan ”Publicitet – Kundnamn” | Varje timme 06–22 läses kundernas flöden. Nya artiklar sparas och aviseras i kundens kanal. |
 | Postning i Teams | En Workflows-webhook per kanal | Microsoft tillåter inte att ett automatiskt jobb postar vanliga kanalmeddelanden direkt, så inlägget går via kanalens arbetsflöde och visas som ”Gabe Karp via Workflows”. |
 
@@ -184,6 +186,27 @@ Så fungerar det:
 - Retrievers dokumenterade flöde innehåller inte räckvidd, annonsvärde eller PDF. Fråga gärna Retriever om de kan lägga till räckvidd och annonsvärde i flödet eller har ett API för ert konto. Jobbet läser redan in räckvidd och annonsvärde om de finns i flödet.
 - Artiklar som inte kommer från Retriever lägger du till med **Lägg till artikel**.
 
+## Månadsrapporter
+
+Under **Månadsrapporter** i menyn ser du alla kunder för en månad, och varje kund har fliken **Månadsrapport**. Förra månaden visas först.
+
+1. **Skapa rapport** (eller **Skapa alla** för månaden). Rapporten fylls i med:
+   - **Sammanfattning**: en mening om månaden. Skriv gärna till några rader själv.
+   - **Tid**: rapporterade timmar från Fortnox, per person, och hur det står mot månadens timmar.
+   - **Genomförda åtgärder**: åtgärder som markerades som klara under månaden.
+   - **Möten**: kundens möten i kalendern under månaden.
+   - **Publicitet**: antal artiklar, räckvidd och annonsvärde, per kampanj och per artikel.
+   - **Nästa steg**: öppna åtgärder och möten som är inplanerade de närmaste 30 dagarna.
+2. **Redigera** genom att klicka i texten. Rubriker, tabeller och listor går att ändra, och verktygsraden har fet, kursiv, mellanrubrik och listor. Avsnitt kan döljas, och du kan lägga till egna avsnitt. Allt sparas automatiskt i SharePoint, så kollegor ser samma rapport.
+3. **Uppdatera siffror** hämtar om allt till de avsnitt du inte har ändrat. **Hämta om** på ett avsnitt bygger om just det avsnittet.
+4. **Word** laddar ner en .docx och **PDF** öppnar utskrift där du väljer *Spara som PDF*.
+5. **Markera som klar** låser rapporten och sparar den som Word i kundens mapp (`Rapporter/ÅÅÅÅ-MM Månadsrapport - Kund.docx`). **Ändra igen** låser upp den.
+
+Bra att veta:
+- Om två personer ändrar samma rapport samtidigt säger Klientdesk till, och du väljer om du vill se den andras version eller spara din.
+- Tiden för äldre månader finns från och med att Fortnox-jobbet har körts en gång efter den här uppdateringen. Det hämtar då de senaste 12 månaderna.
+- Mappen för Word-filerna ändrar du under Inställningar → Dagordningar, uppdateringar och rapporter.
+
 ## Varje vecka
 
 - **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
@@ -224,6 +247,8 @@ Så fungerar det:
 | Fortnox-tid: *Inloggningen mot Fortnox misslyckades* | Kontrollera `FORTNOX_CLIENT_ID` och `FORTNOX_CLIENT_SECRET`, och att anslutningen inte har tagits bort i Fortnox. |
 | En kund visar ”Inte kopplad” under tid | Ange kundens Fortnox-kundnummer under Inställningar → Kunder. Inställningar → Fortnox listar tid på okopplade kunder. |
 | Publicitet: *ett flöde kunde inte läsas (flödet svarade 401/403)* | Adressen kräver inloggning eller har slutat gälla. Be Retriever om en ny RSS-adress. Status per flöde syns under Inställningar → Kunder. |
+| Månadsrapport: tiden saknas för en äldre månad | Kör ”Fortnox-tid” en gång i GitHub Actions (Actions → Fortnox-tid → Run workflow), och klicka sedan på *Hämta om* på avsnittet Tid. |
+| Månadsrapport: *Någon annan har ändrat rapporten samtidigt* | Välj *Visa deras version* för att se kollegans ändringar, eller *Spara min version* för att skriva över. |
 | Jobbet: *webhooken svarade 4xx* | Flödet i kanalen är avstängt eller borttaget. Skapa ett nytt och klistra in den nya adressen. |
 
 ## Filer
@@ -231,7 +256,7 @@ Så fungerar det:
 | Fil | Innehåll |
 |---|---|
 | `index.html` | Webbappen |
-| `core.js` | Delad logik: datum, mötesmatchning, dagordningen och veckouppdateringen |
+| `core.js` | Delad logik: datum, mötesmatchning, dagordningen, veckouppdateringen, medietrackern och månadsrapporten |
 | `config.js` | Inställningar för installationen |
 | `vendor/` | Microsofts inloggningsbibliotek (MSAL 4.30.0) och docx 9.5.1 för Word |
 | `fortnox.html` | Sidan Fortnox skickar tillbaka till när anslutningen godkänts |

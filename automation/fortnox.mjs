@@ -2,6 +2,8 @@
 // Körs av GitHub Actions (.github/workflows/fortnox.yml) varje timme på vardagar, och före måndagsjobbet.
 // Hämtar tidrapporterna för förra och den här månaden från Fortnox, summerar timmar per kund och person
 // och sparar resultatet i _klientdesk/tid.json i SharePoint, där Klientdesk och måndagsjobbet läser det.
+// Äldre månader ligger kvar i filen (13 månader) så att månadsrapporterna har tiden. Första körningen
+// hämtar de senaste 12 månaderna.
 //
 // Första gången: en systemadministratör i Fortnox godkänner integrationen (knappen ”Anslut Fortnox” i
 // Klientdesk). Fortnox skickar då en engångskod till fortnox.html, och jobbet körs en gång med den koden
@@ -16,6 +18,7 @@ export const redirectUri = CD => (CD.appUrl || '').replace(/#.*$/, '').replace(/
 
 const jwtClaim = (t, k) => { try { return JSON.parse(Buffer.from(String(t).split('.')[1], 'base64url').toString())[k]; } catch { return undefined; } };
 const r2 = n => Math.round(n * 100) / 100;
+const KEEP = 13; // månader som sparas i tid.json, inklusive den här
 
 export async function run({ env = process.env, fetch = globalThis.fetch, now = () => new Date(), sleep = ms => new Promise(r => setTimeout(r, ms)), log = console.log } = {}) {
   const CD = readConfig(env.CONFIG_FILE || undefined);
@@ -69,10 +72,16 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     return out;
   }
 
-  /* ---- förra och den här månaden, en hämtning per månad ---- */
-  const t = now(), months = {}, customers = {};
+  /* ---- förra och den här månaden hämtas alltid; äldre månader finns kvar från tidigare körningar ---- */
+  const t = now(), keyOf = off => C.monthKey(new Date(t.getFullYear(), t.getMonth() + off, 1));
+  const old = (await sp.readJson('tid.json').catch(() => null)) || {};
+  const months = {}, customers = {};
+  for (const c of old.customers || []) if (c && c.number != null) customers[String(c.number)] = c.name || '';
+  for (const [k, v] of Object.entries(old.months || {})) if (k >= keyOf(1 - KEEP) && k < keyOf(-1) && v && v.customers) months[k] = v;
+  const offs = [-1, 0];
+  for (let off = -2; off > -KEEP; off--) if (!months[keyOf(off)]) offs.unshift(off);
   let count = 0, skipped = 0;
-  for (const off of [-1, 0]) {
+  for (const off of offs) {
     const a = new Date(t.getFullYear(), t.getMonth() + off, 1), b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0);
     const regs = await registrations(C.ymd(a), C.ymd(b));
     const m = months[C.monthKey(a)] = { customers: {}, other: { hours: 0 } };
@@ -92,11 +101,12 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     m.other.hours = r2(m.other.hours);
   }
   const tid = {
-    version: 1, source: 'fortnox', updated: new Date().toISOString(), months,
+    version: 1, source: 'fortnox', updated: new Date().toISOString(),
+    months: Object.fromEntries(Object.entries(months).sort(([a], [b]) => a.localeCompare(b))),
     customers: Object.entries(customers).map(([number, name]) => ({ number, name })).sort((a, b) => a.name.localeCompare(b.name, 'sv')),
   };
   await sp.writeJson('tid.json', tid);
-  log(`${count} tidrapporter (${skipped} frånvaro/övrigt hoppades över) på ${tid.customers.length} kunder sparade.`);
+  log(`${count} tidrapporter (${skipped} frånvaro/övrigt hoppades över) på ${tid.customers.length} kunder sparade. ${offs.length} ${offs.length === 1 ? 'månad hämtades' : 'månader hämtades'}, ${Object.keys(tid.months).length} finns sparade.`);
   return { count, customers: tid.customers.length };
 }
 

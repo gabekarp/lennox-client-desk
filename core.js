@@ -157,6 +157,107 @@
     return { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', msteams: { width: 'Full' }, body, actions };
   }
 
+  /* ---------- månadsrapport ---------- */
+  /* En rapport per kund och månad. Avsnitten är HTML som går att redigera i Klientdesk och exporteras till Word/PDF. */
+  const REPORT_SECTIONS = [['summary', 'Sammanfattning'], ['time', 'Tid'], ['tasks', 'Genomförda åtgärder'], ['meetings', 'Möten'], ['media', 'Publicitet'], ['next', 'Nästa steg']];
+  const monthRange = key => { const [y, m] = String(key).split('-').map(Number); return { start: new Date(y, m - 1, 1), end: new Date(y, m, 1) }; };
+  const monthLabel = key => { const d = monthRange(key).start; return `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`; };
+  const shiftMonth = (key, n) => { const d = monthRange(key).start; return monthKey(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
+  const reportFileName = (month, slugName) => `${month} ${slugName}.json`;
+  const reportDocName = (month, client) => `${month} Månadsrapport - ${cleanName(client)}`;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  /* Samlar månadens siffror. events/upcoming: kundens möten (start som Date). items/media: kundens åtgärder och artiklar. */
+  function reportData({ client, month, tid, numbers, budget, items, events, upcoming, media, now }) {
+    now = now || new Date();
+    const { start, end } = monthRange(month);
+    const inM = s => { if (!s) return false; const d = pYmd(s); return d >= start && d < end; };
+    let time = null;
+    if (tid && (numbers || []).length) {
+      const mm = tid.months && tid.months[month], users = {};
+      let hours = 0, charge = 0;
+      for (const n of numbers) {
+        const x = mm && mm.customers && mm.customers[n]; if (!x) continue;
+        hours += x.hours || 0; charge += x.charge || 0;
+        for (const [u, v] of Object.entries(x.users || {})) { const o = users[u] ||= { name: u, hours: 0, charge: 0 }; o.hours += v.hours || 0; o.charge += v.charge || 0; }
+      }
+      const b = +budget || 0;
+      time = { has: !!mm, hours, charge, budget: b, left: b ? b - hours : null, users: Object.values(users).filter(u => u.hours > 0).sort((a, z) => z.hours - a.hours) };
+    }
+    const done = (items || []).filter(i => i.status === 'Klar' && inM(doneDate(i))).sort((a, b) => doneDate(a).localeCompare(doneDate(b))).map(i => ({ title: i.title, owner: i.owner || '', date: doneDate(i) }));
+    const open = (items || []).filter(i => i.status !== 'Klar').sort(byDue).map(i => ({ title: i.title, owner: i.owner || '', due: i.due || '', status: i.status, late: isLate(i, now) }));
+    const meetings = (events || []).slice().sort((a, b) => a.start - b.start).map(e => ({ start: e.start, subject: e.subject }));
+    const next = (upcoming || []).filter(e => e.start >= now).sort((a, b) => a.start - b.start).map(e => ({ start: e.start, subject: e.subject }));
+    const articles = (media || []).filter(a => inM(a.date)).sort((a, b) => a.date.localeCompare(b.date) || String(a.outlet).localeCompare(String(b.outlet), 'sv'));
+    const ms = mediaSummary(articles);
+    return {
+      client: client.name, month, label: monthLabel(month), time, done, open, meetings, next, articles, media: ms,
+      figures: { hours: time && time.has ? Math.round(time.hours * 100) / 100 : null, budget: time ? time.budget : 0, done: done.length, meetings: meetings.length, articles: ms.count, reach: ms.reach, adValue: ms.adValue },
+    };
+  }
+  const tblHtml = (head, rows, numCols = [], nwCols = []) => { const cl = i => (numCols.includes(i) ? ' class="num"' : nwCols.includes(i) ? ' class="nw"' : ''); return `<table><thead><tr>${head.map((h, i) => `<th${cl(i)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${cl(i)}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+  const link = (url, text) => (/^https:\/\//i.test(url || '') ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
+  function reportSection(id, d) {
+    const month = MONTHS_LONG[monthRange(d.month).start.getMonth()];
+    if (id === 'summary') {
+      const parts = [];
+      if (d.time && d.time.has && d.time.hours > 0) parts.push(`lade vi ${fH(d.time.hours)}${d.time.budget ? ` av de ${fH(d.time.budget)} som ingår` : ''} på uppdraget`);
+      if (d.done.length) parts.push(`genomförde ${plural(d.done.length, 'åtgärd', 'åtgärder')}`);
+      if (d.meetings.length) parts.push(`hade ${plural(d.meetings.length, 'möte', 'möten')}`);
+      const s1 = parts.length ? `I ${month} ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' och ' + parts[parts.length - 1] : parts[0]}.` : '';
+      const m = d.media;
+      const s2 = m.count ? `Publiciteten blev ${plural(m.count, 'artikel', 'artiklar')}${m.reach ? ` med en sammanlagd räckvidd på ${fReach(m.reach)}` : ''}${m.adValue ? `${m.reach ? ' och' : ' med'} ett annonsvärde på ${fKr(m.adValue)}` : ''}.` : 'Ingen ny publicitet registrerades under månaden.';
+      if (!s1 && !m.count) return `<p>Inga timmar, klara åtgärder, möten eller artiklar är registrerade för ${month} än.</p>`;
+      return `<p>${esc([s1, s2].filter(Boolean).join(' '))}</p>`;
+    }
+    if (id === 'time') {
+      const t = d.time;
+      if (!t) return '<p>Tiden hämtas från Fortnox när kunden är kopplad till ett kundnummer.</p>';
+      if (!t.has || !t.hours) return `<p>Ingen tid är rapporterad i ${month}.</p>`;
+      const sub = [t.budget ? (t.left < 0 ? `${fH(-t.left)} över månadens ram på ${fH(t.budget)}` : `${fH(t.left)} kvar av månadens ram på ${fH(t.budget)}`) : '', Math.abs(t.charge - t.hours) > 0.05 ? `varav ${fH(t.charge)} debiterbart` : ''].filter(Boolean).join(' · ');
+      return `<p><strong>${esc(fH(t.hours))}</strong> rapporterat${sub ? ' · ' + esc(sub) : ''}.</p>` +
+        tblHtml(['Person', 'Timmar'], [...t.users.map(u => [esc(u.name), esc(fH(u.hours))]), ['<strong>Totalt</strong>', `<strong>${esc(fH(t.hours))}</strong>`]], [1]);
+    }
+    if (id === 'tasks') {
+      if (!d.done.length) return '<p>Inga åtgärder markerades som klara under månaden.</p>';
+      return tblHtml(['Åtgärd', 'Ansvarig', 'Klar'], d.done.map(i => [esc(i.title), esc(i.owner || '–'), esc(fDM(pYmd(i.date)))]), [], [2]);
+    }
+    if (id === 'meetings') {
+      if (!d.meetings.length) return '<p>Inga möten under månaden.</p>';
+      return tblHtml(['Datum', 'Möte'], d.meetings.map(e => [esc(fD(e.start)), esc(e.subject)]), [], [0]);
+    }
+    if (id === 'media') {
+      const m = d.media;
+      if (!m.count) return '<p>Ingen publicitet registrerades under månaden.</p>';
+      const types = MEDIA_TYPES.filter(k => m.byType[k]).map(k => `${m.byType[k]} ${k.toLowerCase()}`).join(', ');
+      let h = `<p><strong>${esc(plural(m.count, 'artikel', 'artiklar'))}</strong>${m.reach ? ` · räckvidd ${esc(fReach(m.reach))}` : ''}${m.adValue ? ` · annonsvärde ${esc(fKr(m.adValue))}` : ''}${types ? ` · ${esc(types)}` : ''}</p>`;
+      if (m.campaigns.length > 1) h += tblHtml(['Kampanj/aktivitet', 'Artiklar', 'Räckvidd', 'Annonsvärde'], m.campaigns.map(c => [esc(c.name), String(c.count), c.reach ? esc(fReach(c.reach)) : '–', c.adValue ? esc(fKr(c.adValue)) : '–']), [1, 2, 3]);
+      h += tblHtml(['Datum', 'Medium', 'Rubrik', 'Räckvidd', 'Annonsvärde'], d.articles.map(a => [esc(a.date ? fDM(pYmd(a.date)) : '–'), `${esc(a.outlet || '–')} (${esc(String(a.type || '').toLowerCase())})`, link(a.url, a.title) + (/^https:\/\//i.test(a.pdf || '') ? ` · ${link(a.pdf, 'PDF')}` : ''), a.reach !== '' && a.reach != null ? esc(fReach(a.reach)) : '–', a.adValue !== '' && a.adValue != null ? esc(fKr(a.adValue)) : '–']), [3, 4], [0]);
+      return h;
+    }
+    if (id === 'next') {
+      let h = '';
+      const open = d.open.slice(0, 12);
+      if (open.length) h += `<p><strong>Pågående åtgärder</strong></p><ul>${open.map(i => `<li>${esc(i.title)}${i.owner ? ` – ${esc(i.owner)}` : ''}${i.due ? `, ${i.late ? 'skulle varit klar' : 'senast'} ${esc(fDM(pYmd(i.due)))}` : ''}</li>`).join('')}</ul>`;
+      const nx = d.next.slice(0, 10);
+      if (nx.length) h += `<p><strong>Inplanerade möten</strong></p><ul>${nx.map(e => `<li>${esc(fD(e.start))} – ${esc(e.subject)}</li>`).join('')}</ul>`;
+      return h || '<p></p>';
+    }
+    return '<p></p>';
+  }
+  function reportSections(d) {
+    return REPORT_SECTIONS.map(([id, title]) => ({ id, title, html: reportSection(id, d), auto: true, edited: false, hidden: id === 'time' && !d.time }));
+  }
+  /* Nyckeltal överst i rapporten; ett tal visas bara om avsnittet det hör till visas. */
+  function reportFigures(f, sections) {
+    const on = id => (sections || []).some(s => s.id === id && !s.hidden);
+    const out = [];
+    if (f.hours != null && on('time')) out.push({ value: fH(f.hours), label: f.budget ? `av ${fH(f.budget)}` : 'arbetad tid' });
+    if (on('tasks')) out.push({ value: String(f.done), label: f.done === 1 ? 'genomförd åtgärd' : 'genomförda åtgärder' });
+    if (on('meetings')) out.push({ value: String(f.meetings), label: f.meetings === 1 ? 'möte' : 'möten' });
+    if (on('media')) out.push({ value: String(f.articles), label: (f.articles === 1 ? 'artikel' : 'artiklar') + (f.reach ? ` · räckvidd ${fReach(f.reach)}` : '') });
+    return out;
+  }
+
   /* ---------- text ---------- */
   const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const slug = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kund';
@@ -309,6 +410,7 @@
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
     monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine,
     MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard,
+    REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,
   };
   root.ClientDeskCore = api;
