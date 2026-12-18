@@ -1,0 +1,186 @@
+# Klientdesk
+
+Projektdesk för Lennox kundarbete, byggd på Microsoft 365.
+
+- **Alla kunder**: veckans möten, öppna och försenade åtgärder, nästa möte, kommentarer från Teams och om veckouppdateringen är postad.
+- **En sida per kund**: kommande möten, åtgärder, kundens SharePoint-mappar och senast ändrade filer, filsök, kommentarer från Teams och veckouppdateringen.
+- **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna åtgärder per ansvarig.
+- **I Teams**: varje kanal har kundens åtgärdslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till åtgärder med ett klick.
+
+Adress: **https://gabekarp.github.io/lennox-client-desk/**
+
+## Så hänger det ihop
+
+| Del | Var | Vad |
+|---|---|---|
+| Webbappen | GitHub Pages (`index.html`, `core.js`, `config.js`) | Du loggar in med ditt Microsoft-konto. Appen läser och skriver direkt i Microsoft 365 och sparar inget någon annanstans. |
+| Kundmappar och dagordningar | SharePoint, en mapp per kund | Dagordningarna hamnar i en undermapp, standard `Dagordningar`. |
+| Åtgärder | En SharePoint-lista per kund, ”Åtgärder – Kundnamn” | Skapas automatiskt. Läggs som flik i kundens Teams-kanal. |
+| Inställningar | `Kundmappen/_klientdesk/config.json` | Team, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
+| Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
+| Postning i Teams | En Workflows-webhook per kanal | Microsoft tillåter inte att ett automatiskt jobb postar vanliga kanalmeddelanden direkt, så inlägget går via kanalens arbetsflöde och visas som ”Gabe Karp via Workflows”. |
+
+## Installation
+
+Räkna med ungefär en timme första gången. Steg 2 och 3 kräver en administratör i Lennox Microsoft 365 (eller att IT gör dem).
+
+### 1. GitHub Pages
+
+1. Repot är privat, och då kräver GitHub Pages **GitHub Pro** (eller ett Team-konto). Uppgradera under *Settings → Billing and plans* om det behövs.
+2. I repot: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Under **Actions** kör du **Publicera Klientdesk** (eller gör en ändring i `config.js`). Efter en minut finns appen på adressen ovan, med exempeldata tills steg 4 är klart.
+
+Själva sidan går att nå för alla som har adressen, men den innehåller ingen kunddata. Allt hämtas först efter inloggning med ett Lennox-konto.
+
+### 2. Appregistrering för webbappen: ”Klientdesk”
+
+I **entra.microsoft.com → Appregistreringar → Ny registrering**:
+
+1. Namn: `Klientdesk`. Kontotyper: **endast den här organisationskatalogen**.
+2. Omdirigerings-URI: **Ensidesprogram (SPA)**, `https://gabekarp.github.io/lennox-client-desk/`
+3. **API-behörigheter → Lägg till → Microsoft Graph → Delegerade behörigheter**:
+
+   | Behörighet | Varför |
+   |---|---|
+   | `User.Read` | Ditt namn och din e-post |
+   | `Calendars.Read` | Veckans möten |
+   | `Files.ReadWrite.All` | Kundmappar, dagordningar, inställningsfilen |
+   | `Sites.Manage.All` | Skapa och uppdatera kundernas åtgärdslistor |
+   | `Team.ReadBasic.All`, `Channel.ReadBasic.All` | Välja kanal per kund |
+   | `ChannelMessage.Read.All` | Läsa svaren på veckouppdateringen |
+   | `ChannelMessage.Send` | ”Posta nu” från appen |
+
+4. Klicka **Bevilja administratörsmedgivande**.
+5. Kopiera **Program-ID (klient)** och **Katalog-ID (klientorganisation)** till `config.js` (steg 4).
+
+Appen agerar bara som den som är inloggad och kommer inte åt något den personen inte redan kan öppna.
+
+### 3. Appregistrering för måndagsjobbet: ”Klientdesk – måndagsjobb”
+
+Jobbet körs utan att någon är inloggad, så det behöver en egen registrering med en hemlighet:
+
+1. **Ny registrering**: `Klientdesk – måndagsjobb`, endast den här organisationskatalogen, ingen omdirigerings-URI.
+2. **Certifikat och hemligheter → Ny klienthemlighet**. Välj 24 månader och notera slutdatumet. Kopiera *värdet* direkt, det visas bara en gång.
+3. **API-behörigheter → Microsoft Graph → Programbehörigheter**:
+   - `Calendars.Read`: läsa kalendern i `calendarUser`.
+   - `Sites.Selected`: ger ingen åtkomst förrän den beviljas för en enskild webbplats (nästa punkt).
+
+   Klicka **Bevilja administratörsmedgivande**.
+4. **Ge jobbet skrivbehörighet till kundwebbplatsen, och bara den.** En administratör gör det i [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer):
+   - `GET https://graph.microsoft.com/v1.0/sites/lennox.sharepoint.com:/sites/Kunder`. Kopiera `id`.
+   - `POST https://graph.microsoft.com/v1.0/sites/{id}/permissions` med:
+     ```json
+     { "roles": ["write"],
+       "grantedToIdentities": [{ "application": { "id": "<måndagsjobbets program-ID>", "displayName": "Klientdesk – måndagsjobb" } }] }
+     ```
+5. **Rekommenderat:** begränsa kalenderbehörigheten till din brevlåda. `Calendars.Read` som programbehörighet gäller annars alla brevlådor i organisationen. Exchange-administratören kan begränsa den med *RBAC for Applications* eller `New-ApplicationAccessPolicy -AppId <program-ID> -PolicyScopeGroupId gabe@lennoxpr.se -AccessRight RestrictAccess`.
+
+Lägg sedan in tre hemligheter i GitHub under **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Namn | Värde |
+|---|---|
+| `AZURE_TENANT_ID` | Katalog-ID |
+| `AZURE_CLIENT_ID` | Måndagsjobbets program-ID |
+| `AZURE_CLIENT_SECRET` | Hemlighetens värde |
+
+Hemligheten läggs aldrig i en fil i repot.
+
+### 4. Fyll i `config.js`
+
+Öppna `config.js` i GitHub, klicka på pennan och fyll i:
+
+```js
+clientId:      '…',                                         // från steg 2
+tenantId:      '…',
+siteUrl:       'https://lennox.sharepoint.com/sites/Kunder', // webbplatsen med kundmapparna
+library:       '',                                          // tomt = standardbiblioteket
+clientsFolder: 'Kunder',                                    // mappen med en mapp per kund
+calendarUser:  'gabe@lennoxpr.se',
+mondayTime:    '08:00',
+```
+
+Spara (”Commit changes”). Appen publiceras om automatiskt.
+
+### 5. Första inloggningen
+
+Öppna appen och logga in. Klientdesk skapar en åtgärdslista per kund och sparar inställningarna i SharePoint. Under **Inställningar**:
+
+1. **Team**: kollegorna som ansvarar för åtgärder.
+2. **Kunder**: för varje kund anger du
+   - **e-postdomäner**, t.ex. `kund.se`, så att möten kopplas till rätt kund automatiskt
+   - **ord i mötesrubriker**, för interna möten om kunden
+   - **Teams-kanal**
+   - **Workflows-webhook**, se nästa steg.
+
+### 6. I varje kunds Teams-kanal (två minuter per kanal)
+
+**Webhook för automatisk postning**
+
+1. I kanalen: **… → Arbetsflöden** (Workflows).
+2. Välj mallen **”Skicka till en kanal när en webhook-begäran tas emot”** (*Post to a channel when a webhook request is received*).
+3. Kontrollera team och kanal och skapa flödet. Kopiera adressen som visas.
+4. Klistra in den under kunden i Klientdesk → Inställningar → **Workflows-webhook**.
+
+Adressen fungerar som en nyckel: den som har den kan posta i kanalen. Dela den inte.
+
+**Åtgärdslistan som flik**
+
+1. I Klientdesk → Inställningar, klicka **Kopiera adressen** vid kundens åtgärdslista.
+2. I kanalen: **+ → Lists → Lägg till en befintlig lista**, och klistra in adressen.
+3. Kontrollera att kanalens medlemmar har behörighet till kundwebbplatsen. Annars ser de inte listan.
+
+### 7. Testa
+
+**Actions → Måndagsuppdatering → Run workflow**:
+- med **dry_run** ikryssat läser jobbet allt men skapar och postar ingenting. Loggen visar antal kunder, möten och vad som skulle hända.
+- utan kryss körs allt direkt, en gång per vecka. Kryssa i **force** för att köra igen samma vecka.
+
+## Varje vecka
+
+- **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
+- Om en körning misslyckas mejlar GitHub dig, och Klientdesk visar det under Måndagsuppdatering.
+- Under **Måndagsuppdatering** i appen ser du hur varje inlägg kommer att se ut, och efteråt när det postades. Ändra åtgärderna om något ska se annorlunda ut, eftersom inlägget byggs från dem.
+
+## I Teams
+
+- **Status**: ändra direkt i fliken *Åtgärder – Kund*. Klientdesk läser samma lista, så ändringen syns direkt (tryck på ↻ eller ladda om).
+- **Kommentarer**: svara på veckouppdateringen i kanalen. Svaren visas under **Från Teams** på kundsidan och räknas på översikten. Med **Gör till åtgärd** blir en kommentar en åtgärd.
+- Knapparna i inlägget leder till åtgärdslistan, kundsidan i Klientdesk och kundmappen.
+
+## Snabbkommandon
+
+- **Ny åtgärd**: skriv på raden ”Lägg till en åtgärd…” och tryck Enter. `@namn` sätter ansvarig. Ett datumord sist sätter datum: `idag`, `imorgon`, en veckodag (`fre`), `nästa vecka`, `21/1` eller `2027-01-21`. Exempel: `Skicka medielista till Maria @Elin fre`.
+- Klicka på ringen för att byta status (Att göra → Pågår → Klar). Klicka på raden för att öppna åtgärden.
+- **⌘K / Ctrl+K** hoppar vart som helst. **C** skapar en åtgärd.
+
+## Bra att veta
+
+- Kanalerna måste ligga i samma Microsoft 365-organisation som du loggar in i.
+- Inställda, avböjda och heldagshändelser tas inte med. Det gör inte heller möten utan andra deltagare.
+- Befintliga dagordningar skrivs aldrig över.
+- Klienthemligheten slutar gälla efter högst 24 månader. Skapa en ny och byt `AZURE_CLIENT_SECRET` innan dess.
+- Jobbets logg innehåller bara antal, aldrig kundnamn eller mötesrubriker.
+
+## Felsökning
+
+| Problem | Lösning |
+|---|---|
+| *AADSTS50011 … redirect URI* vid inloggning | Adressen i webbläsaren måste vara exakt `https://gabekarp.github.io/lennox-client-desk/`, med snedstreck sist. |
+| *Kräver administratörsgodkännande* | En administratör behöver bevilja medgivande i appregistreringen. |
+| Inga kunder | Kontrollera `siteUrl`, `library` och `clientsFolder` i `config.js`. |
+| ”Kunde inte läsa kanalen” | Du måste vara medlem i kanalen, och `ChannelMessage.Read.All` måste vara godkänd. |
+| Jobbet: *Inloggningen mot Microsoft misslyckades* | Kontrollera de tre GitHub-hemligheterna och att hemligheten inte har gått ut. |
+| Jobbet: *Access denied* mot SharePoint | Steg 3.4, behörigheten `write` på kundwebbplatsen, saknas. |
+| Jobbet: *webhooken svarade 4xx* | Flödet i kanalen är avstängt eller borttaget. Skapa ett nytt och klistra in den nya adressen. |
+
+## Filer
+
+| Fil | Innehåll |
+|---|---|
+| `index.html` | Webbappen |
+| `core.js` | Delad logik: datum, mötesmatchning, dagordningen och veckouppdateringen |
+| `config.js` | Inställningar för installationen |
+| `vendor/` | Microsofts inloggningsbibliotek (MSAL 4.30.0) och docx 9.5.1 för Word |
+| `automation/monday.mjs` | Måndagsjobbet |
+| `.github/workflows/monday.yml` | Schemat för måndagsjobbet |
+| `.github/workflows/pages.yml` | Publicering till GitHub Pages |

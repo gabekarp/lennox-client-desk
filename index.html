@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klientdesk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f1ed'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' text-anchor='middle' fill='%23141414'%3EL%3C/text%3E%3C/svg%3E">
+<meta name="claude:search" content="Klientdesk: en ljus projektdesk i Linear-stil för kundarbete på en PR-byrå. Visar varje kunds möten, åtgärder, SharePoint-mappar och kommentarer från Teams, med en sammanställning över alla kunder och en sida per kund. Varje måndag skapas en Word-dagordning per möte och en veckouppdatering postas i kundens Teams-kanal. Körs på exempeldata tills Microsoft 365 är anslutet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
+<style>
+/* Lennox brand: white, near-black, warm stone #f5f1ed, violet #7451fa; serif headings, sans body */
+:root{color-scheme:light;--bg:#fff;--side:#f5f1ed;--ink:#141414;--ink2:#5f5a54;--ink3:#8c867f;--line:#e5dfd8;--line2:#efebe6;--hov:rgba(20,20,20,.045);--sel:rgba(116,81,250,.09);--acc:#7451fa;--acc2:#5b3be0;--accs:#efeaff;--red:#c92f2f;--amb:#c07d12;--ok:#2f8f5b;--sh:0 10px 36px rgba(20,20,20,.14),0 1px 3px rgba(20,20,20,.08)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#161514;--side:#1e1c1a;--ink:#eeebe7;--ink2:#b3ada6;--ink3:#857f78;--line:#302d2a;--line2:#262422;--hov:rgba(255,255,255,.05);--sel:rgba(155,132,255,.15);--acc:#9b84ff;--acc2:#b3a1ff;--accs:#2a2445;--red:#ff6b6b;--amb:#e0a640;--sh:0 10px 36px rgba(0,0,0,.55)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:400;letter-spacing:-.01em;margin:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);height:100vh;height:100dvh}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:14px 10px 10px;overflow-y:auto}
+.brand{display:flex;align-items:baseline;gap:9px;padding:4px 10px 14px}
+.wm{font-family:Newsreader,Georgia,serif;font-size:23px;letter-spacing:.07em;text-transform:uppercase;line-height:1}
+.prod{font-size:13px;color:var(--ink2)}
+.find{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;margin-bottom:10px;border:1px solid var(--line);background:var(--bg);border-radius:8px;color:var(--ink3);cursor:pointer;text-align:left}
+.find kbd{margin-left:auto;font:500 13px Inter,sans-serif;color:var(--ink3)}
+.nav a{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:7px;color:var(--ink2);font-weight:500}
+.nav a:hover{background:var(--hov);color:var(--ink)}
+.nav a.on{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.nav a span:first-of-type{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n{color:var(--ink3);font-size:13px;font-variant-numeric:tabular-nums;font-weight:500}
+.n.late{color:var(--red)}
+.sec{padding:18px 10px 6px;font-size:13px;color:var(--ink3);font-weight:500}
+.dot{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none;display:inline-block}
+.dot.big{width:14px;height:14px;border-radius:4px}
+.foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.conn{display:flex;align-items:center;gap:8px;padding:8px 10px 2px;font-size:13px;color:var(--ink2)}
+.conn i{width:7px;height:7px;border-radius:50%;background:var(--amb);flex:none}
+.conn.live i{background:var(--ok)}
+.main{display:flex;flex-direction:column;overflow:hidden}
+.top{height:50px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}
+.crumbs{display:flex;gap:7px;align-items:center;color:var(--ink2);font-weight:500;white-space:nowrap;overflow:hidden}
+.crumbs b{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.top .act{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn.menu{display:none}
+[hidden]{display:none!important}
+.demo{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 20px;background:var(--accs);border-bottom:1px solid var(--line);font-size:13px}
+.demo a{color:var(--acc);font-weight:600}
+.view{flex:1;overflow-y:auto;padding:30px 36px 80px}
+.wrap{max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hov)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{background:var(--acc2)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.ghost:hover{background:var(--hov)}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.lnk{color:var(--acc);font-weight:500;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.lnk:hover{text-decoration:underline}
+.hint{color:var(--ink3);font-size:13px}
+.sp{margin-left:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;z-index:60;opacity:0;transition:.2s;pointer-events:none;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--red);color:#fff}
+@media (pointer:coarse){.btn{height:40px}.nav a{height:40px}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:280px;z-index:45;transform:translateX(-102%);transition:transform .18s}
+  .side.open{transform:none;box-shadow:var(--sh)}
+  .btn.menu{display:inline-flex}
+  .view{padding:22px 16px 80px}
+  .top{padding:0 10px}
+}
+@media (max-width:600px){input,select,textarea{font-size:16px!important}.top .act .btn span{display:none}.top .act .btn{width:40px;padding:0}}
+</style>
+<style>
+.ph{display:flex;align-items:flex-end;gap:12px 16px;flex-wrap:wrap;margin-bottom:22px}
+.ph h1{font-size:36px;line-height:1.05}
+.ph p{margin:6px 0 0;color:var(--ink2)}
+.figs{display:flex;gap:16px 36px;flex-wrap:wrap;margin:0 0 26px}
+.fig b{display:block;font:400 34px/1 Newsreader,Georgia,serif;font-variant-numeric:tabular-nums}
+.fig span{font-size:13px;color:var(--ink2)}
+.fig.alert b{color:var(--red)}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.day{border-right:1px solid var(--line);min-height:170px;padding:10px 10px 6px}
+.day:last-child{border-right:0}
+.day h4{margin:0 0 8px;font-size:13px;font-weight:500;color:var(--ink2)}
+.day.today{background:linear-gradient(var(--sel),var(--sel))}
+.day.today h4{color:var(--acc)}
+.chip{display:block;padding:6px 8px 7px;border-radius:7px;background:var(--side);margin-bottom:6px;border-left:3px solid var(--c);font-size:13px;line-height:1.35}
+.chip:hover{background:var(--hov)}
+.chip time{color:var(--ink2);display:block;font-variant-numeric:tabular-nums}
+.chip.none{border-left-color:var(--line);color:var(--ink2)}
+.none{color:var(--ink3);font-size:13px}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:34px 0 10px}
+.sh h2{font-size:24px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;background:var(--side)}
+.seg button{flex:none;border:0;background:none;height:28px;padding:0 10px;border-radius:6px;cursor:pointer;color:var(--ink2);font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-weight:500;color:var(--ink2);font-size:13px;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:var(--hov)}
+.tbl .num{font-variant-numeric:tabular-nums}
+.cn{display:flex;align-items:center;gap:9px;font-weight:500}
+.late{color:var(--red)}
+.list{border-top:1px solid var(--line)}
+.grp{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--side);border-bottom:1px solid var(--line);font-weight:500;font-size:13px}
+.row{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:42px;border-bottom:1px solid var(--line2);cursor:pointer}
+.row:hover{background:var(--hov)}
+.row .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t.done{color:var(--ink3);text-decoration:line-through}
+.row .m{color:var(--ink2);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .m.late{color:var(--red);font-weight:500}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);white-space:nowrap;max-width:180px;overflow:hidden}
+.st{width:26px;height:26px;margin:0 -5px;flex:none;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:6px}
+.st:hover{background:var(--hov)}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:600;color:#fff;background:var(--c);flex:none;letter-spacing:-.02em}
+.av.no{background:none;border:1.5px dashed var(--ink3)}
+.qa{display:flex;gap:10px;align-items:center;padding:0 12px;min-height:44px;border-bottom:1px solid var(--line2);color:var(--ink3)}
+.qa input{flex:1;border:0;background:none;height:42px;outline:none;color:var(--ink)}
+.qa input::placeholder{color:var(--ink3)}
+.empty{padding:22px 12px;color:var(--ink3)}
+.load{padding:40px 12px;color:var(--ink3)}
+@media (max-width:820px){
+  .week{grid-template-columns:minmax(0,1fr)}
+  .day{border-right:0;border-bottom:1px solid var(--line);min-height:0}
+  .day:last-child{border-bottom:0}
+  .ph h1{font-size:30px}
+  .tag{display:none}
+}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line2)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--ink2);font-size:13px}.stack td:empty{display:none}}
+</style>
+<style>
+.ch{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.ch .dot{margin-top:12px}
+.ch h1{font-size:36px;line-height:1.1}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--ink2);font-size:13px;margin-top:6px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 24px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;padding:10px 12px;color:var(--ink2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:var(--ink);border-bottom-color:var(--acc)}
+.two{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:36px}
+.two h3,.blk h3{font-size:20px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.blk{margin-bottom:32px}
+.mt time{color:var(--ink2);font-size:13px;width:132px;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fl{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:40px;border-bottom:1px solid var(--line2)}
+.fl:hover{background:var(--hov)}
+.fl .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl>svg{flex:none;color:var(--ink2)}
+.fl.f>svg{color:var(--acc)}
+.fl .nm small{display:block;color:var(--ink3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl.two{padding-block:7px}
+.fl .m{color:var(--ink3);font-size:13px;white-space:nowrap}
+.bc{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:12px;font-weight:500}
+.bc button{border:0;background:none;padding:4px 6px;border-radius:6px;cursor:pointer;color:var(--ink2)}
+.bc button:hover{background:var(--hov);color:var(--ink)}
+.bc button:last-child{color:var(--ink)}
+.srch{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;margin-bottom:14px;max-width:420px;color:var(--ink3)}
+.srch input{border:0;outline:none;background:none;flex:1;height:34px;color:var(--ink)}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media (max-width:600px){.mt{flex-wrap:wrap;padding-block:8px;gap:2px 12px}.mt time{width:100%}}
+</style>
+<style>
+.card{border:1px solid var(--line);border-radius:12px;margin-bottom:18px;overflow:hidden;background:var(--bg)}
+.card>header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--side)}
+.card>header h3{font-size:19px}
+.card>footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}
+.agr{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:46px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.agr:last-child{border-bottom:0}
+.agr input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc);flex:none}
+.agr time{color:var(--ink2);font-size:13px;width:124px;flex:none;font-variant-numeric:tabular-nums}
+.agr .t{flex:1;min-width:160px}
+.agr .grp{margin:0 -16px;flex:1 0 100%}
+.agr select{height:30px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:0 8px;font-size:13px}
+.dest{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
+.msg{padding:16px 20px;outline:none;line-height:1.55;min-height:120px}
+.msg:focus{background:var(--hov)}
+.msg h3{font:600 14px/1.4 Inter,sans-serif;margin:14px 0 6px}
+.msg p{margin:0 0 8px}
+.msg ul{margin:0 0 10px;padding-left:20px}
+.msg a{color:var(--acc)}
+.posted{color:var(--ok);font-weight:500;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+@media (max-width:600px){.agr{padding-block:8px;gap:4px 10px}.agr time{width:100%}.agr .t{flex:1 1 100%;min-width:0}.msg{padding:14px 16px}}
+</style>
+<style>
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:var(--sh);transform:translateX(104%);transition:transform .18s;z-index:40;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header,.drawer footer{display:flex;align-items:center;gap:8px;padding:10px 14px 10px 20px;border-bottom:1px solid var(--line);font-weight:500;color:var(--ink2)}
+.drawer footer{border-top:1px solid var(--line);border-bottom:0;margin-top:auto}
+.db{padding:18px 20px;overflow-y:auto;flex:1}
+.in{width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-height:1.5}
+.in.ttl{border:0;padding:0;font:400 24px/1.25 Newsreader,Georgia,serif;min-height:0;resize:none;outline:none}
+.lbl{display:block;font-size:13px;color:var(--ink2);margin:16px 0 6px;font-weight:500}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.veil{position:fixed;inset:0;background:rgba(20,20,20,.28);z-index:39;display:none}
+.veil.on{display:block}
+.pal{position:fixed;inset:0;background:rgba(20,20,20,.28);display:none;z-index:50;padding:12vh 12px 0}
+.pal.open{display:block}
+.pbox{max-width:620px;margin:0 auto;background:var(--bg);border-radius:12px;box-shadow:var(--sh);overflow:hidden;border:1px solid var(--line)}
+.pbox input{width:100%;height:54px;border:0;border-bottom:1px solid var(--line);padding:0 18px;font-size:16px;outline:none;background:none}
+.plist{max-height:50vh;overflow-y:auto;padding:6px}
+.pi{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:7px;cursor:pointer}
+.pi .hint{margin-left:auto}
+.pi.on{background:var(--sel)}
+.modal{position:fixed;inset:0;background:rgba(20,20,20,.35);z-index:55;display:none;overflow-y:auto;padding:5vh 12px}
+.modal.open{display:block}
+.mbox{max-width:760px;margin:0 auto;background:var(--bg);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+.mbox>header{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 20px;border-bottom:1px solid var(--line);color:var(--ink2);font-weight:500}
+.page{background:#fff;color:#141414;margin:20px;padding:44px 52px;box-shadow:0 0 0 1px #e5dfd8;font:14px/1.55 Arial,sans-serif}
+.page h1{font:400 30px/1.15 Georgia,serif;margin:0 0 12px}
+.page h2{font:400 19px/1.2 Georgia,serif;margin:24px 0 8px}
+.page .kv{margin:2px 0;color:#141414}.page .kv span{color:#6b6560;margin-right:8px}
+.page table{width:100%;border-collapse:collapse;margin:6px 0}
+.page th{background:#f5f1ed;text-align:left;font-weight:700}
+.page th,.page td{border:1px solid #d6d6d6;padding:6px 8px;height:30px}
+.page ol,.page ul{padding-left:22px;margin:4px 0}
+@media (max-width:600px){.page{margin:10px;padding:24px 20px}.g2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.set{max-width:860px}
+.set section{border-top:1px solid var(--line);padding:26px 0}
+.set section:first-of-type{border-top:0;padding-top:4px}
+.set h2{font-size:24px;margin-bottom:4px}
+.set .lead{color:var(--ink2);margin:0 0 16px;max-width:640px}
+.frm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;max-width:680px}
+.frm .full{grid-column:1/-1}
+.steps{margin:0 0 18px;padding-left:22px;max-width:680px}
+.steps li{margin-bottom:8px}
+.steps code,.code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--side);border:1px solid var(--line);border-radius:5px;padding:1px 6px;overflow-wrap:anywhere}
+.box{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--side);margin-bottom:16px;max-width:680px}
+.box.acc{background:var(--accs);border-color:transparent}
+.ok{color:var(--ok);font-weight:500}
+.pick{border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:680px;margin-top:12px}
+.pick .bc{padding:8px 10px;margin:0;border-bottom:1px solid var(--line);background:var(--side)}
+.pick .fl{cursor:pointer}
+.ctbl td{padding:8px 8px;vertical-align:top}
+.ctbl input,.ctbl select{width:100%;height:32px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:0 8px;font-size:13px}
+.ctbl .cn{padding-top:6px}
+@media(max-width:600px){.ctbl td{padding:4px 0}.ctbl td::before{float:none;display:block;width:auto;margin:6px 0 4px}}
+.tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-bottom:8px;max-width:680px}
+.saved{font-size:13px;color:var(--ok);opacity:0;transition:opacity .2s}
+.saved.on{opacity:1}
+.signin{max-width:460px;margin:12vh auto 0;text-align:center}
+.signin h1{font-size:40px;margin-bottom:10px}
+.signin p{color:var(--ink2);margin:0 0 24px}
+.signin .btn{height:42px;padding:0 18px}
+</style>
+<style>
+.cm{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
+.cm p{margin:2px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm .who{font-weight:500}
+.cm .btn{height:26px;font-size:13px;padding:0 8px}
+.cpost span{flex:1 1 180px}
+.cpost{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:8px 12px;background:var(--side);border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.cset{border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin-bottom:14px;max-width:820px}
+.cset>.cn{font-size:16px;margin-bottom:2px}
+.cset .frm{max-width:none}
+.cset .frm .in{height:34px}
+.chk{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2)}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;max-width:760px;margin:0 0 14px}
+.kv dt{color:var(--ink2);font-size:13px;padding-top:1px}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.auto{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;border-radius:10px;background:var(--side);margin:0 0 18px;font-size:13px;color:var(--ink2)}
+.auto b{color:var(--ink);font-weight:500}
+.auto i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.auto i.off{background:var(--amb)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.pill.on{color:var(--ok)}
+.msg.ro{cursor:default}
+.msg.ro:focus{background:none}
+@media(max-width:600px){.kv{grid-template-columns:minmax(0,1fr)}.kv dd{margin-bottom:6px}}
+</style>
+
+<div class="app">
+  <aside class="side" id="side" aria-label="Navigering"></aside>
+  <div class="main">
+    <header class="top" id="top"></header>
+    <div id="banner"></div>
+    <main class="view" id="view"><div class="load">Laddar…</div></main>
+  </div>
+</div>
+<div class="veil" id="veil" data-a="closeall"></div>
+<aside class="drawer" id="drawer" aria-label="Åtgärd"></aside>
+<div class="pal" id="pal" data-a="palbg"><div class="pbox" role="dialog" aria-label="Sök eller hoppa till"><input id="palq" placeholder="Sök kunder, vyer och åtgärder…" autocomplete="off"><div class="plist" id="plist"></div></div></div>
+<div class="modal" id="modal" data-a="modalbg"><div class="mbox" id="mbox" role="dialog" aria-label="Förhandsvisning av dagordning"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script>
+{
+/* ============================================================
+   KLIENTDESK — projektdesk för kundarbete på Microsoft 365.
+   Inställningar för installationen finns i config.js.
+   ============================================================ */
+const CD = Object.assign({clientId:'',tenantId:'',siteUrl:'',library:'',clientsFolder:'',calendarUser:'',mondayTime:'08:00',appUrl:'',repo:''}, window.CLIENT_DESK||{});
+const C = window.ClientDeskCore;
+const {STATUSES,ymd,pYmd,today,addD,monday,isoWeek,weekKey,fD,fDM,fT,weekLabel,isLate,byDue,fold,slug,esc,agendaName,agendaModel,updateModel,updateHtml} = C;
+const SCOPES = ['User.Read','Calendars.Read','Files.ReadWrite.All','Sites.Manage.All','Team.ReadBasic.All','Channel.ReadBasic.All','ChannelMessage.Send','ChannelMessage.Read.All'];
+const G = 'https://graph.microsoft.com/v1.0';
+const CFG_DIR = '_klientdesk';
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const COLORS = ['#7451fa','#1f8a7a','#c27a12','#c2456a','#2f6fdb','#6d7a26','#b0533a','#5b6472'];
+const [TODO,DOING,DONE] = STATUSES;
+const LIST_COLUMNS = [
+  {name:'Owner',displayName:'Ansvarig',text:{}},
+  {name:'OwnerEmail',displayName:'Ansvarig (e-post)',text:{}},
+  {name:'Due',displayName:'Klart senast',dateTime:{format:'dateOnly'}},
+  {name:'Status',displayName:'Status',choice:{choices:STATUSES,displayAs:'dropDownMenu'},defaultValue:{value:TODO}},
+  {name:'Notes',displayName:'Anteckningar',text:{allowMultipleLines:true}},
+  {name:'Completed',displayName:'Slutförd',dateTime:{format:'dateOnly'}},
+  {name:'Meeting',displayName:'Möte',text:{}},
+];
+
+/* ---------- hjälpfunktioner ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+const store = {
+  get(k,d){try{const v=localStorage.getItem('kd.'+k);return v==null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){try{localStorage.setItem('kd.'+k,JSON.stringify(v))}catch{}},
+};
+const hash = s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const initials = n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const pColor = n=>COLORS[hash(n)%COLORS.length];
+const cap = s=>s?s[0].toUpperCase()+s.slice(1):'';
+const noonIso = s=>{const d=pYmd(s);d.setHours(12);return d.toISOString()};
+const htmlText = h=>{const d=new DOMParser().parseFromString(String(h||''),'text/html');d.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));d.querySelectorAll('p,div').forEach(p=>p.append('\n'));return (d.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim()};
+const defaultWeek = ()=>{const t=today(),w=t.getDay();return (w===6||w===0)?addD(monday(t),7):monday(t)};
+const nextRun = ()=>{const [h,m]=(CD.mondayTime||'08:00').split(':').map(Number),n=new Date(),d=monday(n);d.setHours(h,m||0,0,0);return d>n?d:addD(d,7)};
+const deskLink = c=>CD.appUrl?CD.appUrl.replace(/#.*$/,'')+'#c-'+c.slug:'';
+const ghUrl = p=>CD.repo?`https://github.com/${CD.repo}${p||''}`:'';
+
+/* ---------- ikoner ---------- */
+const sv = (p,w=16)=>`<svg viewBox="0 0 16 16" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = {
+  grid:sv('<rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/>'),
+  user:sv('<circle cx="8" cy="5.5" r="2.6"/><path d="M2.8 13.8c.9-2.5 2.9-3.7 5.2-3.7s4.3 1.2 5.2 3.7"/>'),
+  send:sv('<path d="M14.2 1.8L7.3 8.7M14.2 1.8L9.7 14l-2.4-5.3L2 6.3z"/>'),
+  cog:sv('<circle cx="8" cy="8" r="2.3"/><path d="M8 1.6v1.8M8 12.6v1.8M1.6 8h1.8M12.6 8h1.8M3.5 3.5l1.3 1.3M11.2 11.2l1.3 1.3M3.5 12.5l1.3-1.3M11.2 4.8l1.3-1.3"/>'),
+  plus:sv('<path d="M8 3v10M3 8h10"/>'),
+  search:sv('<circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/>'),
+  folder:sv('<path d="M1.8 4.4c0-.8.6-1.4 1.4-1.4h2.9l1.5 1.6h5.2c.8 0 1.4.6 1.4 1.4v5.8c0 .8-.6 1.4-1.4 1.4H3.2c-.8 0-1.4-.6-1.4-1.4z"/>'),
+  file:sv('<path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3M6 8.5h4M6 11h4"/>'),
+  ext:sv('<path d="M7 3H3v10h10V9M9.5 2.5h4v4M13.5 2.5L7.5 8.5"/>',14),
+  x:sv('<path d="M4 4l8 8M12 4l-8 8"/>'),
+  menu:sv('<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>'),
+  refresh:sv('<path d="M13.4 8.6A5.5 5.5 0 112.8 5.6M2.6 2.2v3.6h3.6"/>'),
+  copy:sv('<rect x="5.3" y="5.3" width="8.7" height="8.7" rx="1.5"/><path d="M10.7 5.3V3.5c0-.9-.7-1.5-1.5-1.5H3.5C2.6 2 2 2.6 2 3.5v5.7c0 .8.6 1.5 1.5 1.5h1.8"/>'),
+  check:sv('<path d="M3 8.5l3.2 3L13 4.5"/>'),
+  teams:sv('<rect x="1.8" y="3.6" width="8" height="8.8" rx="1.4"/><path d="M4.3 6.3h3M5.8 6.3v4"/><circle cx="12.2" cy="4.6" r="1.6"/><path d="M11 7.6h3.2v3.1a1.6 1.6 0 01-3.2 0"/>'),
+  doc:sv('<path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/>'),
+  chev:sv('<path d="M6 3.5L10.5 8 6 12.5"/>'),
+  list:sv('<path d="M6 4h8M6 8h8M6 12h8"/><circle cx="2.8" cy="4" r=".8"/><circle cx="2.8" cy="8" r=".8"/><circle cx="2.8" cy="12" r=".8"/>'),
+  clock:sv('<circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/>'),
+};
+const stIcon = s=>s===DONE
+  ?'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--acc)"/><path d="M4.9 8.2l2.1 2.1 4-4.3" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  :s===DOING
+  ?'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="var(--amb)" stroke-width="1.6"/><path d="M8 3.6a4.4 4.4 0 010 8.8z" fill="var(--amb)"/></svg>'
+  :'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="var(--ink3)" stroke-width="1.6"/></svg>';
+const av = n=>n?`<span class="av" style="--c:${pColor(n)}" title="${esc(n)}">${esc(initials(n))}</span>`:'<span class="av no" title="Ingen ansvarig"></span>';
+const fileTint = n=>{const e=(n.split('.').pop()||'').toLowerCase();return {docx:'#2b579a',doc:'#2b579a',xlsx:'#217346',xls:'#217346',csv:'#217346',pptx:'#c43e1c',ppt:'#c43e1c',pdf:'#c92f2f'}[e]||'var(--ink2)'};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const S = {
+  mode:'demo', me:{name:'',email:''}, site:null, cfg:null, state:null, clients:[], items:[],
+  events:{}, evIdx:{}, agendas:{}, crawl:{}, kids:{}, fs:{}, teams:null, comments:{},
+  route:{v:'overview'}, week:defaultWeek(), filter:'all', loading:true, posted:{}, err:'',
+};
+let api, D, msalApp=null, account=null;
+
+/* ============================================================
+   MICROSOFT 365 (Graph)
+   ============================================================ */
+const loadScript = src=>new Promise((res,rej)=>{if((src.includes('msal')&&window.msal)||(src.includes('docx')&&window.docx))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Kunde inte ladda '+src));document.head.append(s)});
+const framed = (()=>{try{return window.self!==window.top}catch{return true}})();
+
+async function initMsal(){
+  if(!CD.clientId||!CD.tenantId) return false;
+  await loadScript('vendor/msal-browser.min.js');
+  msalApp=new window.msal.PublicClientApplication({
+    auth:{clientId:CD.clientId,authority:'https://login.microsoftonline.com/'+CD.tenantId,redirectUri:location.origin+location.pathname,navigateToLoginRequestUrl:false},
+    cache:{cacheLocation:'localStorage'}
+  });
+  await msalApp.initialize();
+  const r=await msalApp.handleRedirectPromise();
+  account=r?.account||msalApp.getAllAccounts()[0]||null;
+  if(account) msalApp.setActiveAccount(account);
+  return true;
+}
+async function token(){
+  try{return (await msalApp.acquireTokenSilent({scopes:SCOPES,account})).accessToken}
+  catch(e){
+    if(e instanceof window.msal.InteractionRequiredAuthError){await msalApp.acquireTokenRedirect({scopes:SCOPES,account});return new Promise(()=>{})}
+    throw e;
+  }
+}
+async function g(path,o={}){
+  const t=await token();
+  const h={Authorization:'Bearer '+t,...(o.headers||{})};
+  let body=o.body;
+  if(body&&!(body instanceof Blob)){h['Content-Type']='application/json';body=JSON.stringify(body)}
+  for(let a=0;;a++){
+    const r=await fetch(path.startsWith('http')?path:G+path,{method:o.method||'GET',headers:h,body});
+    if((r.status===429||r.status===503)&&a<3){await sleep((+r.headers.get('Retry-After')||2)*1000);continue}
+    if(r.status===404&&o.ok404) return null;
+    if(r.status===409&&o.ok409) return {conflict:true};
+    if(!r.ok){let m=r.statusText;try{m=(await r.json()).error?.message||m}catch{}throw new Error(`${m} (${r.status})`)}
+    return r.status===204?{}:r.json();
+  }
+}
+async function gAll(path){const out=[];let u=path;while(u){const j=await g(u);out.push(...(j.value||[]));u=j['@odata.nextLink']}return out}
+const enc = p=>p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+const mapItem = x=>({id:x.id,name:x.name,folder:!!x.folder,count:x.folder?.childCount,size:x.size,modified:x.lastModifiedDateTime?new Date(x.lastModifiedDateTime):null,by:x.lastModifiedBy?.user?.displayName||'',webUrl:x.webUrl});
+const itemSel = 'id,name,folder,file,size,lastModifiedDateTime,lastModifiedBy,webUrl';
+const fromFields = (x,c)=>{const f=x.fields||{};return {id:String(x.id),listId:c.listId,client:c.name,title:f.Title||'',owner:f.Owner||'',ownerEmail:(f.OwnerEmail||'').toLowerCase(),due:f.Due?ymd(new Date(f.Due)):'',status:STATUSES.includes(f.Status)?f.Status:TODO,notes:f.Notes||'',completed:f.Completed?ymd(new Date(f.Completed)):'',modified:x.lastModifiedDateTime?ymd(new Date(x.lastModifiedDateTime)):'',meeting:f.Meeting||''}};
+const toFields = (i,create)=>{const f={Title:i.title,Owner:i.owner||'',OwnerEmail:i.ownerEmail||'',Due:i.due?noonIso(i.due):null,Status:i.status,Notes:i.notes||'',Completed:i.completed?noonIso(i.completed):null,Meeting:i.meeting||''};if(create)for(const k in f)if(f[k]==null||f[k]==='')delete f[k];return f};
+const listName = c=>C.cleanName(`Åtgärder – ${c.name}`).slice(0,100);
+
+const live = {
+  async me(){const m=await g('/me?$select=displayName,mail,userPrincipalName');return {name:m.displayName||'',email:(m.mail||m.userPrincipalName||'').toLowerCase()}},
+  async site(){
+    const u=new URL(CD.siteUrl.trim()), m=u.pathname.match(/^\/(sites|teams)\/[^/]+/i);
+    const s=await g(`/sites/${u.hostname}${m?':'+m[0]:''}?$select=id,displayName,webUrl`);
+    let d;
+    if(CD.library){const all=(await g(`/sites/${s.id}/drives?$select=id,name,webUrl`)).value;d=all.find(x=>fold(x.name)===fold(CD.library));if(!d)throw new Error(`Hittar inget dokumentbibliotek som heter ”${CD.library}”. Finns: ${all.map(x=>x.name).join(', ')}`)}
+    else d=await g(`/sites/${s.id}/drive?$select=id,name,webUrl`);
+    const r=CD.clientsFolder?await g(`/drives/${d.id}/root:/${enc(CD.clientsFolder)}?$select=id,webUrl`,{ok404:true}):await g(`/drives/${d.id}/root?$select=id,webUrl`);
+    if(!r) throw new Error(`Hittar inte mappen ”${CD.clientsFolder}” i ${d.name}. Kontrollera clientsFolder i config.js.`);
+    return {id:s.id,name:s.displayName,webUrl:s.webUrl,driveId:d.id,driveName:d.name,rootId:r.id,rootUrl:r.webUrl};
+  },
+  async readJson(name){
+    const it=await g(`/drives/${S.site.driveId}/items/${S.site.rootId}:/${CFG_DIR}/${name}`,{ok404:true}); if(!it) return null;
+    try{return await (await fetch(it['@microsoft.graph.downloadUrl'])).json()}
+    catch{const t=await token();return (await fetch(`${G}/drives/${S.site.driveId}/items/${it.id}/content`,{headers:{Authorization:'Bearer '+t}})).json()}
+  },
+  async loadCfg(){return this.readJson('config.json')},
+  async loadState(){return this.readJson('state.json')},
+  async saveCfg(c){
+    S.cfgDir||=await this.ensureFolder(S.site.rootId,CFG_DIR);
+    await g(`/drives/${S.site.driveId}/items/${S.cfgDir}:/config.json:/content`,{method:'PUT',body:new Blob([JSON.stringify(c,null,2)],{type:'application/json'}),headers:{'Content-Type':'application/json'}});
+  },
+  async children(itemId){return (await gAll(`/drives/${S.site.driveId}/items/${itemId}/children?$top=200&$select=${itemSel}`)).map(mapItem)},
+  async clientFolders(){return (await this.children(S.site.rootId)).filter(f=>f.folder&&!/^[_.]/.test(f.name))},
+  async events(start,end){
+    const sel='id,subject,start,end,isAllDay,isCancelled,attendees,organizer,location,onlineMeeting,seriesMasterId,webLink,responseStatus';
+    const v=await gAll(`/me/calendarView?startDateTime=${start.toISOString()}&endDateTime=${end.toISOString()}&$top=200&$select=${sel}&$orderby=start/dateTime`);
+    return v.filter(e=>!e.isCancelled&&!e.isAllDay&&e.responseStatus?.response!=='declined').map(e=>({
+      id:e.id,key:e.seriesMasterId||e.id,subject:e.subject||'(Utan rubrik)',
+      start:new Date(e.start.dateTime.slice(0,19)+'Z'),end:new Date(e.end.dateTime.slice(0,19)+'Z'),
+      attendees:(e.attendees||[]).map(a=>({name:a.emailAddress?.name||a.emailAddress?.address||'',email:(a.emailAddress?.address||'').toLowerCase()})),
+      organizer:e.organizer?.emailAddress?.name||'',location:e.location?.displayName||'',join:e.onlineMeeting?.joinUrl||'',web:e.webLink||''
+    })).filter(e=>e.attendees.length>0);
+  },
+  async ensureList(c){
+    if(c.listId) return c.listId;
+    S.allLists||=await gAll(`/sites/${S.site.id}/lists?$select=id,displayName,webUrl`);
+    let l=S.allLists.find(x=>x.displayName===listName(c));
+    if(!l){l=await g(`/sites/${S.site.id}/lists`,{method:'POST',body:{displayName:listName(c),list:{template:'genericList'},columns:LIST_COLUMNS}});S.allLists.push(l)}
+    setClientCfg(c,{listId:l.id,listUrl:l.webUrl}); return l.id;
+  },
+  async items(c){
+    if(!c.listId) return [];
+    return (await gAll(`/sites/${S.site.id}/lists/${c.listId}/items?$select=id,lastModifiedDateTime&$expand=fields($select=Title,Owner,OwnerEmail,Due,Status,Notes,Completed,Meeting)&$top=500`)).map(x=>fromFields(x,c));
+  },
+  async addItem(i){const c=cByName(i.client);await this.ensureList(c);const r=await g(`/sites/${S.site.id}/lists/${c.listId}/items`,{method:'POST',body:{fields:toFields(i,true)}});return fromFields(r,c)},
+  async updItem(i){await g(`/sites/${S.site.id}/lists/${i.listId}/items/${i.id}/fields`,{method:'PATCH',body:toFields(i)})},
+  async delItem(i){await g(`/sites/${S.site.id}/lists/${i.listId}/items/${i.id}`,{method:'DELETE'})},
+  async agendaUrl(c,name){const it=await g(`/drives/${S.site.driveId}/items/${c.id}:/${enc(agendaFolder(c)+'/'+name)}?$select=webUrl`,{ok404:true});return it?.webUrl||null},
+  async ensureFolder(parentId,path){
+    let id=parentId;
+    for(const seg of path.split('/').filter(Boolean)){
+      const ex=await g(`/drives/${S.site.driveId}/items/${id}:/${encodeURIComponent(seg)}?$select=id`,{ok404:true});
+      id=ex?ex.id:(await g(`/drives/${S.site.driveId}/items/${id}/children`,{method:'POST',body:{name:seg,folder:{},'@microsoft.graph.conflictBehavior':'fail'}})).id;
+    }
+    return id;
+  },
+  async saveAgenda(c,name,blob){
+    const fid=await this.ensureFolder(c.id,agendaFolder(c));
+    const r=await g(`/drives/${S.site.driveId}/items/${fid}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,{method:'PUT',body:blob,headers:{'Content-Type':DOCX},ok409:true});
+    return r.conflict?this.agendaUrl(c,name):r.webUrl;
+  },
+  async teams(){
+    const ts=await gAll('/me/joinedTeams?$select=id,displayName');
+    return Promise.all(ts.map(async t=>({id:t.id,name:t.displayName,channels:(await gAll(`/teams/${t.id}/channels?$select=id,displayName`).catch(()=>[])).map(c=>({id:c.id,name:c.displayName}))})));
+  },
+  async post(c,subject,html){const r=await g(`/teams/${c.teamId}/channels/${encodeURIComponent(c.channelId)}/messages`,{method:'POST',body:{subject,body:{contentType:'html',content:html}}});return r.webUrl||null},
+  async comments(c){
+    if(!c.teamId||!c.channelId) return null;
+    const ch=`/teams/${c.teamId}/channels/${encodeURIComponent(c.channelId)}`;
+    const text=m=>[m.subject||'',m.body?.content||'',...(m.attachments||[]).map(a=>a.content||'')].join(' ');
+    const msgs=((await g(`${ch}/messages?$top=40`)).value||[]).filter(m=>!m.deletedDateTime&&/Veckouppdatering/.test(text(m)));
+    msgs.sort((a,b)=>b.createdDateTime.localeCompare(a.createdDateTime));
+    const p=msgs[0]; if(!p) return {post:null,replies:[]};
+    const reps=(await gAll(`${ch}/messages/${p.id}/replies?$top=50`)).filter(r=>!r.deletedDateTime&&r.messageType==='message');
+    return {post:{id:p.id,at:new Date(p.createdDateTime),webUrl:p.webUrl,week:(text(p).match(/vecka (\d+)/)||[])[1]||''},
+      replies:reps.map(r=>({id:r.id,author:r.from?.user?.displayName||r.from?.application?.displayName||'Okänd',at:new Date(r.createdDateTime),text:htmlText(r.body?.content),webUrl:r.webUrl||p.webUrl})).sort((a,b)=>a.at-b.at)};
+  },
+};
+
+/* ============================================================
+   EXEMPELDATA (används tills Microsoft 365 är anslutet)
+   ============================================================ */
+function demoData(){
+  const m=monday(today()), at=(w,d,h,mi=0)=>{const x=addD(m,w*7+d);x.setHours(h,mi,0,0);return x};
+  const L=n=>({name:n,email:fold(n).replace(' ','.')+'@lennox.example'});
+  const team=[{name:'Gabe Karp',email:'gabe@lennox.example'},L('Elin Berg'),L('Johan Lind'),L('Sara Ek')];
+  const clients=[{id:'f1',name:'Nordkap Energi'},{id:'f2',name:'Fjällhus Hotell'},{id:'f3',name:'Brightwater Bank'},{id:'f4',name:'Stadsodling'}];
+  const ppl={f1:[['Maria Holm','maria.holm@nordkap.example'],['Per Nyström','per.nystrom@nordkap.example']],f2:[['Anders Fjäll','anders@fjallhus.example']],f3:[['Lisa Wong','lisa.wong@brightwater.example'],['Tom Reed','tom.reed@brightwater.example']],f4:[['Kim Ahl','kim@stadsodling.example']]};
+  const A=(f,...extra)=>[...(ppl[f]||[]).map(([n,e])=>({name:n,email:e})),...extra.map(n=>team.find(t=>t.name===n))].filter(Boolean);
+  const ev=[];let n=0;
+  const E=(w,d,h,mi,dur,subject,att,loc='Microsoft Teams-möte',key)=>ev.push({id:'e'+(++n),key:key||subject,subject,start:at(w,d,h,mi),end:new Date(+at(w,d,h,mi)+dur*6e4),attendees:att,organizer:'Gabe Karp',location:loc,join:'https://teams.microsoft.com/',web:''});
+  for(const w of [0,1]){
+    E(w,0,10,0,45,'Nordkap – veckoavstämning',A('f1','Elin Berg'),'Microsoft Teams-möte','nk-weekly');
+    E(w,1,13,0,90,w?'Fjällhus – pressplan sommarsäsong':'Fjällhus – kickoff vårkampanj',A('f2','Sara Ek'),'Skeppsbron 8, Stockholm');
+    E(w,2,9,30,60,w?'Brightwater – Q&A med talesperson':'Brightwater – förberedelse medieträning',A('f3','Johan Lind'));
+    E(w,2,15,0,45,'Pitchgenomgång',[team[1],team[2],team[3]],'Lennox kontor','pitch');
+    E(w,3,11,0,60,w?'Nordkap – uppföljning krisövning':'Nordkap – pressplan Q1',A('f1','Elin Berg','Johan Lind'));
+    if(!w)E(w,3,14,0,30,'Introsamtal – Stadsodling',A('f4'));
+    E(w,4,10,0,45,w?'Brightwater – januarirapport':'Brightwater – månadsrapport',A('f3','Sara Ek'),'Microsoft Teams-möte','bw-report');
+  }
+  const d=k=>ymd(addD(today(),k));
+  let id=0;const I=(client,title,owner,due,status=TODO)=>({id:'s'+(++id),listId:'l-'+client,title,client,owner,ownerEmail:team.find(t=>t.name===owner)?.email||'',due,status,notes:'',completed:status===DONE?d(-3):'',modified:d(-1),meeting:''});
+  const items=[
+    I('Nordkap Energi','Skicka uppdaterad medielista till Maria','Elin Berg',d(1)),
+    I('Nordkap Energi','Utkast till pressmeddelande om nya vindparken','Gabe Karp',d(3),DOING),
+    I('Nordkap Energi','Boka talesperson för intervju med Dagens industri','Johan Lind',d(-2)),
+    I('Nordkap Energi','Dela krisövningsscenariot med juridik','Gabe Karp',d(6)),
+    I('Nordkap Energi','Godkänn bildval för platsbesöket','Elin Berg',d(-6),DONE),
+    I('Fjällhus Hotell','Samla in detaljer om vårpaketet från Anders','Sara Ek',d(2)),
+    I('Fjällhus Hotell','Planera program för influencerresan','Sara Ek',d(8)),
+    I('Fjällhus Hotell','Bekräfta budget för pressresan','Gabe Karp',d(-1),DOING),
+    I('Brightwater Bank','Förbered Q&A inför medieträningen','Johan Lind',d(2),DOING),
+    I('Brightwater Bank','Månatlig bevakningsrapport','Sara Ek',d(4)),
+    I('Brightwater Bank','Stäm av nyckelbudskap med Lisa','Gabe Karp',d(0)),
+    I('Brightwater Bank','Skicka kommentar om räntebeslutet till TT','Johan Lind',d(-4),DONE),
+    I('Stadsodling','Skicka offert efter introsamtalet','Gabe Karp',d(5)),
+    I('Stadsodling','Research: bevakning av stadsodling 2026','Elin Berg',''),
+  ];
+  const sub=['Avtal och offerter','Strategi','Pressmeddelanden','Medielistor','Mötesanteckningar','Rapporter'];
+  const files={'Avtal och offerter':['Signerat avtal 2026.pdf','Offert vårkampanj.docx'],'Strategi':['Kommunikationsstrategi 2027.pptx','Intressentkarta.xlsx','Nyckelbudskap.docx'],'Pressmeddelanden':['Pressmeddelande – nytt initiativ (utkast 3).docx','Pressmeddelande – årsresultat.docx'],'Medielistor':['Nationella medier.xlsx','Fackpress kontakter.xlsx'],'Mötesanteckningar':['Anteckningar kickoff.docx','Sammanfattning workshop.docx'],'Rapporter':['Bevakningsrapport november.pdf','Bevakningsrapport oktober.pdf']};
+  const tree={};
+  for(const c of clients){
+    tree[c.id]=sub.map((s,i)=>({id:c.id+'-'+i,name:s,folder:true,count:files[s].length,modified:addD(today(),-i-1),by:'Elin Berg',webUrl:'#'}));
+    sub.forEach((s,i)=>tree[c.id+'-'+i]=files[s].map((f,j)=>({id:c.id+'-'+i+'-'+j,name:f,folder:false,modified:new Date(Date.now()-((hash(c.id+f)%9)+1)*864e5-j*36e5),by:team[(i+j)%4].name,webUrl:'#'})));
+  }
+  const postAt=at(0,0,8,1);
+  const comments={
+    'Nordkap Energi':{post:{id:'p1',at:postAt,webUrl:'',week:String(isoWeek(m))},replies:[
+      {id:'r1',author:'Elin Berg',at:new Date(+postAt+75*6e4),text:'Medielistan är skickad till Maria, den kan bockas av.',webUrl:''},
+      {id:'r2',author:'Johan Lind',at:new Date(+postAt+3*36e5),text:'DI-intervjun flyttas till torsdag. Jag bokar om talespersonen och återkommer med tid.',webUrl:''}]},
+    'Fjällhus Hotell':{post:{id:'p2',at:postAt,webUrl:'',week:String(isoWeek(m))},replies:[
+      {id:'r3',author:'Sara Ek',at:new Date(+postAt+2*36e5),text:'Anders skickar detaljerna om vårpaketet på onsdag.',webUrl:''}]},
+  };
+  const cfg={version:2,agendaFolder:'Mötesanteckningar/Dagordningar',team,meetingMap:{},intro:C.DEFAULT_INTRO,outro:C.DEFAULT_OUTRO,
+    clients:{'Nordkap Energi':{domains:['nordkap.example'],keywords:['nordkap'],teamId:'t1',channelId:'c1',dest:'Lennox › Nordkap Energi',webhook:'https://exempel.invalid/webhook-1',listId:'l-Nordkap Energi',listUrl:''},
+      'Fjällhus Hotell':{domains:['fjallhus.example'],keywords:['fjällhus'],teamId:'t1',channelId:'c2',dest:'Lennox › Fjällhus Hotell',webhook:'https://exempel.invalid/webhook-2',listId:'l-Fjällhus Hotell'},
+      'Brightwater Bank':{domains:['brightwater.example'],keywords:['brightwater'],listId:'l-Brightwater Bank'},
+      'Stadsodling':{keywords:['stadsodling'],listId:'l-Stadsodling'}}};
+  const state={version:1,runs:{[weekKey(addD(m,-7))]:{at:at(-1,0,8,1).toISOString(),clients:{'Nordkap Energi':{posted:true,at:at(-1,0,8,1).toISOString()},'Fjällhus Hotell':{posted:true,at:at(-1,0,8,1).toISOString()}},agendas:5,errors:0}}};
+  if(today()>=m&&new Date()>postAt) state.runs[weekKey(m)]={at:postAt.toISOString(),clients:{'Nordkap Energi':{posted:true,at:postAt.toISOString()},'Fjällhus Hotell':{posted:true,at:postAt.toISOString()}},agendas:6,errors:0};
+  return {cfg,clients,tree,events:ev,items,agendas:{},comments,state,teams:[{id:'t1',name:'Lennox',channels:[{id:'c0',name:'Allmänt'},{id:'c1',name:'Nordkap Energi'},{id:'c2',name:'Fjällhus Hotell'},{id:'c3',name:'Brightwater Bank'}]}]};
+}
+const demo = {
+  async me(){return {name:'Gabe Karp',email:'gabe@lennox.example'}},
+  async site(){return {id:'demo',name:'Kunder',webUrl:'#',driveId:'d',driveName:'Dokument',rootId:'root',rootUrl:'#'}},
+  async loadCfg(){return D.cfg}, async saveCfg(){}, async loadState(){return D.state},
+  async children(id){await sleep(120);return (D.tree[id]||[]).map(x=>({...x}))},
+  async clientFolders(){await sleep(80);return D.clients.map(c=>({id:c.id,name:c.name,folder:true,webUrl:''}))},
+  async events(s,e){await sleep(120);return D.events.filter(x=>x.start>=s&&x.start<e)},
+  async ensureList(c){if(!c.listId)setClientCfg(c,{listId:'l-'+c.name});return c.listId},
+  async items(c){await sleep(60);return D.items.filter(i=>i.client===c.name).map(i=>({...i}))},
+  async addItem(i){const n={...i,id:'n'+Date.now(),listId:'l-'+i.client,modified:ymd(today())};D.items.push(n);return {...n}},
+  async updItem(i){const k=D.items.findIndex(x=>x.id===i.id);if(k>-1)D.items[k]={...i}},
+  async delItem(i){D.items=D.items.filter(x=>x.id!==i.id)},
+  async agendaUrl(c,n){await sleep(60);const m=monday(today());if(!D.agendas[c.name+'/'+n]&&D.state.runs[weekKey(m)]&&n.slice(0,10)>=ymd(m)&&n.slice(0,10)<ymd(addD(m,7)))D.agendas[c.name+'/'+n]='demo:'+n;return D.agendas[c.name+'/'+n]||null},
+  async saveAgenda(c,n){await sleep(350);return D.agendas[c.name+'/'+n]='demo:'+n},
+  async teams(){return D.teams},
+  async post(){await sleep(500);return null},
+  async comments(c){await sleep(150);return c.teamId?(D.comments[c.name]||{post:null,replies:[]}):null},
+};
+
+/* ============================================================
+   INSTÄLLNINGAR OCH KUNDER
+   ============================================================ */
+let saveTimer;
+async function saveCfg(){try{await api.saveCfg(S.cfg);flashSaved()}catch(e){toast('Inställningarna sparades inte: '+e.message,true)}}
+const saveSoon = ()=>{clearTimeout(saveTimer);saveTimer=setTimeout(saveCfg,700)};
+function flashSaved(){const s=$('#saved');if(!s)return;s.classList.add('on');setTimeout(()=>s.classList.remove('on'),1400)}
+function normalizeCfg(){
+  const c=S.cfg; c.version=2; c.clients||={}; c.meetingMap||={}; c.team||=[]; c.agendaFolder||='Dagordningar';
+  c.intro??=C.DEFAULT_INTRO; c.outro??=C.DEFAULT_OUTRO;
+  if(S.me.email&&!c.team.some(t=>t.email===S.me.email)) c.team.unshift({name:S.me.name,email:S.me.email});
+}
+function mergeClients(folders){
+  const seen={};
+  folders=folders.slice().sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  S.clients=folders.map((f,ix)=>{const c=S.cfg.clients[f.name]||{};let s=slug(f.name);if(seen[s])s+='-'+(++seen[s]);else seen[s]=1;
+    return {id:f.id,name:f.name,webUrl:f.webUrl,slug:s,color:c.color||COLORS[ix%COLORS.length],domains:c.domains||[],keywords:c.keywords||[],teamId:c.teamId||'',channelId:c.channelId||'',dest:c.dest||'',webhook:c.webhook||'',listId:c.listId||'',listUrl:c.listUrl||'',agendaFolder:c.agendaFolder||'',hidden:!!c.hidden}});
+}
+const vis = ()=>S.clients.filter(c=>!c.hidden);
+const cByName = n=>S.clients.find(c=>c.name===n);
+const agendaFolder = c=>c.agendaFolder||S.cfg.agendaFolder||'Dagordningar';
+const isMine = i=>(S.me.email&&i.ownerEmail===S.me.email)||(!!S.me.name&&i.owner===S.me.name);
+function setClientCfg(c,patch){Object.assign(c,patch);S.cfg.clients[c.name]={...(S.cfg.clients[c.name]||{}),...patch};saveSoon()}
+const clientOf = m=>C.clientOf(m,S.clients,S.cfg.meetingMap);
+const run = m=>S.state?.runs?.[weekKey(m)]||null;
+
+/* ============================================================
+   LADDNING
+   ============================================================ */
+async function loadAll(){
+  S.loading=true; S.err=''; render();
+  try{
+    S.me=await api.me();
+    if(S.mode==='live'&&!CD.siteUrl){S.loading=false;S.cfg={};normalizeCfg();S.needConfig=true;if(S.route.v!=='settings')location.hash='settings';render();return}
+    S.site=await api.site();
+    S.cfg=(await api.loadCfg())||{};
+    normalizeCfg();
+    mergeClients(await api.clientFolders());
+    for(const c of vis()) if(!c.listId) await api.ensureList(c).catch(e=>console.warn('Lista',c.name,e));
+    S.items=(await Promise.all(vis().map(c=>api.items(c).catch(e=>{console.warn(e);return []})))).flat();
+    S.state=await api.loadState().catch(()=>null);
+    await Promise.all([loadWeek(monday(today())),loadWeek(addD(monday(today()),7))]);
+  }catch(e){console.error(e);S.err=e.message}
+  S.loading=false; render();
+}
+async function loadWeek(m,force){
+  const k=ymd(m); if(S.events[k]&&!force) return S.events[k];
+  const ev=await api.events(m,addD(m,7)); ev.forEach(e=>S.evIdx[e.id]=e); return S.events[k]=ev;
+}
+const weekEv = m=>S.events[ymd(m)]||[];
+async function refresh(){S.events={};S.agendas={};S.crawl={};S.kids={};S.teams=null;S.comments={};S.allLists=null;await loadAll();toast('Allt är uppdaterat')}
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function render(){
+  renderSide(); renderTop(); renderBanner();
+  const v=$('#view');
+  if(S.mode==='signin'){v.innerHTML=vSignin();return}
+  if(S.loading&&!S.cfg){v.innerHTML='<div class="wrap load">Hämtar dina kunder…</div>';return}
+  const r=S.route; let h='';
+  if(r.v==='settings') h=vSettings();
+  else if(S.loading) h='<div class="wrap load">Laddar…</div>';
+  else if(S.err) h=`<div class="wrap"><div class="box"><b>Något gick fel.</b><p>${esc(S.err)}</p><button class="btn" data-a="refresh">${I.refresh} Försök igen</button> <a class="lnk" href="#settings">Kontrollera inställningarna</a></div></div>`;
+  else if(r.v==='mine') h=vMine();
+  else if(r.v==='monday') h=vMonday();
+  else if(r.v==='client') h=vClient();
+  else h=vOverview();
+  v.innerHTML=h;
+  afterRender();
+}
+function renderSide(){
+  const open=S.items.filter(i=>i.status!==DONE), r=S.route;
+  const on=k=>r.v===k?' class="on"':'';
+  const mine=open.filter(isMine).length;
+  $('#side').innerHTML=`
+    <div class="brand"><span class="wm">Lennox</span><span class="prod">Klientdesk</span></div>
+    <button class="find" data-a="pal">${I.search}<span>Sök eller hoppa till…</span><kbd>⌘K</kbd></button>
+    <nav class="nav">
+      <a href="#overview"${on('overview')}>${I.grid}<span>Alla kunder</span><span class="n">${open.length||''}</span></a>
+      <a href="#mine"${on('mine')}>${I.user}<span>Mina åtgärder</span><span class="n">${mine||''}</span></a>
+      <a href="#monday"${on('monday')}>${I.send}<span>Måndagsuppdatering</span>${today().getDay()===1?'<span class="n" style="color:var(--acc)">Idag</span>':''}</a>
+    </nav>
+    <div class="sec">Kunder</div>
+    <nav class="nav">${vis().map(c=>{const o=open.filter(i=>i.client===c.name),l=o.filter(i=>isLate(i)).length;return `<a href="#c-${c.slug}"${r.v==='client'&&r.slug===c.slug?' class="on"':''}><i class="dot" style="--c:${c.color}"></i><span>${esc(c.name)}</span><span class="n${l?' late':''}">${o.length||''}</span></a>`}).join('')||'<span class="hint" style="padding:0 10px">Inga kunder än</span>'}</nav>
+    <div class="foot">
+      <nav class="nav"><a href="#settings"${on('settings')}>${I.cog}<span>Inställningar</span></a></nav>
+      <div class="conn${S.mode==='live'?' live':''}"><i></i>${S.mode==='live'?esc(S.me.email||'Ansluten'):'Exempeldata'}</div>
+    </div>`;
+}
+function crumbs(){
+  const r=S.route;
+  if(r.v==='client'){const c=S.clients.find(x=>x.slug===r.slug);return `<a href="#overview">Alla kunder</a><span>›</span><b>${esc(c?.name||'')}</b>`}
+  return `<b>${{overview:'Alla kunder',mine:'Mina åtgärder',monday:'Måndagsuppdatering',settings:'Inställningar'}[r.v]||''}</b>`;
+}
+function renderTop(){
+  const c=S.route.v==='client'?S.clients.find(x=>x.slug===S.route.slug):null;
+  $('#top').innerHTML=`<button class="btn ghost menu" data-a="menu" aria-label="Öppna menyn">${I.menu}</button>
+    <div class="crumbs">${S.mode==='signin'?'':crumbs()}</div>
+    <div class="act">${S.mode==='signin'||S.route.v==='settings'?'':`<button class="btn ghost" data-a="refresh" title="Hämta om från Microsoft 365" aria-label="Uppdatera">${I.refresh}</button><button class="btn" data-a="new"${c?` data-client="${esc(c.name)}"`:''}>${I.plus}<span>Ny åtgärd</span></button>`}</div>`;
+}
+function renderBanner(){
+  $('#banner').innerHTML=S.mode==='demo'?`<div class="demo"><span><b>Exempeldata.</b> Kunder, möten och personer här är påhittade så att du kan prova desken.</span><a href="#settings">Anslut Microsoft 365 →</a></div>`:'';
+}
+
+/* ---------- delade delar ---------- */
+function itemRow(i,showClient){
+  const c=cByName(i.client);
+  return `<div class="row" data-a="open" data-id="${esc(i.id)}" role="button" tabindex="0">
+    <button class="st" data-a="st" data-id="${esc(i.id)}" title="${esc(i.status)} · klicka för att gå vidare" aria-label="Status ${esc(i.status)}">${stIcon(i.status)}</button>
+    <span class="t${i.status===DONE?' done':''}">${esc(i.title)}</span>
+    ${showClient&&c?`<span class="tag"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span>`:''}
+    ${i.due?`<span class="m${isLate(i)?' late':''}">${esc(cap(C.dueText(i.due)))}</span>`:''}
+    ${av(i.owner)}</div>`;
+}
+const quickAdd = (client)=>`<form class="qa" data-client="${esc(client||'')}">${I.plus}<input id="qa-${slug(client||'alla')}" placeholder="Lägg till en åtgärd … prova ”Skicka medielista @Elin fre”" autocomplete="off" aria-label="Ny åtgärd"></form>`;
+const fig = (n,l,alert)=>`<div class="fig${alert?' alert':''}"><b>${n}</b><span>${l}</span></div>`;
+function agCell(e){
+  const c=clientOf(e); if(!c) return '';
+  const s=S.agendas[e.id], id=esc(e.id);
+  if(s===undefined||s==='chk') return '<span class="hint">Kontrollerar…</span>';
+  if(s==='busy') return '<span class="hint">Skapar…</span>';
+  if(s==='err') return `<button class="btn sm" data-a="ag1" data-ev="${id}">Försök igen</button>`;
+  if(s) return String(s).startsWith('demo:')?`<button class="btn sm ghost lnk" data-a="prev" data-ev="${id}">${I.doc} Dagordning</button>`:`<a class="lnk" href="${esc(s)}" target="_blank" rel="noopener">${I.doc} Dagordning ${I.ext}</a>`;
+  return `<button class="btn sm" data-a="ag1" data-ev="${id}">Skapa dagordning</button>`;
+}
+function meetRow(e,showClient){
+  const c=clientOf(e);
+  return `<div class="row mt" data-a="prev" data-ev="${esc(e.id)}"><time>${esc(fD(e.start))} · ${fT(e.start)}</time><span class="t">${esc(e.subject)}</span>${showClient&&c?`<span class="tag"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span>`:''}<span data-ag="${esc(e.id)}">${agCell(e)}</span></div>`;
+}
+function weekStrip(m){
+  const ev=weekEv(m), t=ymd(today());
+  return `<div class="week">${[0,1,2,3,4].map(d=>{const day=addD(m,d),k=ymd(day),l=ev.filter(e=>ymd(e.start)===k);
+    return `<div class="day${k===t?' today':''}"><h4>${esc(cap(fD(day)))}</h4>${l.map(e=>{const c=clientOf(e);return `<a class="chip${c?'':' none'}" style="--c:${c?c.color:'var(--line)'}" href="${c?`#c-${c.slug}-meetings`:'#monday'}"><time>${fT(e.start)}</time>${esc(e.subject)}</a>`}).join('')||'<span class="none">Inga möten</span>'}</div>`}).join('')}</div>`;
+}
+const comCount = c=>{const x=S.comments[c.name];return x&&typeof x==='object'?x.replies.length:null};
+
+/* ---------- Alla kunder ---------- */
+function vOverview(){
+  const m=monday(today()), ev=weekEv(m), cl=vis(), names=new Set(cl.map(c=>c.name));
+  const open=S.items.filter(i=>i.status!==DONE&&names.has(i.client)), late=open.filter(i=>isLate(i));
+  if(!cl.length) return `<div class="wrap"><div class="ph"><div><h1>Alla kunder</h1></div></div><div class="box">Hittar inga kundmappar. <a class="lnk" href="#settings">Kontrollera inställningarna</a>.</div></div>`;
+  const list=(S.filter==='mine'?open.filter(isMine):S.filter==='late'?late:open);
+  const now=new Date(), up=[...ev,...weekEv(addD(m,7))].filter(e=>e.end>now);
+  return `<div class="wrap">
+    <div class="ph"><div><h1>Alla kunder</h1><p>${weekLabel(m)}</p></div></div>
+    <div class="figs">${fig(cl.length,'kunder')}${fig(ev.filter(e=>clientOf(e)).length,'kundmöten den här veckan')}${fig(open.length,'öppna åtgärder')}${fig(late.length,'försenade',late.length>0)}</div>
+    ${weekStrip(m)}
+    <div class="sh"><h2>Kunder</h2></div>
+    <table class="tbl stack"><thead><tr><th>Kund</th><th>Möten i veckan</th><th>Öppna</th><th>Försenade</th><th>Nästa möte</th><th>Kommentarer i Teams</th><th>Veckouppdatering</th></tr></thead><tbody>
+    ${cl.map(c=>{const o=open.filter(i=>i.client===c.name),l=o.filter(i=>isLate(i)).length,mc=ev.filter(e=>clientOf(e)===c).length,nx=up.find(e=>clientOf(e)===c),cc=comCount(c),r=run(m)?.clients?.[c.name];
+      return `<tr class="click" data-a="go" data-h="#c-${c.slug}"><td><span class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span></td><td class="num">${mc}</td><td class="num">${o.length}</td><td class="num${l?' late':''}">${l||'–'}</td><td>${nx?`${esc(fD(nx.start))}, ${fT(nx.start)}`:'<span class="hint">–</span>'}</td><td class="num">${!c.teamId?'<span class="hint">Ingen kanal</span>':cc==null?'<span class="hint">…</span>':cc}</td><td>${r?.posted?`<span class="pill on">${I.check} ${esc(fD(new Date(r.at)))}</span>`:c.webhook?`<span class="hint">${esc(fD(nextRun()))} ${CD.mondayTime}</span>`:'<span class="hint">Inte kopplad</span>'}</td></tr>`}).join('')}
+    </tbody></table>
+    <div class="sh"><h2>Öppna åtgärder</h2><div class="sp seg" role="tablist">${[['all','Alla',open.length],['mine','Mina',open.filter(isMine).length],['late','Försenade',late.length]].map(([k,l,n])=>`<button data-a="filter" data-f="${k}" class="${S.filter===k?'on':''}">${l} <span class="n">${n}</span></button>`).join('')}</div></div>
+    <div class="list">${cl.map(c=>{const l=list.filter(i=>i.client===c.name).sort(byDue);return l.length?`<div class="grp"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}<span class="n">${l.length}</span></div>${l.map(i=>itemRow(i)).join('')}`:''}).join('')||'<div class="empty">Inget här. Snyggt.</div>'}</div>
+  </div>`;
+}
+
+/* ---------- Mina åtgärder ---------- */
+function vMine(){
+  const names=new Set(vis().map(c=>c.name)), t=today(), wk=addD(monday(t),7);
+  const mine=S.items.filter(i=>i.status!==DONE&&isMine(i)&&names.has(i.client)).sort(byDue);
+  const g=[['Försenade',mine.filter(i=>isLate(i))],['Den här veckan',mine.filter(i=>i.due&&!isLate(i)&&pYmd(i.due)<wk)],['Senare',mine.filter(i=>i.due&&pYmd(i.due)>=wk)],['Inget datum',mine.filter(i=>!i.due)]];
+  const nc=new Set(mine.map(i=>i.client)).size;
+  return `<div class="wrap"><div class="ph"><div><h1>Mina åtgärder</h1><p>${mine.length} öppna hos ${nc} ${nc===1?'kund':'kunder'}</p></div></div>
+    <div class="list">${g.filter(x=>x[1].length).map(([l,a])=>`<div class="grp">${l}<span class="n">${a.length}</span></div>${a.map(i=>itemRow(i,true)).join('')}`).join('')||'<div class="empty">Inget är tilldelat dig. Lägg till med ”Ny åtgärd”.</div>'}</div></div>`;
+}
+
+/* ---------- Kundsida ---------- */
+function vClient(){
+  const c=S.clients.find(x=>x.slug===S.route.slug);
+  if(!c) return `<div class="wrap"><div class="box">Den kunden finns inte i kundmappen. <a class="lnk" href="#overview">Tillbaka till alla kunder</a></div></div>`;
+  const tab=S.route.tab, items=S.items.filter(i=>i.client===c.name), open=items.filter(i=>i.status!==DONE);
+  const tabs=[['overview','Översikt'],['items',`Åtgärder <span class="n">${open.length||''}</span>`],['files','Filer'],['meetings','Möten'],['update','Veckouppdatering']];
+  let body='';
+  if(tab==='items') body=cItems(c,items);
+  else if(tab==='files') body=cFiles(c);
+  else if(tab==='meetings') body=cMeetings(c);
+  else if(tab==='update') body=`${weekSeg()}<div style="margin-top:16px">${updCard(c,S.week)}</div>`;
+  else body=cOverview(c,open);
+  const live=S.mode==='live';
+  return `<div class="wrap">
+    <div class="ch"><i class="dot big" style="--c:${c.color}"></i><div><h1>${esc(c.name)}</h1>
+      <div class="meta"><span class="dest">${I.teams} ${c.teamId?esc(c.dest||'Teams-kanal'):'Ingen Teams-kanal vald'}</span>${c.domains.length?`<span>${esc(c.domains.join(', '))}</span>`:''}${live&&c.webUrl?`<a class="lnk" href="${esc(c.webUrl)}" target="_blank" rel="noopener">Mappen i SharePoint ${I.ext}</a>`:''}${live&&c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">Åtgärdslistan ${I.ext}</a>`:''}</div></div></div>
+    <nav class="tabs">${tabs.map(([k,l])=>`<a href="#c-${c.slug}${k==='overview'?'':'-'+k}" class="${tab===k?'on':''}">${l}</a>`).join('')}</nav>
+    ${body}</div>`;
+}
+function cOverview(c,open){
+  const m=monday(today()), now=new Date(), ev=[...weekEv(m),...weekEv(addD(m,7))].filter(e=>clientOf(e)===c&&e.end>now).slice(0,5);
+  return `<div class="two"><div>
+    <div class="blk"><h3>Kommande möten</h3><div class="list">${ev.map(e=>meetRow(e)).join('')||'<div class="empty">Inga möten de närmaste två veckorna.</div>'}</div></div>
+    <div class="blk"><h3>Öppna åtgärder <a class="lnk sp" href="#c-${c.slug}-items" style="font:500 13px Inter,sans-serif">Visa alla</a></h3><div class="list">${quickAdd(c.name)}${open.sort(byDue).map(i=>itemRow(i)).join('')||'<div class="empty">Inga öppna åtgärder.</div>'}</div></div>
+  </div><div>
+    <div class="blk"><h3>Från Teams</h3><div class="list" id="ccom">${commentsHtml(c)}</div></div>
+    <div class="blk"><h3>Mappar</h3><div class="list" id="cfold">${Array.isArray(S.kids[c.id])?foldList(c,S.kids[c.id].filter(x=>x.folder)):'<div class="load">Hämtar mappar…</div>'}</div></div>
+    <div class="blk"><h3>Senast ändrat</h3><div class="list" id="crecent">${Array.isArray(S.crawl[c.name])?recentList(c):'<div class="load">Går igenom mapparna…</div>'}</div></div>
+  </div></div>`;
+}
+function commentsHtml(c){
+  const x=S.comments[c.name];
+  if(!c.teamId) return `<div class="empty">Välj kundens Teams-kanal i <a class="lnk" href="#settings">Inställningar</a> så visas kommentarerna på veckouppdateringen här.</div>`;
+  if(x===undefined||x==='busy') return '<div class="load">Hämtar kommentarer från Teams…</div>';
+  if(x==='err') return '<div class="empty">Kunde inte läsa kanalen. Kontrollera att du är medlem och att behörigheten ChannelMessage.Read.All är godkänd.</div>';
+  if(!x?.post) return '<div class="empty">Ingen veckouppdatering i kanalen än.</div>';
+  const head=`<div class="cpost">${I.teams}<span>Veckouppdatering${x.post.week?' vecka '+esc(x.post.week):''} · postad ${esc(fD(x.post.at))} ${fT(x.post.at)}</span>${x.post.webUrl?`<a class="lnk sp" href="${esc(x.post.webUrl)}" target="_blank" rel="noopener">Öppna i Teams ${I.ext}</a>`:''}</div>`;
+  return head+(x.replies.map(r=>`<div class="cm">${av(r.author)}<div style="flex:1"><span class="who">${esc(r.author)}</span> <span class="hint">${esc(fD(r.at))} ${fT(r.at)}</span><p>${esc(r.text)}</p><button class="btn sm" data-a="c2i" data-c="${esc(c.name)}" data-id="${esc(r.id)}">${I.plus} Gör till åtgärd</button></div></div>`).join('')||'<div class="empty">Inga kommentarer än.</div>');
+}
+const foldList = (c,f)=>f.map(x=>`<a class="fl f" href="#c-${c.slug}-files" data-a="fsgo" data-c="${esc(c.name)}" data-id="${esc(x.id)}" data-n="${esc(x.name)}">${I.folder}<span class="nm">${esc(x.name)}</span><span class="m">${x.count??''}</span></a>`).join('')||'<div class="empty">Inga undermappar.</div>';
+function fileRow(x,c,showPath){
+  if(x.folder) return `<a class="fl f" href="#c-${c.slug}-files" data-a="fsgo" data-c="${esc(c.name)}" data-id="${esc(x.id)}" data-n="${esc(x.name)}">${I.folder}<span class="nm">${esc(x.name)}</span><span class="m">${x.count!=null?x.count+' objekt':''}</span></a>`;
+  const when=`${x.modified?esc(fDM(x.modified)):''}${x.by?' · '+esc(x.by.split(' ')[0]):''}`;
+  const inner=showPath?`<span class="nm">${esc(x.name)}<small>${x.path?esc(x.path)+' · ':''}${when}</small></span>`:`<span class="nm">${esc(x.name)}</span><span class="m">${when}</span>`;
+  const icon=`<span style="color:${fileTint(x.name)};display:inline-flex;flex:none">${I.file}</span>`, cls=showPath?'fl two':'fl';
+  return S.mode==='live'?`<a class="${cls}" href="${esc(x.webUrl)}" target="_blank" rel="noopener">${icon}${inner}</a>`:`<div class="${cls}" data-a="demofile" role="button" tabindex="0">${icon}${inner}</div>`;
+}
+function recentList(c){const f=(S.crawl[c.name]||[]).filter(x=>!x.folder).sort((a,b)=>(b.modified||0)-(a.modified||0)).slice(0,7);return f.map(x=>fileRow(x,c,true)).join('')||'<div class="empty">Inga filer än.</div>'}
+function cItems(c,items){
+  const g=STATUSES.map(s=>[s,items.filter(i=>i.status===s).sort(byDue)]);
+  const done=g[2][1].sort((a,b)=>C.doneDate(b).localeCompare(C.doneDate(a))).slice(0,15);
+  return `<div class="list">${quickAdd(c.name)}${g.slice(0,2).map(([s,a])=>a.length?`<div class="grp">${stIcon(s)} ${s}<span class="n">${a.length}</span></div>${a.map(i=>itemRow(i)).join('')}`:'').join('')}
+    ${done.length?`<div class="grp">${stIcon(DONE)} Klar<span class="n">${g[2][1].length}</span></div>${done.map(i=>itemRow(i)).join('')}`:''}</div>
+    <p class="hint" style="margin-top:14px">Åtgärderna ligger i SharePoint-listan ”${esc(listName(c))}”. Lägg till den som flik i kundens Teams-kanal så kan alla ändra status direkt i Teams.</p>`;
+}
+const fsState = c=>S.fs[c.name]||(S.fs[c.name]={stack:[{id:c.id,name:c.name}],q:''});
+function filesList(c){
+  const st=fsState(c), cur=st.stack[st.stack.length-1];
+  if(st.q){const cr=S.crawl[c.name];return !Array.isArray(cr)?'<div class="load">Söker i alla mappar…</div>':(cr.filter(x=>fold(x.name).includes(fold(st.q))).slice(0,100).map(x=>fileRow(x,c,true)).join('')||'<div class="empty">Inga filer matchar.</div>')}
+  return Array.isArray(S.kids[cur.id])?(S.kids[cur.id].slice().sort((a,b)=>(b.folder-a.folder)||a.name.localeCompare(b.name,'sv')).map(x=>fileRow(x,c)).join('')||'<div class="empty">Mappen är tom.</div>'):'<div class="load">Laddar…</div>';
+}
+function cFiles(c){
+  const st=fsState(c);
+  return `<label class="srch">${I.search}<input id="fsq" data-c="${esc(c.name)}" value="${esc(st.q)}" placeholder="Hitta en fil hos ${esc(c.name)}" autocomplete="off" aria-label="Hitta en fil"></label>
+    <div class="bc" id="fbc"${st.q?' hidden':''}>${st.stack.map((s,i)=>`<button data-a="fsup" data-c="${esc(c.name)}" data-i="${i}">${esc(s.name)}</button>`).join('<span class="hint">/</span>')}</div>
+    <div class="list" id="flist">${filesList(c)}</div>`;
+}
+function cMeetings(c){
+  const m=monday(today());
+  return [[m,'Den här veckan'],[addD(m,7),'Nästa vecka']].map(([w,l])=>{const ev=weekEv(w).filter(e=>clientOf(e)===c);
+    return `<div class="blk"><h3>${l} <span class="hint" style="font:13px Inter,sans-serif">${weekLabel(w)}</span></h3><div class="list">${ev.map(e=>meetRow(e)).join('')||'<div class="empty">Inga möten.</div>'}</div></div>`}).join('')+`<p class="hint">Dagordningar sparas som Word-dokument i <b>${esc(c.name)} / ${esc(agendaFolder(c))}</b>. Ett möte räknas till kunden när en deltagares e-post slutar på ${c.domains.length?esc(c.domains.join(' eller ')):'kundens domän (ange den i Inställningar)'} eller när rubriken nämner kunden.</p>`;
+}
+
+/* ---------- Måndagsuppdatering ---------- */
+function weekSeg(){
+  const m=monday(today()), n=addD(m,7);
+  return `<div class="seg">${[[m,'Den här veckan'],[n,'Nästa vecka']].map(([w,l])=>`<button data-a="week" data-w="${ymd(w)}" class="${+S.week===+w?'on':''}">${l} · v${isoWeek(w)}</button>`).join('')}</div>`;
+}
+function autoBar(m){
+  const r=run(m), hooked=vis().filter(c=>c.webhook).length, last=Object.values(S.state?.runs||{}).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  return `<div class="auto"><i class="${hooked?'':'off'}"></i><span><b>${hooked?`Postas automatiskt måndag kl. ${esc(CD.mondayTime)}`:'Automatisk postning är inte kopplad'}</b> ${hooked?`i ${hooked} ${hooked===1?'kanal':'kanaler'}`:'– lägg in en Workflows-webhook per kund i Inställningar'}</span>
+    <span>${r?`Vecka ${isoWeek(m)}: postad ${esc(fD(new Date(r.at)))} ${fT(new Date(r.at))}${r.errors?` · <span class="late">${r.errors} fel</span>`:''}`:`Nästa körning: ${esc(fD(nextRun()))} ${fT(nextRun())}`}</span>
+    ${last?`<span>Senaste körning: ${esc(fD(new Date(last.at)))} ${fT(new Date(last.at))}</span>`:''}
+    ${ghUrl()&&S.mode==='live'?`<a class="lnk sp" href="${esc(ghUrl('/actions'))}" target="_blank" rel="noopener">Körningar i GitHub ${I.ext}</a>`:''}</div>`;
+}
+function vMonday(){
+  const m=S.week, k=ymd(m);
+  if(!S.events[k]) return `<div class="wrap"><div class="ph"><div><h1>Måndagsuppdatering</h1></div></div>${weekSeg()}<div class="load">Hämtar möten…</div></div>`;
+  const ev=weekEv(m), cl=vis();
+  const by=cl.map(c=>[c,ev.filter(e=>clientOf(e)===c)]).filter(x=>x[1].length), un=ev.filter(e=>!clientOf(e)&&S.cfg.meetingMap[e.key]!=='none');
+  const todo=ev.filter(e=>clientOf(e)&&S.agendas[e.id]===false).length;
+  const active=cl.filter(c=>ev.some(e=>clientOf(e)===c)||S.items.some(i=>i.client===c.name&&i.status!==DONE));
+  const n=ev.length;
+  return `<div class="wrap">
+    <div class="ph"><div><h1>Måndagsuppdatering</h1><p>${weekLabel(m)} · dagordningar för varje kundmöte och en uppdatering per kund</p></div><div class="sp">${weekSeg()}</div></div>
+    ${autoBar(m)}
+    <section class="card"><header><h3>Dagordningar</h3><span class="hint">${n} ${n===1?'möte':'möten'}</span><span class="sp"></span><button class="btn pri" data-a="mkag" ${todo?'':'disabled'}>${I.doc} ${todo?`Skapa ${todo} ${todo===1?'dagordning':'dagordningar'} nu`:'Alla dagordningar finns'}</button></header>
+      ${by.map(([c,a])=>`<div class="grp"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}<span class="n">${a.length}</span></div>${a.map(e=>`<div class="agr"><time>${esc(fD(e.start))} · ${fT(e.start)}</time><span class="t">${esc(e.subject)}</span><button class="btn sm ghost" data-a="prev" data-ev="${esc(e.id)}">Förhandsgranska</button><span data-ag="${esc(e.id)}">${agCell(e)}</span></div>`).join('')}`).join('')}
+      ${un.length?`<div class="grp">Inte kopplat till en kund<span class="n">${un.length}</span></div>${un.map(e=>`<div class="agr"><time>${esc(fD(e.start))} · ${fT(e.start)}</time><span class="t">${esc(e.subject)}</span><select data-a2="assign" data-key="${esc(e.key)}" aria-label="Kund för ${esc(e.subject)}"><option value="">Vilken kund?</option>${cl.map(c=>`<option>${esc(c.name)}</option>`).join('')}<option value="none">Inte ett kundmöte</option></select></div>`).join('')}`:''}
+      ${!n?'<div class="empty">Inga möten den här veckan.</div>':''}
+    </section>
+    <div class="sh"><h2>Veckouppdateringar</h2><span class="hint">Så här ser inläggen ut. De byggs från möten och åtgärder när jobbet körs, så ändra åtgärderna om något ska se annorlunda ut.</span></div>
+    ${active.map(c=>updCard(c,m)).join('')||'<div class="empty">Ingen kundaktivitet den här veckan.</div>'}
+  </div>`;
+}
+function updFor(c,m){
+  const ev=weekEv(m).filter(e=>clientOf(e)===c), ag={};
+  ev.forEach(e=>{const s=S.agendas[e.id];if(s&&!['chk','busy','err'].includes(s))ag[e.id]=s});
+  return updateModel({client:c,week:m,events:ev,items:S.items.filter(i=>i.client===c.name),agendas:ag,intro:S.cfg.intro,outro:S.cfg.outro,links:{list:c.listUrl,desk:deskLink(c),folder:c.webUrl}});
+}
+function updCard(c,m){
+  const k=ymd(m)+'|'+c.name, p=S.posted[k], r=run(m)?.clients?.[c.name];
+  const status=p?`<span class="posted">${I.check} Postad ${fT(p.at)}${p.url?` · <a class="lnk" href="${esc(p.url)}" target="_blank" rel="noopener">Öppna i Teams ${I.ext}</a>`:''}</span>`
+    :r?.posted?`<span class="posted">${I.check} Postad automatiskt ${esc(fD(new Date(r.at)))} ${fT(new Date(r.at))}</span>`
+    :r?.error?`<span class="late" style="font-size:13px">Automatisk postning misslyckades</span>`
+    :c.webhook?`<span class="pill">${I.clock} Postas ${esc(fD(nextRun()))} ${fT(nextRun())}</span>`:`<span class="pill">Ingen webhook – postas inte automatiskt</span>`;
+  return `<section class="card"><header><i class="dot" style="--c:${c.color}"></i><h3>${esc(c.name)}</h3><span class="dest">${c.teamId?`${I.teams} ${esc(c.dest||'Teams')}`:'Ingen kanal vald'}</span><span class="sp"></span>${status}</header>
+    <div class="msg ro" id="msg-${c.slug}">${updateHtml(updFor(c,m))}</div>
+    <footer><span class="hint">Rubrik: Veckouppdatering · vecka ${isoWeek(m)}</span><span class="sp"></span><button class="btn" data-a="copy" data-c="${esc(c.name)}">${I.copy} Kopiera</button>${c.teamId?`<button class="btn" data-a="post" data-c="${esc(c.name)}" title="Postar som dig, direkt">${I.teams} Posta nu</button>`:`<a class="btn" href="#settings">Välj kanal</a>`}</footer></section>`;
+}
+
+/* ---------- Inloggning ---------- */
+const vSignin = ()=>`<div class="signin"><h1>Klientdesk</h1><p>Logga in med ditt Microsoft-jobbkonto för att se kunder, möten och filer.</p><button class="btn pri" data-a="signin">Logga in med Microsoft</button><p style="margin-top:18px"><button class="btn ghost" data-a="usedemo">Titta runt med exempeldata</button></p>${S.err?`<p class="late">${esc(S.err)}</p>`:''}</div>`;
+
+/* ---------- Inställningar ---------- */
+function vSettings(){
+  if(!S.cfg) return '<div class="wrap load">Laddar…</div>';
+  const live=S.mode==='live', redirect=location.origin+location.pathname, edit=ghUrl('/edit/main/config.js');
+  const kv=(k,v)=>`<dt>${k}</dt><dd>${v?esc(v):'<span class="late">saknas</span>'}</dd>`;
+  return `<div class="wrap set">
+    <div class="ph"><div><h1>Inställningar</h1><p>Ändringar sparas automatiskt <span class="saved" id="saved">· Sparat</span></p></div></div>
+    <section><h2>Anslutning</h2>
+      ${live?`<p class="lead">Inloggad som <b>${esc(S.me.name)}</b> (${esc(S.me.email)}). De här värdena kommer från <code class="code">config.js</code>${edit?` – <a class="lnk" href="${esc(edit)}" target="_blank" rel="noopener">ändra i GitHub ${I.ext}</a>`:''}.</p>
+        <dl class="kv">${kv('SharePoint-webbplats',CD.siteUrl)}${kv('Bibliotek',S.site?.driveName||CD.library||'standard')}${kv('Kundmapp',CD.clientsFolder||'(roten)')}${kv('Kalender för måndagsjobbet',CD.calendarUser)}${kv('Måndag kl.',CD.mondayTime)}${kv('Adress',CD.appUrl)}</dl>
+        ${S.needConfig?'<div class="box acc">Fyll i <b>siteUrl</b> och <b>clientsFolder</b> i config.js och ladda om sidan.</div>':''}
+        <button class="btn" data-a="signout">Logga ut</button> <button class="btn ghost" data-a="usedemo">Byt till exempeldata</button>`
+      :`<p class="lead">Du tittar på exempeldata.${framed?' <b>Det här är en förhandsvisning i Claude</b>, där inloggning inte fungerar; använd kopian på GitHub Pages.':''} För att ansluta: registrera appen i Microsoft Entra och fyll i <code class="code">config.js</code> i GitHub. README.md i repot har alla steg.</p>
+        <ol class="steps">
+          <li>Registrera <b>Klientdesk</b> i Microsoft Entra som <b>Ensidesprogram (SPA)</b> med omdirigerings-URI <code>${esc(CD.appUrl||redirect)}</code></li>
+          <li>Lägg till delegerade behörigheter: <code>${SCOPES.join('</code> <code>')}</code> och godkänn för organisationen.</li>
+          <li>Fyll i <code>clientId</code>, <code>tenantId</code>, <code>siteUrl</code>, <code>clientsFolder</code> och <code>calendarUser</code> i <code>config.js</code>.</li>
+        </ol>
+        ${store.get('demo',false)&&CD.clientId?'<button class="btn pri" data-a="uselive">Tillbaka till mina data</button>':''}`}
+    </section>
+    <section><h2>Team</h2><p class="lead">Personer som kan ansvara för åtgärder. Skriv <code class="code">@förnamn</code> när du lägger till en åtgärd.</p>
+      ${S.cfg.team.map((t,i)=>`<div class="tm"><input class="in" data-tm="name" data-i="${i}" value="${esc(t.name)}" placeholder="Namn" aria-label="Namn"><input class="in" data-tm="email" data-i="${i}" value="${esc(t.email)}" placeholder="namn@lennoxpr.se" aria-label="E-post"><button class="btn ghost" data-a="delmate" data-i="${i}" aria-label="Ta bort ${esc(t.name)}">${I.x}</button></div>`).join('')}
+      <button class="btn sm" data-a="addmate">${I.plus} Lägg till person</button>
+    </section>
+    <section><h2>Kunder</h2><p class="lead">E-postdomäner kopplar möten till kunden (alla med <code class="code">@kund.se</code> i inbjudan). Ord i mötesrubriker fångar interna möten om kunden. Kanalen är där veckouppdateringen hamnar, och webhooken låter måndagsjobbet posta där.</p>
+      ${S.clients.map(c=>`<div class="cset"><div class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}<span class="sp"></span><label class="chk"><input type="checkbox" data-cs="show" data-c="${esc(c.name)}" ${c.hidden?'':'checked'}> Visa</label></div>
+        <div class="frm">
+          <div><label class="lbl">E-postdomäner</label><input class="in" data-cs="domains" data-c="${esc(c.name)}" value="${esc(c.domains.join(', '))}" placeholder="kund.se" aria-label="E-postdomäner för ${esc(c.name)}"></div>
+          <div><label class="lbl">Ord i mötesrubriker</label><input class="in" data-cs="keywords" data-c="${esc(c.name)}" value="${esc(c.keywords.join(', '))}" placeholder="${esc(c.name.split(' ')[0].toLowerCase())}" aria-label="Ord i mötesrubriker för ${esc(c.name)}"></div>
+          <div><label class="lbl">Teams-kanal</label>${chanSelect(c)}</div>
+          <div><label class="lbl">Workflows-webhook (för automatisk postning)</label><input class="in" type="url" data-cs="webhook" data-c="${esc(c.name)}" value="${esc(c.webhook)}" placeholder="https://…powerplatform.com/…" aria-label="Workflows-webhook för ${esc(c.name)}"></div>
+          <div class="full hint">${c.listId?`Åtgärdslista: ${c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">${esc(listName(c))} ${I.ext}</a> <button class="btn sm ghost" data-a="copylist" data-c="${esc(c.name)}">${I.copy} Kopiera adressen</button> – lägg till den som flik i kanalen (+ › Lists).`:esc(listName(c))}`:'Åtgärdslistan skapas när kunden visas första gången.'}</div>
+        </div></div>`).join('')||'<p class="hint">Inga kundmappar hittades.</p>'}
+    </section>
+    <section><h2>Dagordningar och uppdateringar</h2>
+      <div class="frm">
+        <div class="full"><label class="lbl" for="s-agf">Mapp för dagordningar i varje kundmapp</label><input class="in" id="s-agf" data-g="agendaFolder" value="${esc(S.cfg.agendaFolder)}" placeholder="Dagordningar"><span class="hint">Snedstreck för undermapp, t.ex. Mötesanteckningar/Dagordningar. Skapas om den saknas.</span></div>
+        <div class="full"><label class="lbl" for="s-in">Första raden i varje uppdatering</label><input class="in" id="s-in" data-g="intro" value="${esc(S.cfg.intro)}"><span class="hint">{kund} och {vecka} fylls i automatiskt.</span></div>
+        <div class="full"><label class="lbl" for="s-out">Sista raden</label><input class="in" id="s-out" data-g="outro" value="${esc(S.cfg.outro)}"></div>
+      </div>
+    </section>
+    <section><h2>Måndagsjobbet</h2><p class="lead">Varje måndag kl. ${esc(CD.mondayTime)} skapar ett GitHub-jobb dagordningar för veckans kundmöten och postar veckouppdateringen i varje kunds kanal via dess webhook.${ghUrl()?` <a class="lnk" href="${esc(ghUrl('/actions'))}" target="_blank" rel="noopener">Se körningarna i GitHub ${I.ext}</a>`:''}</p>${autoBar(monday(today()))}</section>
+  </div>`;
+}
+function chanSelect(c){
+  if(!S.teams) return `<select class="in" disabled aria-label="Teams-kanal"><option>${S.mode==='live'?'Hämtar kanaler…':'–'}</option></select>`;
+  const cur=c.teamId?c.teamId+'|'+c.channelId:'';
+  return `<select class="in" data-cs="chan" data-c="${esc(c.name)}" aria-label="Teams-kanal för ${esc(c.name)}"><option value="">Ingen kanal</option>${S.teams.map(t=>`<optgroup label="${esc(t.name)}">${t.channels.map(ch=>{const v=t.id+'|'+ch.id;return `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(t.name)} › ${esc(ch.name)}</option>`}).join('')}</optgroup>`).join('')}</select>`;
+}
+
+/* ============================================================
+   EFTER RENDERING — hämta det vyn behöver
+   ============================================================ */
+function afterRender(){
+  const r=S.route;
+  if(S.mode==='signin'||S.loading||S.err) return;
+  if(r.v==='overview') vis().forEach(c=>loadComments(c));
+  if(r.v==='client'){
+    const c=S.clients.find(x=>x.slug===r.slug); if(!c) return;
+    if(r.tab==='overview'||r.tab==='files') loadKids(c, r.tab==='files'?(S.fs[c.name]?.stack.at(-1).id||c.id):c.id);
+    if(r.tab==='overview'||(r.tab==='files'&&S.fs[c.name]?.q)) crawl(c);
+    if(r.tab==='overview'){loadComments(c);const m=monday(today());checkAgendas([...weekEv(m),...weekEv(addD(m,7))].filter(e=>clientOf(e)===c))}
+    if(r.tab==='meetings'){const m=monday(today());checkAgendas([...weekEv(m),...weekEv(addD(m,7))].filter(e=>clientOf(e)===c))}
+    if(r.tab==='update') ensureWeek().then(()=>checkAgendas(weekEv(S.week).filter(e=>clientOf(e)===c)));
+  }
+  if(r.v==='monday') ensureWeek().then(()=>checkAgendas(weekEv(S.week)));
+  if(r.v==='settings'&&!S.teams&&S.site) api.teams().then(t=>{S.teams=t;if(S.route.v==='settings')render()}).catch(e=>{S.teams=[];toast('Kunde inte hämta Teams-kanaler: '+e.message,true)});
+}
+async function ensureWeek(){if(!S.events[ymd(S.week)]){await loadWeek(S.week);render()}}
+async function loadKids(c,id){
+  if(S.kids[id]) return; S.kids[id]='busy';
+  try{S.kids[id]=await api.children(id)}catch(e){delete S.kids[id];toast(e.message,true);return}
+  if(S.route.v==='client'&&S.route.slug===c.slug) render();
+}
+async function loadComments(c){
+  if(S.comments[c.name]!==undefined) return; S.comments[c.name]='busy';
+  try{S.comments[c.name]=await api.comments(c)}catch(e){console.warn(e);S.comments[c.name]='err'}
+  const r=S.route;
+  if(r.v==='client'&&r.slug===c.slug&&$('#ccom')) $('#ccom').innerHTML=commentsHtml(c);
+  else if(r.v==='overview'&&!Object.values(S.comments).includes('busy')) render();
+}
+async function crawl(c){
+  if(S.crawl[c.name]) return; S.crawl[c.name]='busy';
+  const out=[], q=[{id:c.id,path:'',d:0}]; let n=0;
+  try{
+    while(q.length&&n<120){
+      const batch=q.splice(0,4); n+=batch.length;
+      const res=await Promise.all(batch.map(f=>api.children(f.id).then(k=>[f,k])));
+      for(const [f,kids] of res) for(const k of kids){k.path=f.path;out.push(k);if(k.folder&&f.d<4)q.push({id:k.id,path:(f.path?f.path+' / ':'')+k.name,d:f.d+1})}
+    }
+  }catch(e){console.warn(e)}
+  S.crawl[c.name]=out;
+  if(S.route.v!=='client'||S.route.slug!==c.slug) return;
+  if(S.route.tab==='files'&&$('#flist')) $('#flist').innerHTML=filesList(c);
+  else if($('#crecent')) $('#crecent').innerHTML=recentList(c);
+}
+async function checkAgendas(evs){
+  const todo=evs.filter(e=>clientOf(e)&&S.agendas[e.id]===undefined);
+  if(!todo.length) return;
+  todo.forEach(e=>S.agendas[e.id]='chk');
+  for(let i=0;i<todo.length;i+=4) await Promise.all(todo.slice(i,i+4).map(async e=>{try{S.agendas[e.id]=(await api.agendaUrl(clientOf(e),agendaName(e)))||false}catch{S.agendas[e.id]=false}paintAg(e)}));
+  if(S.route.v==='monday'||(S.route.v==='client'&&S.route.tab==='update')) render();
+}
+function paintAg(e){$$(`[data-ag="${CSS.escape(e.id)}"]`).forEach(x=>x.innerHTML=agCell(e))}
+
+/* ============================================================
+   DAGORDNINGAR (Word)
+   ============================================================ */
+async function makeAgendas(evs){
+  let made=0;
+  for(const e of evs){
+    const c=clientOf(e); if(!c) continue;
+    S.agendas[e.id]='busy'; paintAg(e);
+    try{
+      const name=agendaName(e); let url=await api.agendaUrl(c,name);
+      if(!url){
+        let blob=null;
+        if(S.mode==='live'){await loadScript('vendor/docx.umd.js');blob=await window.docx.Packer.toBlob(C.agendaDoc(window.docx,agendaModel(e,c,S.items.filter(i=>i.client===c.name))))}
+        url=await api.saveAgenda(c,name,blob); made++;
+      }
+      S.agendas[e.id]=url;
+    }catch(err){S.agendas[e.id]='err';toast(`Dagordningen för ”${e.subject}” misslyckades: ${err.message}`,true)}
+    paintAg(e);
+  }
+  if(made) toast(S.mode==='live'?`${made} ${made===1?'dagordning sparad':'dagordningar sparade'} i SharePoint`:`Exempeldata: ${made} ${made===1?'dagordning skapad':'dagordningar skapade'} (när du är ansluten blir de Word-filer i SharePoint)`);
+  render();
+}
+function previewAgenda(e){
+  const c=clientOf(e), a=agendaModel(e,c,c?S.items.filter(i=>i.client===c.name):[]), s=S.agendas[e.id], has=s&&!['chk','busy','err'].includes(s);
+  $('#mbox').innerHTML=`<header>${I.doc} ${esc(c?agendaFolder(c)+' / ':'')}${esc(agendaName(e))}<span class="sp"></span>${c?(has?(String(s).startsWith('demo:')?'<span class="posted">'+I.check+' Skapad</span>':`<a class="btn sm" href="${esc(s)}" target="_blank" rel="noopener">Öppna i Word ${I.ext}</a>`):`<button class="btn sm pri" data-a="ag1" data-ev="${esc(e.id)}" data-close="1">Skapa i SharePoint</button>`):''}<button class="btn ghost" data-a="modalx" aria-label="Stäng">${I.x}</button></header>
+  <div class="page"><h1>${esc(a.title)}</h1>
+    ${a.client?`<p class="kv"><span>Kund</span>${esc(a.client)}</p>`:''}<p class="kv"><span>När</span>${esc(a.when)}</p>${a.location?`<p class="kv"><span>Var</span>${esc(a.location)}</p>`:''}${a.join?`<p class="kv"><span>Online</span><u style="color:#2b579a">Anslut till mötet</u></p>`:''}${a.attendees?`<p class="kv"><span>Deltagare</span>${esc(a.attendees)}</p>`:''}
+    <h2>Mål</h2><p>Det här vill vi ha med oss från mötet:</p><ul><li>&nbsp;</li></ul>
+    <h2>Dagordning</h2><ol>${a.agenda.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
+    <h2>Öppna åtgärder</h2>${a.open.length?`<table><tr><th>Åtgärd</th><th>Ansvarig</th><th>Klart senast</th><th>Status</th></tr>${a.open.map(i=>`<tr><td>${esc(i.title)}</td><td>${esc(i.owner)}</td><td>${esc(i.due)}</td><td>${esc(i.status)}</td></tr>`).join('')}</table>`:'<p style="color:#6b6560">Inga öppna åtgärder.</p>'}
+    <h2>Anteckningar</h2><p>&nbsp;</p><p>&nbsp;</p>
+    <h2>Nya åtgärder</h2><table><tr><th>Åtgärd</th><th>Ansvarig</th><th>Klart senast</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>
+  </div>`;
+  $('#modal').classList.add('open');
+}
+
+/* ============================================================
+   ÅTGÄRDER
+   ============================================================ */
+const DAYWORDS = {son:0,sun:0,man:1,mon:1,tis:2,tue:2,ons:3,wed:3,tor:4,thu:4,fre:5,fri:5,lor:6,sat:6};
+function parseQuick(s){
+  let owner=null, due='';
+  s=s.replace(/(^|\s)@(\S+)/g,(m,sp,n)=>{const k=fold(n);const t=S.cfg.team.find(x=>fold(x.name).split(/\s+/).some(w=>w.startsWith(k))||fold(x.email).startsWith(k));if(t){owner=t;return sp}return m});
+  const t=today();
+  s=s.replace(/\s+(idag|today|imorgon|i morgon|tomorrow|nästa vecka|next week|(?:mån|tis|ons|tors?|fre|lör|sön)(?:dag)?|mon|tue|wed|thu|fri|sat|sun|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2})\s*$/i,(m,w)=>{
+    const f=fold(w);let d=null;
+    if(f==='idag'||f==='today')d=t;else if(/morgon|tomorrow/.test(f))d=addD(t,1);else if(/nasta vecka|next week/.test(f))d=addD(monday(t),7);
+    else if(/^\d{4}-/.test(f))d=pYmd(f);
+    else if(f.includes('/')){const [dd,mm]=f.split('/').map(Number);d=new Date(t.getFullYear(),mm-1,dd);if(d<t)d.setFullYear(d.getFullYear()+1)}
+    else{const k=DAYWORDS[f.slice(0,3)];if(k!=null)d=addD(t,((k-t.getDay()+7)%7)||7)}
+    if(d&&!isNaN(d)){due=ymd(d);return ''}return m});
+  return {title:s.replace(/\s+/g,' ').trim(),owner,due};
+}
+async function createItem(i){
+  try{const n=await api.addItem(i);S.items.push(n);render();toast('Åtgärden är tillagd');return n}
+  catch(e){toast('Kunde inte lägga till: '+e.message,true)}
+}
+async function saveItem(i,patch){
+  const before={...i}; Object.assign(i,patch);
+  if('status' in patch) i.completed=patch.status===DONE?(before.completed||ymd(today())):'';
+  render();
+  try{
+    if('client' in patch&&patch.client!==before.client){
+      const n=await api.addItem({...i}); await api.delItem(before);
+      Object.assign(i,{id:n.id,listId:n.listId}); if(S.dr?.orig===i) S.dr.item.id=n.id;
+    }else await api.updItem(i);
+  }catch(e){Object.assign(i,before);render();toast('Kunde inte spara: '+e.message,true)}
+}
+const nextStatus = s=>STATUSES[(STATUSES.indexOf(s)+1)%3];
+
+/* ---------- panel ---------- */
+function openDrawer(item,isNew){
+  S.dr={item:{...item},isNew,orig:isNew?null:item};
+  const i=S.dr.item, team=S.cfg.team, owners=team.some(t=>t.name===i.owner)||!i.owner?team:[...team,{name:i.owner,email:i.ownerEmail}];
+  $('#drawer').innerHTML=`<header>${isNew?'Ny åtgärd':esc(i.client)}<span class="sp"></span><button class="btn ghost" data-a="dclose" aria-label="Stäng">${I.x}</button></header>
+  <div class="db">
+    <textarea id="d-title" class="in ttl" rows="2" placeholder="Vad behöver göras?" aria-label="Rubrik">${esc(i.title)}</textarea>
+    <label class="lbl">Status</label><div class="seg" id="d-st">${STATUSES.map(s=>`<button data-a="dst" data-s="${s}" class="${i.status===s?'on':''}">${stIcon(s)} ${s}</button>`).join('')}</div>
+    <div class="g2">
+      <div><label class="lbl" for="d-client">Kund</label><select id="d-client" class="in">${vis().map(c=>`<option ${c.name===i.client?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div><label class="lbl" for="d-owner">Ansvarig</label><select id="d-owner" class="in"><option value="">Ingen ansvarig</option>${owners.map(t=>`<option ${t.name===i.owner?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+    </div>
+    <label class="lbl" for="d-due">Klart senast</label><input id="d-due" type="date" class="in" value="${esc(i.due)}">
+    <label class="lbl" for="d-notes">Anteckningar</label><textarea id="d-notes" class="in" placeholder="Bakgrund, länkar, vem man frågar…">${esc(i.notes)}</textarea>
+    ${i.status===DONE&&C.doneDate(i)?`<p class="hint">Klar ${esc(fD(pYmd(C.doneDate(i))))}</p>`:''}
+  </div>
+  <footer>${isNew?`<button class="btn pri" data-a="dsave">Skapa åtgärd</button><button class="btn" data-a="dclose">Avbryt</button>`:`<button class="btn danger" data-a="ddel">Ta bort</button><span class="hint sp">Ändringar sparas automatiskt</span>`}</footer>`;
+  $('#drawer').classList.add('open'); $('#veil').classList.add('on');
+  setTimeout(()=>{const t=$('#d-title');t.focus();if(!isNew)t.setSelectionRange(t.value.length,t.value.length)},60);
+}
+function closeDrawer(){$('#drawer').classList.remove('open');$('#veil').classList.remove('on');S.dr=null}
+function drawerField(id){
+  if(!S.dr) return; const i=S.dr.item, v=$('#'+id).value;
+  const p={'d-title':{title:v.trim()},'d-client':{client:v},'d-due':{due:v},'d-notes':{notes:v},'d-owner':{owner:v,ownerEmail:S.cfg.team.find(t=>t.name===v)?.email||''}}[id];
+  if(!p) return; Object.assign(i,p);
+  if(!S.dr.isNew&&(p.title===undefined||p.title)) saveItem(S.dr.orig,p);
+}
+function newItem(client,extra){
+  const c=client||(S.route.v==='client'?S.clients.find(x=>x.slug===S.route.slug)?.name:'')||vis()[0]?.name||'';
+  openDrawer({title:'',client:c,owner:S.me.name,ownerEmail:S.me.email,due:'',status:TODO,notes:'',completed:'',meeting:'',...(extra||{})},true);
+}
+function commentToItem(c,id){
+  const x=S.comments[c.name], r=x?.replies?.find(y=>y.id===id); if(!r) return;
+  const t=S.cfg.team.find(p=>p.name===r.author);
+  newItem(c.name,{title:r.text.replace(/\s+/g,' ').slice(0,140),owner:t?.name||S.me.name,ownerEmail:t?.email||S.me.email,notes:`Från Teams: ${r.author}, ${fD(r.at)} ${fT(r.at)}\n”${r.text}”`});
+}
+
+/* ============================================================
+   TEAMS
+   ============================================================ */
+async function postUpdate(c,btn){
+  const u=updFor(c,S.week);
+  if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.innerHTML=`${I.teams} Klicka igen för att posta som dig`;setTimeout(()=>{if(btn.isConnected){btn.dataset.sure='';btn.innerHTML=`${I.teams} Posta nu`}},4000);return}
+  btn.disabled=true; btn.textContent='Postar…';
+  try{
+    const url=await api.post(c,u.title,updateHtml(u));
+    S.posted[ymd(S.week)+'|'+c.name]={at:new Date(),url};
+    delete S.comments[c.name];
+    toast(S.mode==='live'?`Postad i ${c.dest||'Teams'}`:`Exempeldata: skulle postas i ${c.dest}`);
+  }catch(e){toast('Inte postad: '+e.message,true)}
+  render();
+}
+async function copyText(html,text,ok){
+  try{
+    if(window.ClipboardItem&&navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+    else await navigator.clipboard.writeText(text);
+    toast(ok);
+  }catch{toast('Webbläsaren stoppade kopieringen – markera texten och kopiera själv',true)}
+}
+
+/* ============================================================
+   KOMMANDOPALETT (⌘K / Ctrl+K)
+   ============================================================ */
+let palSel=0;
+function palCmds(){
+  const go=h=>()=>{location.hash=h};
+  return [
+    {l:'Alla kunder',h:'Gå till',run:go('overview')},{l:'Mina åtgärder',h:'Gå till',run:go('mine')},{l:'Måndagsuppdatering',h:'Gå till',run:go('monday')},
+    {l:'Ny åtgärd',h:'C',run:()=>newItem()},{l:'Inställningar',h:'Gå till',run:go('settings')},{l:'Hämta om från Microsoft 365',h:'',run:refresh},
+    ...vis().flatMap(c=>[{l:c.name,h:'Kund',dot:c.color,run:go('c-'+c.slug)},{l:`${c.name} · Filer`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-files`)},{l:`${c.name} · Veckouppdatering`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-update`)}]),
+    ...S.items.filter(i=>i.status!==DONE).map(i=>({l:i.title,h:i.client,run:()=>openDrawer(i)})),
+  ];
+}
+function palList(){const q=fold($('#palq').value).split(/\s+/).filter(Boolean);return palCmds().filter(c=>q.every(w=>fold(c.l+' '+c.h).includes(w))).slice(0,40)}
+function drawPal(){const l=palList();palSel=Math.min(palSel,Math.max(l.length-1,0));$('#plist').innerHTML=l.map((c,i)=>`<div class="pi${i===palSel?' on':''}" data-a="palrun" data-i="${i}">${c.dot?`<i class="dot" style="--c:${c.dot}"></i>`:I.chev}<span>${esc(c.l)}</span><span class="hint">${esc(c.h)}</span></div>`).join('')||'<div class="empty">Inga träffar</div>'}
+function openPal(){$('#pal').classList.add('open');$('#palq').value='';palSel=0;drawPal();setTimeout(()=>$('#palq').focus(),20)}
+function closePal(){$('#pal').classList.remove('open')}
+$('#palq').addEventListener('input',()=>{palSel=0;drawPal()});
+$('#palq').addEventListener('keydown',e=>{const l=palList();if(e.key==='ArrowDown'){palSel=Math.min(palSel+1,l.length-1);drawPal();e.preventDefault()}else if(e.key==='ArrowUp'){palSel=Math.max(palSel-1,0);drawPal();e.preventDefault()}else if(e.key==='Enter'&&l[palSel]){closePal();l[palSel].run()}});
+
+/* ============================================================
+   HÄNDELSER
+   ============================================================ */
+let toastT;
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast show'+(err?' err':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='toast',err?5200:2600)}
+const closeSide = ()=>$('#side').classList.remove('open');
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-a]'); if(!t) return;
+  const a=t.dataset.a, id=t.dataset.id;
+  if(['palbg','modalbg'].includes(a)&&e.target!==t) return;
+  const ev=t.dataset.ev?S.evIdx[t.dataset.ev]:null, cl=t.dataset.c?cByName(t.dataset.c):null;
+  switch(a){
+    case 'pal': closeSide(); openPal(); break;
+    case 'palbg': closePal(); break;
+    case 'palrun': {const c=palList()[+t.dataset.i];closePal();c?.run();break}
+    case 'menu': $('#side').classList.toggle('open'); break;
+    case 'closeall': closeDrawer(); closeSide(); break;
+    case 'go': location.hash=t.dataset.h; break;
+    case 'refresh': refresh(); break;
+    case 'filter': S.filter=t.dataset.f; render(); break;
+    case 'new': newItem(t.dataset.client); break;
+    case 'open': {const i=S.items.find(x=>x.id===id);if(i)openDrawer(i);break}
+    case 'st': {const i=S.items.find(x=>x.id===id);if(i)saveItem(i,{status:nextStatus(i.status)});break}
+    case 'dclose': closeDrawer(); break;
+    case 'dst': {const s=t.dataset.s;S.dr.item.status=s;$$('#d-st button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(!S.dr.isNew)saveItem(S.dr.orig,{status:s});break}
+    case 'dsave': {const i=S.dr.item;i.title=$('#d-title').value.trim();i.notes=$('#d-notes').value;if(!i.title){$('#d-title').focus();toast('Ge åtgärden en rubrik',true);break}closeDrawer();await createItem(i);break}
+    case 'ddel': {if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klicka igen för att ta bort';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Ta bort'}},3500);break}
+      const i=S.dr.orig;closeDrawer();S.items=S.items.filter(x=>x!==i);render();try{await api.delItem(i);toast('Borttagen')}catch(err){S.items.push(i);render();toast('Kunde inte ta bort: '+err.message,true)}break}
+    case 'week': S.week=pYmd(t.dataset.w); render(); break;
+    case 'mkag': makeAgendas(weekEv(S.week).filter(x=>clientOf(x)&&S.agendas[x.id]===false)); break;
+    case 'ag1': if(t.dataset.close)$('#modal').classList.remove('open'); if(ev) makeAgendas([ev]); break;
+    case 'prev': if(e.target.closest('a,button')!==t&&e.target.closest('a,button')) break; if(ev) previewAgenda(ev); break;
+    case 'modalbg': case 'modalx': $('#modal').classList.remove('open'); break;
+    case 'post': postUpdate(cl,t); break;
+    case 'copy': {const u=updFor(cl,S.week);copyText(updateHtml(u),htmlText(updateHtml(u)),'Kopierad – klistra in i Teams');break}
+    case 'copylist': copyText(cl.listUrl,cl.listUrl,'Adressen är kopierad – lägg till den som Lists-flik i kanalen'); break;
+    case 'c2i': commentToItem(cl,id); break;
+    case 'fsgo': {e.preventDefault();const st=fsState(cl);st.q='';if(st.stack.at(-1).id!==id)st.stack.push({id,name:t.dataset.n});if(S.route.tab!=='files')location.hash=`c-${cl.slug}-files`;else render();break}
+    case 'fsup': {const st=S.fs[cl.name];st.stack=st.stack.slice(0,+t.dataset.i+1);render();break}
+    case 'demofile': toast('När du är ansluten öppnas filen i SharePoint'); break;
+    case 'signin': msalApp.loginRedirect({scopes:SCOPES}); break;
+    case 'signout': msalApp.logoutRedirect({account}); break;
+    case 'usedemo': store.set('demo',true); location.hash=''; location.reload(); break;
+    case 'uselive': store.set('demo',false); location.hash=''; location.reload(); break;
+    case 'addmate': S.cfg.team.push({name:'',email:''}); render(); setTimeout(()=>$$('[data-tm="name"]').at(-1)?.focus(),30); break;
+    case 'delmate': S.cfg.team.splice(+t.dataset.i,1); saveSoon(); render(); break;
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id&&t.id.startsWith('d-')) return drawerField(t.id);
+  if(t.dataset.a2==='assign'&&t.value){S.cfg.meetingMap[t.dataset.key]=t.value;saveSoon();render();return}
+  if(t.dataset.cs){const c=cByName(t.dataset.c),f=t.dataset.cs;
+    if(f==='domains') setClientCfg(c,{domains:t.value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase().replace(/^@/,'')).filter(Boolean)});
+    if(f==='keywords') setClientCfg(c,{keywords:t.value.split(/[,;]+/).map(x=>x.trim()).filter(Boolean)});
+    if(f==='webhook'){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('Webhooken ska börja med https://',true);return}setClientCfg(c,{webhook:v})}
+    if(f==='show'){setClientCfg(c,{hidden:!t.checked});if(t.checked&&!c.listId)api.ensureList(c).then(()=>render()).catch(err=>toast(err.message,true))}
+    if(f==='chan'){const [tid,cid]=t.value.split('|'),tm=S.teams.find(x=>x.id===tid),ch=tm?.channels.find(x=>x.id===cid);setClientCfg(c,{teamId:tid||'',channelId:cid||'',dest:tm?`${tm.name} › ${ch?.name||''}`:''});delete S.comments[c.name]}
+    renderSide(); return;
+  }
+  if(t.dataset.tm){S.cfg.team[+t.dataset.i][t.dataset.tm]=t.value.trim();saveSoon();return}
+  if(t.dataset.g){S.cfg[t.dataset.g]=t.value.trim();saveSoon();return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='d-title'||t.id==='d-notes'){clearTimeout(t._d);t._d=setTimeout(()=>drawerField(t.id),600);return}
+  if(t.id==='fsq'){const c=cByName(t.dataset.c),st=fsState(c);st.q=t.value.trim();clearTimeout(t._d);t._d=setTimeout(()=>{if(st.q&&!S.crawl[c.name])crawl(c);$('#fbc').hidden=!!st.q;$('#flist').innerHTML=filesList(c)},200)}
+});
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest('.qa'); if(!f) return; e.preventDefault();
+  const inp=f.querySelector('input'), v=inp.value.trim(); if(!v) return;
+  const p=parseQuick(v); if(!p.title) return;
+  const o=p.owner||{name:S.me.name,email:S.me.email}, idq=inp.id;
+  inp.value='';
+  await createItem({title:p.title,client:f.dataset.client,owner:o.name,ownerEmail:o.email,due:p.due,status:TODO,notes:'',completed:'',meeting:''});
+  $('#'+idq)?.focus();
+});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#pal').classList.contains('open')?closePal():openPal();return}
+  if(e.key==='Escape'){closePal();closeDrawer();closeSide();$('#modal').classList.remove('open');return}
+  const a=document.activeElement, typing=/INPUT|TEXTAREA|SELECT/.test(a?.tagName)||a?.isContentEditable;
+  if(typing) return;
+  if(e.key==='Enter'&&a?.matches('[role=button][data-a]')){a.click();return}
+  if(e.key.toLowerCase()==='c'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&S.cfg&&S.mode!=='signin'){e.preventDefault();newItem()}
+});
+
+/* ============================================================
+   START
+   ============================================================ */
+function route(){
+  const h=location.hash.slice(1);
+  if(!h||h==='overview') return {v:'overview'};
+  if(['mine','monday','settings'].includes(h)) return {v:h};
+  const m=h.match(/^c-(.+?)(?:-(items|files|meetings|update))?$/);
+  return m?{v:'client',slug:m[1],tab:m[2]||'overview'}:{v:'overview'};
+}
+(async()=>{
+  let ready=false;
+  try{ready=!store.get('demo',false)&&!framed&&await initMsal()}catch(e){console.error(e);S.err=e.message}
+  if(ready&&account){api=live;S.mode='live'}
+  else if(ready){S.mode='signin'}
+  else{api=demo;S.mode='demo';D=demoData()}
+  if(/^#(code|error|state)=/.test(location.hash)) history.replaceState(null,'',location.pathname);
+  S.route=route();
+  addEventListener('hashchange',()=>{S.route=route();closeSide();closeDrawer();$('#view').scrollTop=0;render()});
+  if(S.mode==='signin'){S.loading=false;render();return}
+  await loadAll();
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+name: Måndagsuppdatering
+
+on:
+  schedule:
+    # Varje måndag 04:45–08:45 UTC (05:45–10:45 svensk tid). Skriptet väntar in
+    # klockslaget i config.js (mondayTime) och bara en körning per vecka gör jobbet,
+    # så det blir rätt både på sommar- och vintertid.
+    - cron: '45 4-8 * * 1'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Kör igen även om veckan redan är klar (postar en gång till)'
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Testkörning: läs allt men skapa och posta ingenting'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monday-update
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Stockholm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: automation/package-lock.json
+      - name: Installera
+        working-directory: automation
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Skapa dagordningar och posta veckouppdateringar
+        working-directory: automation
+        run: node monday.mjs
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          FORCE: ${{ inputs.force }}
+          DRY_RUN: ${{ inputs.dry_run }}
