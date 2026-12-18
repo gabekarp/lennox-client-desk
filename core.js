@@ -157,6 +157,171 @@
     return { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', msteams: { width: 'Full' }, body, actions };
   }
 
+  /* ---------- kalender ---------- */
+  /* Möten (kalendern) och åtgärder (förfallodatum) visas direkt. Övrigt sparas i listan ”Kalender – Kund”:
+     egna aktiviteter ur årsplaner och workshops, kundens egna händelser och externa händelser att bevaka. */
+  const CAL_KINDS = [
+    { id: 'mote', label: 'Möte', color: '#2f6fdb', live: true, hint: 'Från kalendern i Microsoft 365' },
+    { id: 'atgard', label: 'Åtgärd', color: '#6b6560', live: true, hint: 'Åtgärder med datum' },
+    { id: 'aktivitet', label: 'Aktivitet', color: '#7451fa', hint: 'Pressutskick, utspel, event' },
+    { id: 'kampanj', label: 'Kampanj', color: '#c2417a', hint: 'Kampanjperioder' },
+    { id: 'planering', label: 'Planering', color: '#13856e', hint: 'Workshops, årsplanering, strategimöten' },
+    { id: 'kund', label: 'Kundens händelse', color: '#5b7d1a', hint: 'Kundens rapportsläpp, stämmor, lanseringar' },
+    { id: 'extern', label: 'Extern', color: '#e8710a', external: true, hint: 'Rapporter, beslut, temadagar och event att känna till eller nyhetshaka på' },
+  ];
+  const CAL_STORED = CAL_KINDS.filter(k => !k.live);
+  const EXT_TYPES = ['Rapport', 'Beslut', 'Temadag', 'Event', 'Statistik', 'Övrigt'];
+  const CAL_STATUS = ['Ny', 'Aktiv', 'Borttagen'];
+  const CAL_COLUMNS = [
+    { name: 'CalDate', displayName: 'Datum', dateTime: { format: 'dateOnly' } },
+    { name: 'CalEnd', displayName: 'Slutdatum', dateTime: { format: 'dateOnly' } },
+    { name: 'CalKind', displayName: 'Typ', choice: { choices: CAL_STORED.map(k => k.label), displayAs: 'dropDownMenu' } },
+    { name: 'CalSub', displayName: 'Undertyp', text: {} },
+    { name: 'CalNotes', displayName: 'Beskrivning', text: { allowMultipleLines: true } },
+    { name: 'CalAngle', displayName: 'Vinkel/idé', text: { allowMultipleLines: true } },
+    { name: 'CalUrl', displayName: 'Källa', text: {} },
+    { name: 'CalTask', displayName: 'Kopplad åtgärd (id)', text: {} },
+    { name: 'CalOrigin', displayName: 'Ursprung', text: {} },
+    { name: 'CalSure', displayName: 'Säkerhet', choice: { choices: ['Bekräftat', 'Preliminärt'], displayAs: 'dropDownMenu' } },
+    { name: 'CalStatus', displayName: 'Status', choice: { choices: CAL_STATUS, displayAs: 'dropDownMenu' } },
+    { name: 'CalKey', displayName: 'Nyckel', text: {} },
+  ];
+  const CAL_SELECT = 'Title,' + CAL_COLUMNS.map(c => c.name).join(',');
+  const calListName = c => cleanName(`Kalender – ${c.name}`).slice(0, 100);
+  const calKind = s => {
+    const f = fold(s).trim();
+    const k = CAL_KINDS.find(x => x.id === f || fold(x.label) === f);
+    if (k) return k.id;
+    if (/extern|external|omvarld|news|nyhet|rapport|beslut|temadag|policy|report/.test(f)) return 'extern';
+    if (/kampanj|campaign/.test(f)) return 'kampanj';
+    if (/plan|workshop|strategi/.test(f)) return 'planering';
+    if (/kund|client|bolag|company|egen/.test(f)) return 'kund';
+    return 'aktivitet';
+  };
+  const kindOf = id => CAL_KINDS.find(k => k.id === id) || CAL_KINDS[2];
+  const extType = s => { const f = fold(s); return EXT_TYPES.find(t => f && fold(t).startsWith(f.slice(0, 4))) || (/report|undersok|index/.test(f) ? 'Rapport' : /decision|policy|budget|lag|remiss|dom/.test(f) ? 'Beslut' : /day|vecka|week|manad|month/.test(f) ? 'Temadag' : /konferens|conference|massa|event|seminar/.test(f) ? 'Event' : /statist|siffr|data/.test(f) ? 'Statistik' : f ? 'Övrigt' : ''); };
+  const calWords = s => fold(s).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 2 && !/^(och|for|den|det|med|som|att|the|and|dag|dagen|fran|2\d{3})$/.test(w)).map(w => (w.length > 5 ? w.replace(/s$/, '') : w));
+  const calKey = e => `${e.date}|${calWords(e.title).join(' ')}`;
+  /* Samma händelse? Samma nyckel, eller nästan samma rubrik inom två dagar. */
+  function calSame(a, b) {
+    if (calKey(a) === calKey(b)) return true;
+    const d = Math.abs(pYmd(a.date) - pYmd(b.date)) / 864e5; if (d > 2) return false;
+    const x = new Set(calWords(a.title)), y = new Set(calWords(b.title)); if (!x.size || !y.size) return false;
+    let n = 0; for (const w of x) if (y.has(w)) n++;
+    return n / Math.min(x.size, y.size) >= (d ? 0.75 : 0.6);
+  }
+  function calFields(e, create) {
+    const f = { Title: (e.title || '(utan rubrik)').slice(0, 255), CalDate: e.date ? noon(e.date) : null, CalEnd: e.end && e.end > e.date ? noon(e.end) : null,
+      CalKind: kindOf(e.kind).label, CalSub: e.kind === 'extern' ? e.sub || '' : '', CalNotes: (e.notes || '').slice(0, 4000), CalAngle: (e.angle || '').slice(0, 4000),
+      CalUrl: e.url || '', CalTask: e.taskId || '', CalOrigin: e.origin || '', CalSure: e.sure === 'Preliminärt' ? 'Preliminärt' : 'Bekräftat',
+      CalStatus: CAL_STATUS.includes(e.status) ? e.status : 'Aktiv', CalKey: e.key || (e.date ? calKey(e) : '') };
+    if (create) for (const k in f) if (f[k] == null || f[k] === '') delete f[k];
+    return f;
+  }
+  function fromCalFields(x, client) {
+    const f = x.fields || {};
+    return { id: String(x.id), client: client.name, title: f.Title || '', date: f.CalDate ? ymd(new Date(f.CalDate)) : '', end: f.CalEnd ? ymd(new Date(f.CalEnd)) : '',
+      kind: calKind(f.CalKind || ''), sub: f.CalSub || '', notes: f.CalNotes || '', angle: f.CalAngle || '', url: f.CalUrl || '', taskId: f.CalTask || '', origin: f.CalOrigin || '',
+      sure: f.CalSure === 'Preliminärt' ? 'Preliminärt' : 'Bekräftat', status: CAL_STATUS.includes(f.CalStatus) ? f.CalStatus : 'Aktiv', key: f.CalKey || '', created: x.createdDateTime || '' };
+  }
+  /* Instruktioner till Claude. mode: 'project' (i kundens Claude-projekt), 'api' (veckojobbet, webbsök) eller 'plans' (bifogade planeringsdokument). */
+  const CAL_FORMAT = '```json\n[{"titel": "…", "datum": "ÅÅÅÅ-MM-DD", "slutdatum": "ÅÅÅÅ-MM-DD eller tom", "typ": "aktivitet | kampanj | planering | kund | extern", "undertyp": "rapport | beslut | temadag | event | statistik | övrigt (bara för extern)", "beskrivning": "en eller två meningar", "vinkel": "hur Lennox kan använda händelsen (för extern)", "kalla": "https://… (källa)", "sakerhet": "bekräftat | preliminärt"}]\n```\nSkriv på svenska. Använd ”preliminärt” när datumet inte är fastställt. Hitta inte på händelser eller datum – hellre färre och säkra.';
+  /* where: 'project' (i kundens Claude-projekt) eller 'job' (veckojobbet). plans: planeringsfiler finns i mappen plans/. web: sök externa händelser. */
+  function calPrompt({ client, today, months = 12, existing = [], brief = '', where = 'project', plans = true, web = true }) {
+    const t = pYmd(today), to = ymd(new Date(t.getFullYear(), t.getMonth() + months, t.getDate()));
+    const out = [where === 'project'
+      ? `Du hjälper PR-byrån Lennox att fylla kalendern för ${client} i verktyget Klientdesk. Använd allt underlag i det här projektet (årsplaner, workshopanteckningar, mötesanteckningar, strategier) och sök på webben.`
+      : `Du hjälper PR-byrån Lennox att fylla kalendern för kunden ${client} i verktyget Klientdesk.${plans ? ' Kundens årsplaner, workshopanteckningar och annat planeringsunderlag finns som filer i mappen plans/ – läs alla.' : ''}${web ? ' Sök på webben och kontrollera varje datum mot en källa.' : ''}`, ''];
+    if (brief) out.push('Om kunden:', String(brief).trim(), '');
+    out.push(`Ta fram händelser från ${today} till och med ${to}:`);
+    const tasks = [];
+    if (plans) tasks.push(`Kundens egna planerade aktiviteter och milstolpar ur underlaget: aktiviteter (pressutskick, utspel, event), kampanjperioder, planeringsmöten och workshops, och kundens egna händelser (rapportsläpp, stämmor, lanseringar). Bara sådant som har ett datum eller en tydlig vecka eller månad. Om bara vecka eller månad anges: välj första vardagen och skriv ”preliminärt”.`);
+    if (web) tasks.push(`Externa händelser som är relevanta för kunden och som Lennox bör känna till eller kan nyhetshaka på: rapporter, index och statistik som publiceras, politiska beslut, budgetar och remisser, myndighetsbeslut, temadagar och temaveckor, branschevent och konferenser. Typ ”extern”. Titta bland annat i SCB:s publiceringskalender (scb.se/hitta-statistik/publiceringskalendern) för statistik som berör kunden, i riksdagens och regeringens kalendrar, hos berörda myndigheter, organisationer och branschföreningar, och i listor över temadagar. Varje extern händelse ska ha en källa (https-länk) och en kort vinkel: hur kunden eller Lennox kan använda den.`);
+    tasks.forEach((x, i) => out.push(tasks.length > 1 ? `${i + 1}. ${x}` : x));
+    if (existing.length) { out.push('', 'Det här finns redan i kalendern (eller har valts bort) och ska inte komma med igen:'); for (const e of existing.slice(0, 200)) out.push(`- ${e.date} ${e.title}`); }
+    out.push('', 'Svara bara med en JSON-lista i ett kodblock, ett objekt per händelse, utan annan text:', CAL_FORMAT);
+    return out.join('\n');
+  }
+  /* iCalendar (.ics): händelser med uid, titel, datum (lokal tid), slutdatum, beskrivning och länk. */
+  function parseIcs(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+    const un = v => v.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1').trim();
+    const when = (v, params) => {
+      const m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?/); if (!m) return null;
+      if (!m[4]) return { ymd: `${m[1]}-${m[2]}-${m[3]}`, allDay: true };
+      const d = m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      return { ymd: ymd(d), time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, allDay: false, date: d };
+    };
+    const out = []; let cur = null;
+    for (const line of lines) {
+      if (line === 'BEGIN:VEVENT') { cur = {}; continue; }
+      if (line === 'END:VEVENT') { if (cur && cur.start) out.push(cur); cur = null; continue; }
+      if (!cur) continue;
+      const i = line.indexOf(':'); if (i < 0) continue;
+      const [name, ...params] = line.slice(0, i).split(';'), v = line.slice(i + 1), k = name.toUpperCase();
+      if (k === 'UID') cur.uid = v.trim();
+      else if (k === 'SUMMARY') cur.title = un(v);
+      else if (k === 'DESCRIPTION') cur.notes = un(v);
+      else if (k === 'URL') cur.url = v.trim();
+      else if (k === 'LOCATION') cur.location = un(v);
+      else if (k === 'STATUS') cur.status = v.trim().toUpperCase();
+      else if (k === 'DTSTART') cur.start = when(v, params);
+      else if (k === 'DTEND') cur.endv = when(v, params);
+    }
+    return out.filter(e => e.status !== 'CANCELLED' && e.title).map(e => {
+      let end = e.endv ? e.endv.ymd : '';
+      if (e.endv && e.start.allDay && end) end = ymd(addD(pYmd(end), -1)); // DTEND för heldag är dagen efter
+      return { uid: e.uid || `${e.start.ymd}|${e.title}`, title: e.title.replace(/\s+/g, ' ').slice(0, 200), date: e.start.ymd, time: e.start.time || '', end: end && end > e.start.ymd ? end : '', notes: (e.notes || '').slice(0, 2000), url: /^https?:\/\//i.test(e.url || '') ? e.url : '', location: e.location || '' };
+    });
+  }
+  /* Nyckelord för ett kalenderflöde: tomt = allt, annars minst ett ord (eller fras) ska finnas i titel eller beskrivning. */
+  const feedMatch = (words, ...texts) => { const w = (words || []).map(fold).map(x => x.trim()).filter(Boolean); if (!w.length) return true; const t = fold(texts.join(' ')); return w.some(x => t.includes(x)); };
+  const briefPrompt = client => `Skriv ett underlag om ${client} som en annan AI ska använda för att varje vecka leta efter externa händelser som PR-byrån Lennox bör känna till eller kan nyhetshaka på åt kunden.
+
+Ta med, som korta punkter på svenska (högst 300 ord):
+- bransch, marknad och geografiskt fokus
+- produkter och tjänster
+- målgrupper och intressenter
+- kundens viktigaste frågor, budskap och mål för året
+- konkurrenter och jämförbara aktörer
+- myndigheter, organisationer, politiska frågor och regler som påverkar kunden
+- återkommande rapporter, index, statistik och event i branschen
+- temadagar och säsonger som passar kunden
+- ämnen eller sammanhang som kunden inte vill förknippas med
+
+Svara bara med underlaget.`;
+  const normDate = s => {
+    s = String(s || '').trim(); let m;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return { d: `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`, rough: false };
+    if ((m = s.match(/^(\d{4})-(\d{1,2})$/))) return { d: `${m[1]}-${m[2].padStart(2, '0')}-01`, rough: true };
+    if ((m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/))) return { d: `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`, rough: false };
+    return null;
+  };
+  /* Läser Claudes svar (JSON-lista, gärna i ett kodblock). Svenska och engelska nycklar går bra. */
+  function parseCalJson(text, { today, months = 15, origin = 'Claude' } = {}) {
+    let s = String(text || ''); const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) s = fence[1];
+    const a = s.indexOf('['), b = s.lastIndexOf(']');
+    if (a < 0 || b < a) throw new Error('Hittade ingen lista med händelser i svaret');
+    let arr; try { arr = JSON.parse(s.slice(a, b + 1)); } catch (e) { throw new Error('Svaret går inte att läsa som JSON (' + e.message + ')'); }
+    if (!Array.isArray(arr)) throw new Error('Svaret är ingen lista');
+    const t = pYmd(today || ymd(new Date())), min = ymd(addD(t, -31)), max = ymd(new Date(t.getFullYear(), t.getMonth() + months, t.getDate()));
+    const events = []; let skipped = 0;
+    for (const o of arr) {
+      if (!o || typeof o !== 'object') { skipped++; continue; }
+      const g = (...ks) => { for (const k of ks) if (o[k] != null && String(o[k]).trim()) return String(o[k]).trim(); return ''; };
+      const title = g('titel', 'title', 'rubrik', 'namn', 'name').replace(/\s+/g, ' ').slice(0, 200), d = normDate(g('datum', 'date', 'start', 'startdatum', 'startDate'));
+      if (!title || !d || d.d < min || d.d > max || isNaN(pYmd(d.d))) { skipped++; continue; }
+      const en = normDate(g('slutdatum', 'end', 'endDate', 'slut'));
+      const kind = calKind(g('typ', 'type', 'kind', 'kategori'));
+      const url = g('kalla', 'källa', 'source', 'url', 'link', 'länk');
+      const sure = d.rough || /prel|osaker|osäker|tentativ|expected|planned|ungefar|ca/i.test(g('sakerhet', 'säkerhet', 'certainty', 'status')) ? 'Preliminärt' : 'Bekräftat';
+      events.push({ title, date: d.d, end: en && en.d > d.d ? en.d : '', kind, sub: kind === 'extern' ? extType(g('undertyp', 'subtype', 'subkind', 'kategori')) || 'Övrigt' : '',
+        notes: g('beskrivning', 'description', 'notes', 'detaljer').slice(0, 1500), angle: g('vinkel', 'angle', 'idé', 'ide', 'idea', 'newsjack').slice(0, 1500),
+        url: /^https?:\/\/\S+$/i.test(url) ? url : '', sure, origin, status: 'Ny' });
+    }
+    return { events, skipped };
+  }
+
   /* ---------- månadsrapport ---------- */
   /* En rapport per kund och månad. Avsnitten är HTML som går att redigera i Klientdesk och exporteras till Word/PDF. */
   const REPORT_SECTIONS = [['summary', 'Sammanfattning'], ['time', 'Tid'], ['tasks', 'Genomförda åtgärder'], ['meetings', 'Möten'], ['media', 'Publicitet'], ['next', 'Nästa steg']];
@@ -410,6 +575,7 @@
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
     monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine,
     MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard,
+    CAL_KINDS, CAL_STORED, EXT_TYPES, CAL_STATUS, CAL_COLUMNS, CAL_SELECT, CAL_FORMAT, calListName, calKind, kindOf, extType, calKey, calSame, calFields, fromCalFields, calPrompt, briefPrompt, parseCalJson, parseIcs, feedMatch,
     REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,
   };

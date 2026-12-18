@@ -1,0 +1,59 @@
+name: Kalender
+
+on:
+  schedule:
+    # Varje morgon ungefär 05–06 svensk tid. Kalenderflödena läses varje dag, Claude-delen på måndagar.
+    - cron: '10 4 * * *'
+  workflow_dispatch:
+    inputs:
+      claude:
+        description: 'Kör Claude-delen nu (annars bara på måndagar)'
+        type: boolean
+        default: false
+      kund:
+        description: 'Bara en kund (namnet eller en del av det, valfritt)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kalender
+  cancel-in-progress: false
+
+jobs:
+  kalender:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TZ: Europe/Stockholm
+      HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: automation/package-lock.json
+      - name: Installera
+        working-directory: automation
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Installera Claude Code (måndagar, eller när Claude körs för hand)
+        if: env.HAS_CLAUDE == 'true'
+        run: |
+          if [ "$(date +%u)" = "1" ] || [ "${{ inputs.claude }}" = "true" ]; then
+            npm install -g @anthropic-ai/claude-code --no-audit --no-fund
+          fi
+      - name: Kalenderflöden och Claude
+        working-directory: automation
+        run: node kalender.mjs
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+          CLAUDE: ${{ inputs.claude }}
+          KUND: ${{ inputs.kund }}

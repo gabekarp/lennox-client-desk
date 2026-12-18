@@ -8,6 +8,7 @@ Projektdesk för Lennox kundarbete, byggd på Microsoft 365.
 - **Tid från Fortnox**: tid kvar av månadens timmar per kund och hur mycket var och en har lagt. Siffrorna hämtas från Fortnox varje timme på vardagar och står också i måndagens veckouppdatering.
 - **Publicitet**: en medietracker per kund och en sammanställning för alla kunder, med medium, rubrik, datum, länk, webb/print, räckvidd, annonsvärde, PDF och kampanj. Går att sortera och filtrera på tid, kampanj och typ. Nya artiklar hämtas från Retriever varje timme och aviseras i kundens Teams-kanal.
 - **Månadsrapport**: en rapport per kund och månad med tid per person från Fortnox, åtgärder som blev klara, möten och publicitet. Den går att redigera direkt i Klientdesk och laddas ner som Word eller PDF. När den markeras som klar sparas den som Word i kundens mapp.
+- **Kalender per kund**: möten, åtgärder med datum, planerade aktiviteter ur årsplaner och workshops, kundens egna händelser och externa händelser att känna till eller nyhetshaka på, färgkodade per typ. Claude fyller på varje vecka, och du kan hämta in mer från kundens Claude-projekt.
 - **I Teams**: varje kanal har kundens åtgärdslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till åtgärder med ett klick.
 
 Adress: **https://gabekarp.github.io/lennox-client-desk/**
@@ -22,6 +23,7 @@ Adress: **https://gabekarp.github.io/lennox-client-desk/**
 | Inställningar | `Kundmappen/_klientdesk/config.json` | Team, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
 | Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
 | Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. De senaste 13 månaderna sparas, så att månadsrapporterna har tiden. |
+| Kalender | SharePoint-listan ”Kalender – Kundnamn” + GitHub Actions (`.github/workflows/kalender.yml`, `automation/kalender.mjs`) | Möten och åtgärder visas direkt. Varje morgon läses kundernas kalenderflöden, och varje måndag läser Claude planeringsfiler och letar externa händelser. |
 | Månadsrapporter | `_klientdesk/rapporter`, en fil per kund och månad | Redigeras i appen. När en rapport markeras som klar sparas en Word-fil i kundens mapp, standard `Rapporter`. |
 | Publicitet | Retriever-flöden → GitHub Actions (`.github/workflows/media.yml`, `automation/media.mjs`) → SharePoint-listan ”Publicitet – Kundnamn” | Varje timme 06–22 läses kundernas flöden. Nya artiklar sparas och aviseras i kundens kanal. |
 | Postning i Teams | En Workflows-webhook per kanal | Microsoft tillåter inte att ett automatiskt jobb postar vanliga kanalmeddelanden direkt, så inlägget går via kanalens arbetsflöde och visas som ”Gabe Karp via Workflows”. |
@@ -207,6 +209,44 @@ Bra att veta:
 - Tiden för äldre månader finns från och med att Fortnox-jobbet har körts en gång efter den här uppdateringen. Det hämtar då de senaste 12 månaderna.
 - Mappen för Word-filerna ändrar du under Inställningar → Dagordningar, uppdateringar och rapporter.
 
+## Kalender
+
+Varje kund har fliken **Kalender** med en månadsvy och en lista. Färgerna visar vad det är:
+
+| Typ | Färg | Varifrån |
+|---|---|---|
+| Möte | Blå | Din kalender i Microsoft 365, automatiskt |
+| Åtgärd | Grå | Åtgärder med datum, automatiskt |
+| Aktivitet | Lila | Pressutskick, utspel, event – ur årsplaner och workshops eller tillagt för hand |
+| Kampanj | Rosa | Kampanjperioder |
+| Planering | Grön | Workshops, årsplanering, strategimöten |
+| Kundens händelse | Olivgrön | Kundens egna rapportsläpp, stämmor, lanseringar |
+| Extern | Orange | Rapporter, beslut, temadagar och event att känna till eller nyhetshaka på |
+
+Klicka på typerna överst för att visa eller dölja dem. En händelse kan kopplas till en åtgärd, och **Skapa åtgärd** gör en åtgärd av den (”Nyhetshaka: …” tre dagar före). Det som Claude eller ett flöde har lagt in märks med **Ny** tills någon har öppnat det. Tar du bort en sådan händelse kommer den inte tillbaka.
+
+Händelserna kommer in på fyra sätt:
+
+**1. Från kundens Claude-projekt (när du vill).** Klicka på **Från Claude-projekt** i kalendern och **Kopiera prompten**. Klistra in den i en ny chatt i kundens projekt i Claude. Claude använder allt underlag i projektet och söker på webben. Klistra in svaret i Klientdesk, bocka för det du vill ha och klicka **Lägg till markerade**. Det som redan finns i kalendern är redan avbockat. Claude-projekt går inte att koppla direkt till andra verktyg, därför går det via kopiera och klistra in.
+
+**2. Claude varje måndag (automatiskt).** Ett GitHub-jobb startar Claude för varje kund. Claude
+- läser nya eller ändrade filer i kundens planeringsmapp (standard `Planering`, med undermappar) – Word, PowerPoint, Excel, PDF och textfiler – och lägger in de planerade aktiviteterna, och
+- letar externa händelser på webben utifrån **underlaget om kunden** (Inställningar → Kunder). Claude tittar bland annat i SCB:s publiceringskalender, riksdagens och regeringens kalendrar, hos myndigheter och branschorganisationer och i listor över temadagar.
+
+  Så här kommer du igång:
+  1. **Underlaget.** Under Inställningar → Kunder, klicka **Kopiera prompt för underlaget**, kör den i kundens Claude-projekt och klistra in svaret i fältet. Ändra gärna. Utan underlag letar Claude inte externa händelser för kunden (planeringsfilerna läses ändå).
+  2. **Inloggning för Claude**, en av två GitHub-secrets (Settings → Secrets and variables → Actions):
+     - `CLAUDE_CODE_OAUTH_TOKEN` – kör på ditt Claude-abonnemang (Pro, Max, Team eller Enterprise), utan separat API-fakturering. Installera Claude Code på din dator, kör `claude setup-token` och klistra in tokenen. Körningarna räknas mot ditt abonnemangs användning och är kopplade till ditt konto.
+     - `ANTHROPIC_API_KEY` – en API-nyckel från Claude Console. Betalas per användning och är inte kopplad till en person. Webbsökning måste vara påslagen för organisationen i Console.
+  3. Valfritt: en variabel `CLAUDE_MODEL` (Settings → Secrets and variables → Actions → Variables) om du vill välja modell, t.ex. `claude-sonnet-5-5`.
+  4. Testa: Actions → **Kalender** → Run workflow, bocka i **Kör Claude-delen nu** och skriv gärna en kund.
+
+**3. Kalenderflöden (varje morgon, automatiskt).** Under Inställningar → Kunder kan du lägga in kalendrar i iCal- eller RSS-format med nyckelord, t.ex. riksdagens kalender för ett utskott. Händelser de närmaste sex månaderna som innehåller något av nyckelorden läggs in som externa händelser, och flyttas om datumet ändras.
+   - **Riksdagen:** gå till data.riksdagen.se/kalender, välj utskott (t.ex. Näringsutskottet) och formatet Icalendar, klicka Visa och kopiera adressen.
+   - SCB:s publiceringskalender finns inte som flöde, men Claude tittar i den varje måndag.
+
+**4. För hand.** **Ny händelse**, eller klicka på en dag i månadsvyn.
+
 ## Varje vecka
 
 - **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
@@ -249,6 +289,9 @@ Bra att veta:
 | Publicitet: *ett flöde kunde inte läsas (flödet svarade 401/403)* | Adressen kräver inloggning eller har slutat gälla. Be Retriever om en ny RSS-adress. Status per flöde syns under Inställningar → Kunder. |
 | Månadsrapport: tiden saknas för en äldre månad | Kör ”Fortnox-tid” en gång i GitHub Actions (Actions → Fortnox-tid → Run workflow), och klicka sedan på *Hämta om* på avsnittet Tid. |
 | Månadsrapport: *Någon annan har ändrat rapporten samtidigt* | Välj *Visa deras version* för att se kollegans ändringar, eller *Spara min version* för att skriva över. |
+| Kalender: *Ingen inloggning för Claude* i jobbets logg | Lägg in `CLAUDE_CODE_OAUTH_TOKEN` eller `ANTHROPIC_API_KEY` som GitHub-secret (se Kalender). |
+| Kalender: *Claude-delen misslyckades* | Om tokenen har gått ut: kör `claude setup-token` igen och byt secret. Med API-nyckel: kontrollera saldot och att webbsökning är påslagen i Console. Kör sedan Kalender för hand med **Kör Claude-delen nu**. |
+| Kalender: *ett kalenderflöde kunde inte läsas* | Kontrollera adressen. Status per flöde syns under Inställningar → Kunder. |
 | Jobbet: *webhooken svarade 4xx* | Flödet i kanalen är avstängt eller borttaget. Skapa ett nytt och klistra in den nya adressen. |
 
 ## Filer
@@ -256,15 +299,17 @@ Bra att veta:
 | Fil | Innehåll |
 |---|---|
 | `index.html` | Webbappen |
-| `core.js` | Delad logik: datum, mötesmatchning, dagordningen, veckouppdateringen, medietrackern och månadsrapporten |
+| `core.js` | Delad logik: datum, mötesmatchning, dagordningen, veckouppdateringen, medietrackern, månadsrapporten och kalendern |
 | `config.js` | Inställningar för installationen |
 | `vendor/` | Microsofts inloggningsbibliotek (MSAL 4.30.0) och docx 9.5.1 för Word |
 | `fortnox.html` | Sidan Fortnox skickar tillbaka till när anslutningen godkänts |
 | `automation/monday.mjs` | Måndagsjobbet |
 | `automation/fortnox.mjs` | Hämtar tid från Fortnox |
 | `automation/media.mjs` | Hämtar publicitet från Retriever och skickar notiser |
+| `automation/kalender.mjs` | Läser kalenderflöden och startar Claude för kundkalendrarna |
 | `automation/lib.mjs` | Delad kod för jobben |
 | `.github/workflows/monday.yml` | Schemat för måndagsjobbet |
 | `.github/workflows/fortnox.yml` | Schemat för Fortnox-tid |
 | `.github/workflows/media.yml` | Schemat för publicitet från Retriever |
+| `.github/workflows/kalender.yml` | Schemat för kundkalendrarna (varje morgon, Claude på måndagar) |
 | `.github/workflows/pages.yml` | Publicering till GitHub Pages |

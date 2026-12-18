@@ -389,6 +389,69 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
   .rbody tr,.rfigs{break-inside:avoid}
   .rfigs div,.rbody th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* Kalender */
+.cbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px}
+.clegend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lg{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-size:13px;color:var(--ink)}
+.lg i{width:9px;height:9px;border-radius:3px;background:var(--k);flex:none}
+.lg .hint{font-size:12px}
+.lg.off{opacity:.45}.lg.off i{background:none;box-shadow:inset 0 0 0 1.5px var(--k)}
+.cinfo{font-size:13px;color:var(--ink2);margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.cinfo span{display:inline-flex;align-items:center;gap:5px}
+.cgrid{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cwd,.cdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cwd span{padding:6px 8px;font-size:11.5px;color:var(--ink3);background:var(--side);border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.05em}
+.cday{min-height:116px;padding:4px 4px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cday:nth-child(7n){border-right:0}
+.cdays .cday:nth-last-child(-n+7){border-bottom:0}
+.cday.we{background:color-mix(in srgb,var(--side) 40%,var(--bg))}
+.cday.out{background:var(--side)}.cday.out .cdn{color:var(--ink3)}
+.cday:hover{background:var(--hov)}
+.cdn{font-size:12px;color:var(--ink2);padding:1px 6px;align-self:flex-start;border-radius:6px;font-variant-numeric:tabular-nums;line-height:20px}
+.cday.today .cdn{background:var(--acc);color:#fff}
+.cchip{display:block;width:100%;text-align:left;border:0;border-radius:5px;padding:2px 6px 2px 8px;font:inherit;font-size:12px;line-height:1.4;color:var(--ink);background:color-mix(in srgb,var(--k) 12%,var(--bg));box-shadow:inset 3px 0 0 var(--k);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.cchip:hover{background:color-mix(in srgb,var(--k) 22%,var(--bg))}
+.cchip.ext{background:color-mix(in srgb,var(--k) 20%,var(--bg))}
+.cchip.prel{outline:1px dashed color-mix(in srgb,var(--k) 70%,transparent);outline-offset:-1px}
+.cchip.done{opacity:.5;text-decoration:line-through}
+.cchip.late{color:var(--red)}
+.cchip.cont{box-shadow:none;border-radius:0 5px 5px 0;color:color-mix(in srgb,var(--ink) 60%,transparent)}
+.cchip time{color:var(--ink2);font-variant-numeric:tabular-nums}
+.nw{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:5px;vertical-align:1px}
+.cmore{border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;text-align:left;padding:0 8px;cursor:pointer}.cmore:hover{color:var(--ink)}
+.ckind{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.ckind::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--k);flex:none}
+.drawer header .ckind{color:var(--ink);font-size:14px}
+.clist .cm{font:400 21px/1.2 Newsreader,Georgia,serif;margin:22px 0 4px}.clist .cm:first-child{margin-top:4px}
+.crow{display:grid;grid-template-columns:124px 170px minmax(0,1fr);gap:2px 14px;padding:9px 10px;border-bottom:1px solid var(--line2);cursor:pointer;align-items:baseline;border-radius:6px}
+.crow:hover{background:var(--hov)}
+.crow.done b{text-decoration:line-through;color:var(--ink2)}
+.crow .cd{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:13px;white-space:nowrap}
+.crow .ck .ckind{white-space:normal}
+.crow b{font-weight:500}
+.crow .sub,.irow .sub{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:17px;padding:0 6px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);margin-left:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
+.tag svg{width:11px;height:11px}
+.tag.new{background:var(--accs);color:var(--acc2);border-color:transparent}
+.tag.late{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.cdaylist{padding:8px 12px 14px}
+.imp{padding:16px 22px 22px}
+.isteps{margin:0 0 6px;padding-left:20px}.isteps li{margin:0 0 16px}
+.isteps .pdfrow{margin-top:8px;align-items:flex-start}
+.isteps details{flex:1;min-width:0}.isteps summary{cursor:pointer;padding-top:6px}
+.ipre{white-space:pre-wrap;max-height:240px;overflow:auto;background:var(--side);border-radius:8px;padding:10px 12px;font-size:12px;margin:8px 0 0}
+#imp-text{width:100%;margin-top:8px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.ilist{border:1px solid var(--line);border-radius:10px;max-height:46vh;overflow:auto;margin:8px 0 12px}
+.irow{display:grid;grid-template-columns:18px 150px 104px minmax(0,1fr);gap:2px 10px;padding:8px 12px;border-bottom:1px solid var(--line2);align-items:baseline;cursor:pointer}
+.irow:hover{background:var(--hov)}
+.irow .cd{font-size:13px;color:var(--ink2);white-space:nowrap}
+.cfeed{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.4fr) 120px 36px;gap:6px;margin-bottom:6px}
+@media (max-width:700px){
+  .crow{grid-template-columns:minmax(0,1fr);gap:2px}.crow .ck{order:-1}
+  .irow{grid-template-columns:18px minmax(0,1fr)}.irow .ckind,.irow .cd{grid-column:2}
+  .cfeed{grid-template-columns:minmax(0,1fr) 36px}.cfeed .in:not(:first-child){grid-column:1}
+  .cday{min-height:64px}.cchip,.cchip.ext,.cchip.cont{font-size:0;padding:0;height:6px;border-radius:3px;box-shadow:none;background:var(--k);outline:0}.cchip.done{opacity:.4}.cchip .nw,.cchip time{display:none}.cmore{font-size:11px;padding:0 2px}
+}
 </style>
 
 <div class="app">
@@ -477,6 +540,8 @@ const I = {
   news:sv('<rect x="2" y="2.5" width="10" height="11" rx="1.2"/><path d="M12 5.5h1.5a.5.5 0 01.5.5v6a1.5 1.5 0 01-3 0M4.5 5.5h5M4.5 8h5M4.5 10.5h3"/>'),
   up:sv('<path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7M3 13.5h10"/>'),
   left:sv('<path d="M10 3.5L5.5 8 10 12.5"/>'),
+  cal:sv('<rect x="2" y="3" width="12" height="11" rx="1.6"/><path d="M2 6.6h12M5.4 1.8v2.6M10.6 1.8v2.6"/>'),
+  spark:sv('<path d="M8 1.8l1.4 4.8 4.8 1.4-4.8 1.4L8 14.2 6.6 9.4 1.8 8l4.8-1.4z"/>'),
   report:sv('<path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3M6.3 12.2V10M8.2 12.2V8.2M10.1 12.2V9.4"/>'),
 };
 const stIcon = s=>s===DONE
@@ -495,6 +560,7 @@ const S = {
   events:{}, evIdx:{}, agendas:{}, crawl:{}, kids:{}, fs:{}, teams:null, comments:{},
   route:{v:'overview'}, week:defaultWeek(), filter:'all', loading:true, posted:{}, err:'', tid:null, fx:null, media:[], mediaLoaded:false, mstate:null, feedHash:{}, mf:{period:'year',campaign:'',type:'',sort:'new',group:'none',client:''},
   rindex:null, rerr:'', reports:{}, rload:{}, rdata:{}, mev:{}, rsave:{}, rdirty:null,
+  cal:[], calLoaded:false, calEv:{}, calEvBusy:{}, calf:{view:store.get('calview',''),hide:store.get('calhide',{})}, rstate:null, imp:null,
 };
 let api, D, msalApp=null, account=null;
 
@@ -612,6 +678,22 @@ const live = {
   async addMedia(a){const c=cByName(a.client),id=await this.mediaListId(c,true);const r=await g(`/sites/${S.site.id}/lists/${id}/items`,{method:'POST',body:{fields:C.mediaFields(a,true)}});return {...C.fromMediaFields(r,c),listId:id}},
   async updMedia(a){await g(`/sites/${S.site.id}/lists/${a.listId}/items/${a.id}/fields`,{method:'PATCH',body:C.mediaFields(a)})},
   async delMedia(a){await g(`/sites/${S.site.id}/lists/${a.listId}/items/${a.id}`,{method:'DELETE'})},
+  async calListId(c,create){
+    if(c.calListId) return c.calListId;
+    S.allLists||=await gAll(`/sites/${S.site.id}/lists?$select=id,displayName,webUrl`);
+    let l=S.allLists.find(x=>x.displayName===C.calListName(c));
+    if(!l&&!create) return null;
+    if(!l){l=await g(`/sites/${S.site.id}/lists`,{method:'POST',body:{displayName:C.calListName(c),list:{template:'genericList'},columns:C.CAL_COLUMNS}});S.allLists.push(l)}
+    setClientCfg(c,{calListId:l.id,calListUrl:l.webUrl}); return l.id;
+  },
+  async cal(c){
+    const id=await this.calListId(c,false); if(!id) return [];
+    return (await gAll(`/sites/${S.site.id}/lists/${id}/items?$select=id,createdDateTime&$expand=fields($select=${C.CAL_SELECT})&$top=500`)).map(x=>({...C.fromCalFields(x,c),listId:id}));
+  },
+  async addCal(e){const c=cByName(e.client),id=await this.calListId(c,true);const r=await g(`/sites/${S.site.id}/lists/${id}/items`,{method:'POST',body:{fields:C.calFields(e,true)}});return {...C.fromCalFields(r,c),listId:id}},
+  async updCal(e){await g(`/sites/${S.site.id}/lists/${e.listId}/items/${e.id}/fields`,{method:'PATCH',body:C.calFields(e)})},
+  async delCal(e){await g(`/sites/${S.site.id}/lists/${e.listId}/items/${e.id}`,{method:'DELETE'})},
+  async loadResearchState(){return this.readJson('kalender-state.json')},
   async uploadPdf(c,file,name,year){
     const fid=await this.ensureFolder(c.id,'Publicitet/'+year);
     const r=await g(`/drives/${S.site.driveId}/items/${fid}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=rename`,{method:'PUT',body:file,headers:{'Content-Type':'application/pdf'}});
@@ -756,6 +838,10 @@ function demoData(){
   cfg.clients['Nordkap Energi'].feeds=[{url:'https://rss.retriever-info.com/exempel/nordkap-vindpark',campaign:'Vindparken Storberget'},{url:'https://rss.retriever-info.com/exempel/nordkap-varumarke',campaign:'Varumärke'}];
   cfg.clients['Fjällhus Hotell'].feeds=[{url:'https://rss.retriever-info.com/exempel/fjallhus',campaign:'Vårkampanj'}];
   cfg.clients['Brightwater Bank'].feeds=[{url:'https://rss.retriever-info.com/exempel/brightwater',campaign:'Räntekommentarer'}];
+  cfg.planFolder='Planering';
+  cfg.clients['Nordkap Energi'].brief='- Energibolag som bygger och driver vindkraft i Norrland\n- Målgrupper: beslutsfattare, kommuner, investerare, allmänheten i Norrland\n- Frågor: elpriser, elnät, tillståndsprocesser, lokal nytta av vindkraft\n- Bevaka: Energimyndigheten, Svenska kraftnät, riksdagens näringsutskott, SCB:s elstatistik, Svensk Vindenergi';
+  cfg.clients['Nordkap Energi'].calFeeds=[{url:'https://data.riksdagen.se/kalender/?exempel',label:'Riksdagen – Näringsutskottet',words:'energi, el, vindkraft',sub:'Beslut'}];
+  cfg.clients['Brightwater Bank'].brief='- Nischbank för småföretag och privatpersoner\n- Frågor: räntor, bolån, småföretagens finansiering\n- Bevaka: Riksbanken, Finansinspektionen, SCB:s KPI, Konjunkturinstitutet';
   const state={version:1,runs:{[weekKey(addD(m,-7))]:{at:at(-1,0,8,1).toISOString(),clients:{'Nordkap Energi':{posted:true,at:at(-1,0,8,1).toISOString()},'Fjällhus Hotell':{posted:true,at:at(-1,0,8,1).toISOString()}},agendas:5,errors:0}}};
   if(today()>=m&&new Date()>postAt) state.runs[weekKey(m)]={at:postAt.toISOString(),clients:{'Nordkap Energi':{posted:true,at:postAt.toISOString()},'Fjällhus Hotell':{posted:true,at:postAt.toISOString()}},agendas:6,errors:0};
   const k=Math.max(.15,C.workdayShare(new Date())/.6), hr=x=>Math.max(.5,Math.round(x*k*2)/2);
@@ -788,7 +874,33 @@ function demoData(){
     MD('Stadsodling',20,'Fastighetsvärlden','Webb','Taken som blir odlingar','',7000),
   ];
   const mstate={updated:new Date(Date.now()-17*6e4).toISOString(),feeds:{}};
-  return {reports:{},media,mstate,tid,cfg,clients,tree,events:ev,items,agendas:{},comments,state,teams:[{id:'t1',name:'Lennox',channels:[{id:'c0',name:'Allmänt'},{id:'c1',name:'Nordkap Energi'},{id:'c2',name:'Fjällhus Hotell'},{id:'c3',name:'Brightwater Bank'}]}]};
+  const dd=n=>ymd(addD(today(),n)), made=addD(new Date(),-3).toISOString();
+  let kn=0; const K=(client,kind,title,date,x={})=>({id:'k'+(++kn),listId:'kl-'+client,client,kind,title,date,end:'',sub:kind==='extern'?'Övrigt':'',notes:'',angle:'',url:'',taskId:'',origin:'Manuell',sure:'Bekräftat',status:'Aktiv',key:'',created:made,...x});
+  const bwTask=items.find(i=>i.client==='Brightwater Bank'&&i.status!==DONE);
+  const cal=[
+    K('Nordkap Energi','aktivitet','Pressutskick: byggstart Storberget',dd(9),{origin:'Planeringsunderlag',notes:'Ur årsplanen.'}),
+    K('Nordkap Energi','kampanj','Kampanj: Vindkraft i vardagen',dd(20),{end:dd(41),origin:'Planeringsunderlag',sure:'Preliminärt'}),
+    K('Nordkap Energi','planering','Workshop: budskap och årsplan',dd(13)),
+    K('Nordkap Energi','kund','Nordkap Energi bokslutskommuniké',dd(48),{origin:'Claude-projekt'}),
+    K('Nordkap Energi','extern','Energimyndighetens kortsiktsprognos',dd(6),{sub:'Rapport',origin:'Claude',status:'Ny',angle:'Kommentera prognosen för vindkraft med Nordkaps egna produktionssiffror.',url:'https://www.energimyndigheten.se/'}),
+    K('Nordkap Energi','extern','Riksdagen: debatt om energipolitiken',dd(16),{sub:'Beslut',origin:'Kalenderflöde: Riksdagen – Näringsutskottet',angle:'Debattartikel om lokal nytta av vindkraft dagen före.',url:'https://www.riksdagen.se/'}),
+    K('Nordkap Energi','extern','SCB: elproduktion, månadsstatistik',dd(23),{sub:'Statistik',origin:'Claude',status:'Ny',angle:'Visa vindkraftens andel av elproduktionen i en grafik.'}),
+    K('Nordkap Energi','extern','Temadag om förnybar energi',dd(35),{sub:'Temadag',origin:'Claude',angle:'Öppet hus vid vindparken.'}),
+    K('Nordkap Energi','extern','Elpriskollen publiceras',dd(-9),{sub:'Rapport',origin:'Claude'}),
+    K('Fjällhus Hotell','kampanj','Vårpaket: säljperiod',dd(11),{end:dd(60),origin:'Planeringsunderlag'}),
+    K('Fjällhus Hotell','planering','Planeringsdag med hotelledningen',dd(4)),
+    K('Fjällhus Hotell','extern','Sportlovsveckorna börjar',dd(40),{sub:'Temadag',sure:'Preliminärt',origin:'Claude',angle:'Sista minuten-erbjudande till barnfamiljer.'}),
+    K('Fjällhus Hotell','extern','Besöksnäringens årsrapport',dd(27),{sub:'Rapport',origin:'Claude',status:'Ny'}),
+    K('Brightwater Bank','extern','Riksbankens räntebesked',dd(33),{sub:'Beslut',origin:'Claude',angle:'Kommentar från chefsekonomen samma morgon.',url:'https://www.riksbank.se/'}),
+    K('Brightwater Bank','extern','KPI för förra månaden, SCB',dd(17),{sub:'Statistik',origin:'Claude'}),
+    K('Brightwater Bank','aktivitet','Lansering av företagskontot',dd(25),{taskId:bwTask?.id||'',origin:'Planeringsunderlag'}),
+    K('Brightwater Bank','kund','Brightwater kvartalsrapport',dd(52)),
+    K('Stadsodling','planering','Kickoff-workshop',dd(8)),
+    K('Stadsodling','extern','Temadag för stadsodling',dd(30),{sub:'Temadag',origin:'Claude',status:'Ny'}),
+  ];
+  const lastMon=addD(m,today()>=m?0:-7); lastMon.setHours(5,40);
+  const kstate={updated:new Date(new Date().setHours(5,12,0,0)).toISOString(),claudeAt:lastMon.toISOString(),clients:{'Nordkap Energi':{last:lastMon.toISOString(),added:3},'Fjällhus Hotell':{last:lastMon.toISOString(),added:2},'Brightwater Bank':{last:lastMon.toISOString(),added:1}},feeds:{'https://data.riksdagen.se/kalender/?exempel':{checked:new Date(new Date().setHours(5,12,0,0)).toISOString(),total:46,matched:3}}};
+  return {cal,kstate,reports:{},media,mstate,tid,cfg,clients,tree,events:ev,items,agendas:{},comments,state,teams:[{id:'t1',name:'Lennox',channels:[{id:'c0',name:'Allmänt'},{id:'c1',name:'Nordkap Energi'},{id:'c2',name:'Fjällhus Hotell'},{id:'c3',name:'Brightwater Bank'}]}]};
 }
 const demo = {
   async me(){return {name:'Gabe Karp',email:'gabe@lennox.example'}},
@@ -806,6 +918,11 @@ const demo = {
   async addMedia(a){const n={...a,id:'n'+Date.now(),listId:'ml-'+a.client};D.media.push(n);return {...n}},
   async updMedia(a){const k=D.media.findIndex(x=>x.id===a.id);if(k>-1)D.media[k]={...a}},
   async delMedia(a){D.media=D.media.filter(x=>x.id!==a.id)},
+  async cal(c){await sleep(60);return D.cal.filter(e=>e.client===c.name).map(e=>({...e}))},
+  async addCal(e){await sleep(80);const n={...e,id:'k'+Date.now()+Math.random().toString(36).slice(2,5),listId:'kl-'+e.client,created:new Date().toISOString()};D.cal.push(n);return {...n}},
+  async updCal(e){const k=D.cal.findIndex(x=>x.id===e.id);if(k>-1)D.cal[k]={...e}},
+  async delCal(e){D.cal=D.cal.filter(x=>x.id!==e.id)},
+  async loadResearchState(){return D.kstate},
   async uploadPdf(){await sleep(400);return 'demo-pdf'},
   async loadMediaState(){return D.mstate},
   async agendaUrl(c,n){await sleep(60);const m=monday(today());if(!D.agendas[c.name+'/'+n]&&D.state.runs[weekKey(m)]&&n.slice(0,10)>=ymd(m)&&n.slice(0,10)<ymd(addD(m,7)))D.agendas[c.name+'/'+n]='demo:'+n;return D.agendas[c.name+'/'+n]||null},
@@ -828,7 +945,7 @@ async function saveCfg(){try{await api.saveCfg(S.cfg);flashSaved()}catch(e){toas
 const saveSoon = ()=>{clearTimeout(saveTimer);saveTimer=setTimeout(saveCfg,700)};
 function flashSaved(){const s=$('#saved');if(!s)return;s.classList.add('on');setTimeout(()=>s.classList.remove('on'),1400)}
 function normalizeCfg(){
-  const c=S.cfg; c.version=2; c.clients||={}; c.meetingMap||={}; c.team||=[]; c.agendaFolder||='Dagordningar'; c.reportFolder||='Rapporter';
+  const c=S.cfg; c.version=2; c.clients||={}; c.meetingMap||={}; c.team||=[]; c.agendaFolder||='Dagordningar'; c.reportFolder||='Rapporter'; c.planFolder||='Planering';
   c.intro??=C.DEFAULT_INTRO; c.outro??=C.DEFAULT_OUTRO;
   if(S.me.email&&!c.team.some(t=>t.email===S.me.email)) c.team.unshift({name:S.me.name,email:S.me.email});
 }
@@ -836,7 +953,7 @@ function mergeClients(folders){
   const seen={};
   folders=folders.slice().sort((a,b)=>a.name.localeCompare(b.name,'sv'));
   S.clients=folders.map((f,ix)=>{const c=S.cfg.clients[f.name]||{};let s=slug(f.name);if(seen[s])s+='-'+(++seen[s]);else seen[s]=1;
-    return {id:f.id,name:f.name,webUrl:f.webUrl,slug:s,color:c.color||COLORS[ix%COLORS.length],domains:c.domains||[],keywords:c.keywords||[],teamId:c.teamId||'',channelId:c.channelId||'',dest:c.dest||'',webhook:c.webhook||'',listId:c.listId||'',listUrl:c.listUrl||'',agendaFolder:c.agendaFolder||'',hidden:!!c.hidden,fortnox:(c.fortnox||[]).map(String),budget:+c.budget||0,feeds:(c.feeds||[]).map(f=>({url:f.url||'',campaign:f.campaign||''})),mediaNotify:c.mediaNotify!==false,mediaListId:c.mediaListId||'',mediaListUrl:c.mediaListUrl||''}});
+    return {id:f.id,name:f.name,webUrl:f.webUrl,slug:s,color:c.color||COLORS[ix%COLORS.length],domains:c.domains||[],keywords:c.keywords||[],teamId:c.teamId||'',channelId:c.channelId||'',dest:c.dest||'',webhook:c.webhook||'',listId:c.listId||'',listUrl:c.listUrl||'',agendaFolder:c.agendaFolder||'',hidden:!!c.hidden,fortnox:(c.fortnox||[]).map(String),budget:+c.budget||0,feeds:(c.feeds||[]).map(f=>({url:f.url||'',campaign:f.campaign||''})),mediaNotify:c.mediaNotify!==false,mediaListId:c.mediaListId||'',mediaListUrl:c.mediaListUrl||'',brief:c.brief||'',research:c.research!==false,planFolder:c.planFolder||'',calFeeds:(c.calFeeds||[]).map(f=>({url:f.url||'',label:f.label||'',words:f.words||'',sub:f.sub||'Övrigt'})),calListId:c.calListId||'',calListUrl:c.calListUrl||''}});
 }
 const vis = ()=>S.clients.filter(c=>!c.hidden);
 const cByName = n=>S.clients.find(c=>c.name===n);
@@ -891,7 +1008,7 @@ async function loadAll(){
     await Promise.all([loadWeek(monday(today())),loadWeek(addD(monday(today()),7))]);
   }catch(e){console.error(e);S.err=e.message}
   S.loading=false; render();
-  if(!S.err&&S.cfg?.clients) S.mediaP=loadMedia();
+  if(!S.err&&S.cfg?.clients){S.mediaP=loadMedia();S.calP=loadCal()}
 }
 async function loadMedia(){
   S.mediaLoaded=false;
@@ -910,7 +1027,7 @@ async function loadWeek(m,force){
   const ev=await api.events(m,addD(m,7)); ev.forEach(e=>S.evIdx[e.id]=e); return S.events[k]=ev;
 }
 const weekEv = m=>S.events[ymd(m)]||[];
-async function refresh(){if(S.rdirty){syncReport();const r=S.reports[S.rdirty];if(r)await saveReport(r)}Object.assign(S,{rindex:null,rerr:'',reports:{},rload:{},rdata:{},mev:{},rsave:{}});S.media=[];S.mediaLoaded=false;S.events={};S.agendas={};S.crawl={};S.kids={};S.teams=null;S.comments={};S.allLists=null;await loadAll();toast('Allt är uppdaterat')}
+async function refresh(){if(S.rdirty){syncReport();const r=S.reports[S.rdirty];if(r)await saveReport(r)}Object.assign(S,{rindex:null,rerr:'',reports:{},rload:{},rdata:{},mev:{},rsave:{}});S.media=[];S.mediaLoaded=false;S.cal=[];S.calLoaded=false;S.calEv={};S.calEvBusy={};S.events={};S.agendas={};S.crawl={};S.kids={};S.teams=null;S.comments={};S.allLists=null;await loadAll();toast('Allt är uppdaterat')}
 
 /* ============================================================
    RENDERING
@@ -1037,13 +1154,14 @@ function vClient(){
   const c=S.clients.find(x=>x.slug===S.route.slug);
   if(!c) return `<div class="wrap"><div class="box">Den kunden finns inte i kundmappen. <a class="lnk" href="#overview">Tillbaka till alla kunder</a></div></div>`;
   const tab=S.route.tab, items=S.items.filter(i=>i.client===c.name), open=items.filter(i=>i.status!==DONE);
-  const tabs=[['overview','Översikt'],['items',`Åtgärder <span class="n">${open.length||''}</span>`],['files','Filer'],['meetings','Möten'],['media','Publicitet'],['update','Veckouppdatering'],['report','Månadsrapport']];
+  const tabs=[['overview','Översikt'],['items',`Åtgärder <span class="n">${open.length||''}</span>`],['files','Filer'],['meetings','Möten'],['cal','Kalender'],['media','Publicitet'],['update','Veckouppdatering'],['report','Månadsrapport']];
   let body='';
   if(tab==='items') body=cItems(c,items);
   else if(tab==='files') body=cFiles(c);
   else if(tab==='meetings') body=cMeetings(c);
   else if(tab==='media') body=mediaPanel(c);
   else if(tab==='report') body=cReport(c);
+  else if(tab==='cal') body=calPanel(c);
   else if(tab==='update') body=`${weekSeg()}<div style="margin-top:16px">${updCard(c,S.week)}</div>`;
   else body=cOverview(c,open);
   const live=S.mode==='live';
@@ -1157,6 +1275,199 @@ function vMedia(){
   return `<div class="wrap">${head}${mediaPanel(null,tbl)}</div>`;
 }
 
+/* ---------- Kalender ---------- */
+const CALMAX = ()=>C.shiftMonth(curMonth(),24);
+const calView = ()=>S.calf.view||(innerWidth<700?'list':'month');
+function calRangeOf(month,view){
+  const {start,end}=C.monthRange(month);
+  if(view==='list') return {from:start,to:C.monthRange(C.shiftMonth(month,2)).end,start,end};
+  return {from:monday(start),to:addD(monday(addD(end,-1)),7),start,end};
+}
+const calEvKey = R=>ymd(R.from)+'|'+ymd(R.to);
+/* Allt i kundens kalender inom [from, to): sparade händelser, åtgärder med datum och möten. */
+function calEntries(c,R,all){
+  const F=ymd(R.from), T=ymd(addD(R.to,-1)), out=[];
+  for(const e of S.cal) if(e.client===c.name&&e.status!=='Borttagen'&&e.date&&e.date<=T&&(e.end||e.date)>=F) out.push({src:'cal',id:e.id,kind:e.kind,title:e.title,date:e.date,end:e.end,e});
+  for(const i of S.items) if(i.client===c.name&&i.due&&i.due>=F&&i.due<=T) out.push({src:'item',id:i.id,kind:'atgard',title:i.title,date:i.due,end:'',i,done:i.status===DONE,late:isLate(i)});
+  for(const ev of S.calEv[calEvKey(R)]||[]) if(clientOf(ev)===c) out.push({src:'ev',id:ev.id,kind:'mote',title:ev.subject,date:ymd(ev.start),end:'',time:fT(ev.start),ev});
+  return all?out:out.filter(x=>!S.calf.hide[x.kind]);
+}
+const KORD = Object.fromEntries(C.CAL_KINDS.map((k,i)=>[k.id,i]));
+const calOrd = (a,b)=>(a.time||'').localeCompare(b.time||'')||(b.end?1:0)-(a.end?1:0)||KORD[a.kind]-KORD[b.kind]||a.title.localeCompare(b.title,'sv');
+const originTag = o=>{const f=fold(o);return !o||f==='manuell'?'':f.startsWith('kalenderflode')?'Flöde':f.startsWith('planering')?'Årsplan':f==='claude-projekt'?'Claude-projekt':f==='claude'?'Claude':''};
+function calChip(x){
+  const k=C.kindOf(x.kind), e=x.e;
+  return `<button type="button" class="cchip${k.external?' ext':''}${e?.sure==='Preliminärt'?' prel':''}${x.done?' done':''}${x.late&&!x.done?' late':''}${x.cont?' cont':''}" style="--k:${k.color}" data-a="calopen" data-src="${x.src}" data-id="${esc(x.id)}" title="${esc(k.label+(e?.sub?' · '+e.sub:'')+': '+x.title)}">${e?.status==='Ny'?'<i class="nw" aria-label="Ny"></i>':''}${x.time?`<time>${x.time}</time> `:''}${esc(x.title)}</button>`;
+}
+function calRow(x,c){
+  const k=C.kindOf(x.kind), e=x.e, d=pYmd(x.date);
+  const when=x.end?`${fDM(d)}–${fDM(pYmd(x.end))}`:`${fD(d)}${x.time?' '+x.time:''}`;
+  const tags=[e?.status==='Ny'?'<span class="tag new">Ny</span>':'',e?.sure==='Preliminärt'?'<span class="tag">prel.</span>':'',e&&originTag(e.origin)?`<span class="tag">${esc(originTag(e.origin))}</span>`:'',e?.taskId?`<span class="tag">${I.check} åtgärd</span>`:'',x.late&&!x.done?'<span class="tag late">försenad</span>':'',x.done?'<span class="tag">klar</span>':''].join('');
+  const sub=e?(e.angle||e.notes):x.i?.owner?`Ansvarig: ${x.i.owner}`:'';
+  return `<div class="crow${x.done?' done':''}" data-a="calopen" data-src="${x.src}" data-id="${esc(x.id)}" style="--k:${k.color}"><span class="cd">${esc(when)}</span><span class="ck"><span class="ckind">${esc(k.label)}${e?.sub?` · ${esc(e.sub)}`:''}</span></span><span class="ct"><b>${esc(x.title)}</b>${tags}${sub?`<span class="sub">${esc(sub.length>180?sub.slice(0,178)+'…':sub)}</span>`:''}</span></div>`;
+}
+function calGrid(c,list,R){
+  const byDay={};
+  for(const x of list){let d=pYmd(x.date);const last=pYmd(x.end||x.date);let n=0;while(d<=last&&n<62){(byDay[ymd(d)]||=[]).push(n?{...x,cont:true}:x);d=addD(d,1);n++}}
+  const days=[];for(let d=new Date(R.from);d<R.to;d=addD(d,1))days.push(new Date(d));
+  const td=ymd(today());
+  return `<div class="cgrid"><div class="cwd">${['mån','tis','ons','tor','fre','lör','sön'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cdays">${days.map(d=>{
+    const k=ymd(d), l=(byDay[k]||[]).sort(calOrd), out=d<R.start||d>=R.end;
+    return `<div class="cday${out?' out':''}${k===td?' today':''}${d.getDay()%6===0?' we':''}" data-a="calnew" data-d="${k}" title="Ny händelse ${esc(fD(d))}"><span class="cdn">${d.getDate()}</span>${l.slice(0,4).map(calChip).join('')}${l.length>4?`<button type="button" class="cmore" data-a="calday" data-d="${k}">+${l.length-4} till</button>`:''}</div>`;
+  }).join('')}</div></div>`;
+}
+function calListView(c,list,R){
+  if(!list.length) return `<div class="empty">Inget i kalendern ${esc(C.monthLabel(C.monthKey(R.start)))} – ${esc(C.monthLabel(C.monthKey(addD(R.to,-1))))}.</div>`;
+  const F=ymd(R.from), groups={};
+  for(const x of list.sort((a,b)=>(a.date<F?F:a.date).localeCompare(b.date<F?F:b.date)||calOrd(a,b))){const m=C.monthKey(pYmd(x.date<F?F:x.date));(groups[m]||=[]).push(x)}
+  return `<div class="clist">${Object.entries(groups).map(([m,l])=>`<h3 class="cm">${esc(cap(C.monthLabel(m)))}</h3>${l.map(x=>calRow(x,c)).join('')}`).join('')}</div>`;
+}
+function calPanel(c){
+  const month=S.route.month||curMonth(), view=calView(), R=calRangeOf(month,view);
+  const all=calEntries(c,R,true), list=all.filter(x=>!S.calf.hide[x.kind]), cnt={};
+  for(const x of all) cnt[x.kind]=(cnt[x.kind]||0)+1;
+  const fresh=S.cal.filter(e=>e.client===c.name&&e.status==='Ny').length, ks=S.rstate?.clients?.[c.name];
+  const info=[
+    c.brief&&c.research?`${I.spark} Claude letar externa händelser varje måndag${ks?.last?` · senast ${esc(fD(new Date(ks.last)))}${ks.added!=null?`, ${ks.added} nya`:''}`:''}`:`<a class="lnk" href="#settings">${I.spark} Lägg in ett underlag om kunden</a> så letar Claude externa händelser varje vecka`,
+    c.calFeeds.filter(f=>f.url).length?`${c.calFeeds.filter(f=>f.url).length} ${c.calFeeds.filter(f=>f.url).length===1?'kalenderflöde':'kalenderflöden'}`:'',
+    fresh?`<span class="tag new">${fresh} ${fresh===1?'ny':'nya'} att titta på</span>`:'',
+    !S.calLoaded?'Hämtar kalendern…':!S.calEv[calEvKey(R)]?'Hämtar möten…':'',
+  ].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
+  return `<div class="cbar">${monthNav(month,m=>`#c-${c.slug}-cal-${m}`,CALMAX())}${month!==curMonth()?`<a class="btn sm ghost" href="#c-${c.slug}-cal">Idag</a>`:''}
+      <div class="seg" role="group" aria-label="Visa som"><button type="button" data-a="calview" data-v="month" class="${view==='month'?'on':''}">Månad</button><button type="button" data-a="calview" data-v="list" class="${view==='list'?'on':''}">Lista</button></div>
+      <span class="sp"></span><button class="btn" data-a="calimp" data-c="${esc(c.name)}">${I.spark} Från Claude-projekt</button><button class="btn pri" data-a="calnew" data-d="">${I.plus} Ny händelse</button></div>
+    <div class="clegend" role="group" aria-label="Visa typer">${C.CAL_KINDS.map(k=>`<button type="button" class="lg${S.calf.hide[k.id]?' off':''}" data-a="calkind" data-k="${k.id}" style="--k:${k.color}" title="${esc(k.hint)}" aria-pressed="${!S.calf.hide[k.id]}"><i></i>${esc(k.label)}${cnt[k.id]?`<span class="hint">${cnt[k.id]}</span>`:''}</button>`).join('')}</div>
+    <div class="cinfo">${info}</div>
+    ${view==='list'?calListView(c,list,R):calGrid(c,list,R)}`;
+}
+function calFind(src,id){
+  if(src==='cal') return S.cal.find(e=>e.id===id);
+  if(src==='item') return S.items.find(i=>i.id===id);
+  for(const l of Object.values(S.calEv)) {const e=l.find(x=>x.id===id); if(e) return e}
+  return null;
+}
+function calDay(c,day){
+  const R={from:pYmd(day),to:addD(pYmd(day),1)}, k0=Object.keys(S.calEv).find(k=>{const [a,b]=k.split('|');return a<=day&&day<b});
+  const l=calEntries(c,R).concat(k0&&!S.calEv[calEvKey(R)]?(S.calEv[k0]||[]).filter(ev=>clientOf(ev)===c&&ymd(ev.start)===day).map(ev=>({src:'ev',id:ev.id,kind:'mote',title:ev.subject,date:day,end:'',time:fT(ev.start),ev})):[]).sort(calOrd);
+  $('#mbox').innerHTML=`<header>${I.cal} ${esc(cap(fD(pYmd(day))))} · ${esc(c.name)}<span class="sp"></span><button class="btn sm" data-a="calnew" data-d="${day}">${I.plus} Ny händelse</button><button class="btn ghost" data-a="modalx" aria-label="Stäng">${I.x}</button></header><div class="clist cdaylist">${l.map(x=>calRow(x,c)).join('')||'<p class="hint">Inget den här dagen.</p>'}</div>`;
+  $('#modal').classList.add('open');
+}
+/* ---------- händelse i panelen ---------- */
+function openCal(e,isNew){
+  if(!isNew&&e.status==='Ny') saveCal(e,{status:'Aktiv'},true);
+  S.dr={kind:'cal',item:{...e},isNew,orig:isNew?null:e};
+  const i=S.dr.item, k=C.kindOf(i.kind), tasks=S.items.filter(x=>x.client===i.client).sort((a,b)=>(a.status===DONE)-(b.status===DONE)||byDue(a,b)), task=tasks.find(x=>x.id===i.taskId);
+  const src=i.origin&&fold(i.origin)!=='manuell'?`<p class="hint">Från ${esc(i.origin)}${i.created?` · ${esc(fD(new Date(i.created)))}`:''}</p>`:'';
+  $('#drawer').innerHTML=`<header><span class="ckind" style="--k:${k.color}">${isNew?'Ny händelse':esc(k.label)}</span><span class="hint">${esc(i.client)}</span><span class="sp"></span><button class="btn ghost" data-a="dclose" aria-label="Stäng">${I.x}</button></header>
+  <div class="db">
+    <textarea id="k-title" class="in ttl" rows="2" placeholder="Vad händer?" aria-label="Rubrik">${esc(i.title)}</textarea>
+    <div class="g2"><div><label class="lbl" for="k-kind">Typ</label><select id="k-kind" class="in">${C.CAL_STORED.map(x=>`<option value="${x.id}" ${x.id===i.kind?'selected':''}>${esc(x.label)}</option>`).join('')}</select></div>
+      ${i.kind==='extern'?`<div><label class="lbl" for="k-sub">Vad för slags</label><select id="k-sub" class="in">${C.EXT_TYPES.map(x=>`<option ${x===i.sub?'selected':''}>${x}</option>`).join('')}</select></div>`:'<div></div>'}</div>
+    <p class="hint" style="margin:-4px 0 0">${esc(k.hint||'')}</p>
+    <div class="g2"><div><label class="lbl" for="k-date">Datum</label><input id="k-date" type="date" class="in" value="${esc(i.date)}"></div>
+      <div><label class="lbl" for="k-end">Slutdatum <span class="hint">(om flera dagar)</span></label><input id="k-end" type="date" class="in" value="${esc(i.end)}" min="${esc(i.date)}"></div></div>
+    <label class="chk"><input type="checkbox" id="k-sure" ${i.sure==='Preliminärt'?'checked':''}> Preliminärt datum</label>
+    <label class="lbl" for="k-angle">${i.kind==='extern'?'Vinkel – hur vi kan använda den':'Idéer och vinkel'}</label><textarea id="k-angle" class="in" rows="3" placeholder="${i.kind==='extern'?'t.ex. Kommentar från vd samma morgon':''}">${esc(i.angle)}</textarea>
+    <label class="lbl" for="k-notes">Beskrivning</label><textarea id="k-notes" class="in" rows="3">${esc(i.notes)}</textarea>
+    <label class="lbl" for="k-url">Källa eller länk</label><div class="pdfrow"><input id="k-url" type="url" class="in" value="${esc(i.url)}" placeholder="https://…" style="flex:1">${/^https?:/i.test(i.url||'')?`<a class="btn sm ghost" href="${esc(i.url)}" target="_blank" rel="noopener" aria-label="Öppna källan">${I.ext}</a>`:''}</div>
+    <label class="lbl" for="k-task">Kopplad åtgärd</label>
+    <div class="pdfrow"><select id="k-task" class="in" style="flex:1"><option value="">Ingen</option>${tasks.map(t=>`<option value="${esc(t.id)}" ${t.id===i.taskId?'selected':''}>${t.status===DONE?'✓ ':''}${esc(t.title)}${t.due?` · ${esc(fDM(pYmd(t.due)))}`:''}</option>`).join('')}</select>
+      ${task?`<button class="btn sm ghost" data-a="caltaskopen">Öppna</button>`:isNew?'':`<button class="btn sm" data-a="caltask">${I.plus} Skapa åtgärd</button>`}</div>
+    ${i.taskId&&!task?'<p class="hint">Den kopplade åtgärden finns inte längre.</p>':''}
+    ${src}
+  </div>
+  <footer>${isNew?`<button class="btn pri" data-a="calsave">Lägg till</button><button class="btn" data-a="dclose">Avbryt</button>`:`<button class="btn danger" data-a="caldel">Ta bort</button><span class="hint sp">Ändringar sparas automatiskt</span>`}</footer>`;
+  $('#drawer').classList.add('open'); $('#veil').classList.add('on');
+  setTimeout(()=>{const t=$('#k-title');if(!t)return;t.focus();t.setSelectionRange(t.value.length,t.value.length)},60);
+}
+function calField(id){
+  if(S.dr?.kind!=='cal') return;
+  const i=S.dr.item, el=$('#'+id); if(!el) return; const v=el.value;
+  const p={'k-title':{title:v.trim()},'k-kind':{kind:v,sub:v==='extern'?(i.sub||'Övrigt'):''},'k-sub':{sub:v},'k-date':{date:v,...(i.end&&i.end<=v?{end:''}:{})},'k-end':{end:v&&v>i.date?v:''},'k-sure':{sure:el.checked?'Preliminärt':'Bekräftat'},'k-angle':{angle:v},'k-notes':{notes:v},'k-url':{url:v.trim()},'k-task':{taskId:v}}[id];
+  if(!p) return;
+  if(id==='k-url'&&p.url&&!/^https?:\/\//i.test(p.url)){toast('Länken ska börja med https://',true);return}
+  Object.assign(i,p);
+  if(!S.dr.isNew&&(p.title===undefined||p.title)&&(p.date===undefined||p.date)) saveCal(S.dr.orig,p);
+  if(['k-kind','k-task','k-date'].includes(id)){
+    // Texten som skrivits men inte sparats än ska följa med när panelen ritas om.
+    const txt={};for(const [fid,k] of [['k-title','title'],['k-angle','angle'],['k-notes','notes'],['k-url','url']]){const el2=$('#'+fid);if(!el2)continue;const v2=fid==='k-title'||fid==='k-url'?el2.value.trim():el2.value;if(v2!==i[k])txt[k]=v2}
+    if(txt.url&&!/^https?:\/\//i.test(txt.url)) delete txt.url;
+    Object.assign(i,txt); if(!S.dr.isNew&&Object.keys(txt).length&&(txt.title===undefined||txt.title)) saveCal(S.dr.orig,txt);
+    openCal(S.dr.isNew?i:S.dr.orig,S.dr.isNew);
+  }
+}
+async function saveCal(e,patch,quiet){
+  const before={...e}; Object.assign(e,patch); if(!quiet) render(); else renderTabsOnly();
+  try{await api.updCal(e)}catch(err){Object.assign(e,before);render();toast('Kunde inte spara: '+err.message,true)}
+}
+const renderTabsOnly = ()=>{if(S.route.v==='client'&&S.route.tab==='cal'){const y=$('.view')?.scrollTop;render();if($('.view')&&y!=null)$('.view').scrollTop=y}};
+function newCal(client,date,extra){
+  openCal({title:'',client,date:date||ymd(today()),end:'',kind:'aktivitet',sub:'',notes:'',angle:'',url:'',taskId:'',origin:'Manuell',sure:'Bekräftat',status:'Aktiv',key:'',...(extra||{})},true);
+}
+async function calTask(e){
+  const d=pYmd(e.date), due=ymd(new Date(Math.max(+today(),+addD(d,-3)))), ext=e.kind==='extern';
+  const n=await createItem({title:`${ext?'Nyhetshaka':'Förbered'}: ${e.title}`.slice(0,200),client:e.client,owner:S.me.name,ownerEmail:S.me.email,due,status:TODO,notes:[`Kalendern: ${e.title}, ${fD(d)}`,e.angle,e.url].filter(Boolean).join('\n'),completed:'',meeting:''});
+  if(n){await saveCal(e,{taskId:n.id});openCal(e,false)}
+}
+/* ---------- Från Claude-projektet ---------- */
+function calExisting(client){return S.cal.filter(e=>e.client===client&&e.date>=ymd(addD(today(),-31))).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({date:e.date,title:e.title}))}
+function openImport(client){
+  const prompt=C.calPrompt({client,today:ymd(today()),existing:calExisting(client),where:'project'});
+  S.imp={client,prompt,events:null};
+  $('#mbox').innerHTML=`<header>${I.spark} Från Claude-projektet · ${esc(client)}<span class="sp"></span><button class="btn ghost" data-a="modalx" aria-label="Stäng">${I.x}</button></header>
+  <div class="imp">
+    <ol class="isteps">
+      <li><b>Kopiera prompten</b> och klistra in den i en ny chatt i ${esc(client)}s Claude-projekt. Claude använder projektets underlag – årsplaner, workshopanteckningar, mötesanteckningar – och letar externa händelser på webben. Det kan ta några minuter.
+        <div class="pdfrow"><button class="btn pri" data-a="calcopy">${I.copy} Kopiera prompten</button><details><summary class="lnk">Visa prompten</summary><pre class="ipre">${esc(prompt)}</pre></details></div></li>
+      <li><b>Klistra in Claudes svar</b> här.
+        <textarea id="imp-text" class="in" rows="6" placeholder="Klistra in hela svaret från Claude" aria-label="Claudes svar"></textarea>
+        <div class="pdfrow"><button class="btn" data-a="calparse">Läs in</button></div></li>
+    </ol>
+    <div id="imp-res"></div>
+  </div>`;
+  $('#modal').classList.add('open');
+}
+function impResult(){
+  const x=S.imp, ev=x?.events; if(!ev) return '';
+  if(!ev.length) return `<p class="late">Svaret innehöll inga händelser med datum${x.skipped?` (${x.skipped} saknade datum eller låg för långt bort)`:''}.</p>`;
+  const nd=ev.filter(e=>!e.dup).length;
+  return `<p><b>${ev.length} ${ev.length===1?'händelse':'händelser'}</b>${ev.length-nd?` · ${ev.length-nd} finns redan`:''}${x.skipped?` · ${x.skipped} kunde inte läsas`:''}</p>
+    <div class="ilist">${ev.map((e,j)=>{const k=C.kindOf(e.kind);return `<label class="irow" style="--k:${k.color}"><input type="checkbox" data-imp="${j}" ${e.dup?'':'checked'}><span class="ckind">${esc(k.label)}${e.sub?` · ${esc(e.sub)}`:''}</span><span class="cd">${esc(e.end?`${fDM(pYmd(e.date))}–${fDM(pYmd(e.end))}`:fD(pYmd(e.date)))}${e.sure==='Preliminärt'?' <span class="tag">prel.</span>':''}</span><span><b>${esc(e.title)}</b>${e.dup?' <span class="tag">finns redan</span>':''}${e.angle||e.notes?`<span class="sub">${esc((e.angle||e.notes).slice(0,200))}</span>`:''}</span></label>`}).join('')}</div>
+    <div class="pdfrow"><button class="btn pri" data-a="calimport">Lägg till markerade</button><span class="hint">Du kan ändra eller ta bort dem i kalendern efteråt.</span></div>`;
+}
+async function copyPlain(text,ok){
+  try{await navigator.clipboard.writeText(text);toast(ok)}
+  catch{const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();let done=false;try{done=document.execCommand('copy')}catch{}t.remove();toast(done?ok:'Kunde inte kopiera – markera texten och kopiera själv',!done)}
+}
+async function loadCal(){
+  S.calLoaded=false;
+  try{S.cal=(await Promise.all(vis().map(c=>api.cal(c).catch(e=>{console.warn(e);return []})))).flat();S.rstate=await api.loadResearchState().catch(()=>null)}catch(e){console.warn(e)}
+  S.calLoaded=true;
+  if(S.route.v==='client'&&S.route.tab==='cal'||S.route.v==='settings') render();
+}
+function ensureCalEvents(){
+  const r=S.route; if(r.v!=='client'||r.tab!=='cal') return;
+  const R=calRangeOf(r.month||curMonth(),calView()), k=calEvKey(R);
+  if(S.calEv[k]||S.calEvBusy[k]) return;
+  S.calEvBusy[k]=1;
+  monthEvents(R.from,R.to).then(ev=>{S.calEv[k]=ev}).catch(e=>{S.calEv[k]=[];toast('Kunde inte läsa kalendern: '+e.message,true)}).finally(()=>{delete S.calEvBusy[k];if(S.route.v==='client'&&S.route.tab==='cal')render()});
+}
+function calFeedRows(c){
+  return c.calFeeds.map((f,i)=>`<div class="cfeed"><input class="in" type="url" data-cfeed="url" data-c="${esc(c.name)}" data-i="${i}" value="${esc(f.url)}" placeholder="https://… (iCal- eller RSS-adress)" aria-label="Adress till kalenderflödet"><input class="in" data-cfeed="label" data-c="${esc(c.name)}" data-i="${i}" value="${esc(f.label)}" placeholder="Namn, t.ex. Riksdagen – Näringsutskottet" aria-label="Namn på flödet"><input class="in" data-cfeed="words" data-c="${esc(c.name)}" data-i="${i}" value="${esc(f.words)}" placeholder="Nyckelord (tomt = allt)" aria-label="Nyckelord"><select class="in" data-cfeed="sub" data-c="${esc(c.name)}" data-i="${i}" aria-label="Typ av händelse">${C.EXT_TYPES.map(t=>`<option ${t===f.sub?'selected':''}>${t}</option>`).join('')}</select><button class="btn ghost" data-a="delcfeed" data-c="${esc(c.name)}" data-i="${i}" aria-label="Ta bort flödet">${I.x}</button></div>${calFeedStatus(c,f)}`).join('');
+}
+function calFeedStatus(c,f){
+  const st=f.url&&S.rstate?.feeds?.[f.url];
+  if(!st) return '';
+  return `<p class="hint" style="margin:-2px 0 8px">${st.error?`<span class="late">Kunde inte läsas: ${esc(st.error)}</span>`:`Senast läst ${esc(fD(new Date(st.checked)))} ${fT(new Date(st.checked))} · ${st.matched??0} av ${st.total??0} händelser matchade`}</p>`;
+}
+function saveCalFeeds(c){setClientCfg(c,{calFeeds:c.calFeeds.filter(f=>f.url).map(f=>({url:f.url,label:f.label||'',words:f.words||'',sub:f.sub||'Övrigt'}))})}
+function calSettingsSection(){
+  const st=S.rstate, upd=st?.updated?new Date(st.updated):null, claudeOn=st?.claude!==false&&!!st?.claudeAt;
+  return `<section><h2>Kalender</h2><p class="lead">Möten och åtgärder med datum syns direkt i varje kunds kalender. Ett GitHub-jobb läser kundernas kalenderflöden varje morgon. Varje måndag låter det dessutom Claude läsa kundernas årsplaner och workshopanteckningar och leta externa händelser på webben utifrån underlaget om kunden. Claude kör på ditt Claude-konto eller en API-nyckel, se README.</p>
+      <div class="auto"><i class="${upd?'':'off'}"></i><span><b>${upd?'Körs automatiskt':'Har inte körts än'}</b></span>${upd?`<span>Senast ${esc(fD(upd))} ${fT(upd)}</span>`:''}${st?.claudeAt?`<span>Claude senast ${esc(fD(new Date(st.claudeAt)))}</span>`:upd?'<span>Claude är inte inkopplat än</span>':''}${ghUrl()&&S.mode==='live'?`<a class="lnk sp" href="${esc(ghUrl('/actions/workflows/kalender.yml'))}" target="_blank" rel="noopener">Körningar i GitHub ${I.ext}</a>`:''}</div>
+      <div class="frm"><div class="full"><label class="lbl" for="s-plf">Mapp med årsplaner och workshops i varje kundmapp</label><input class="in" id="s-plf" data-g="planFolder" value="${esc(S.cfg.planFolder)}" placeholder="Planering"><span class="hint">Word, PowerPoint, Excel, PDF och textfiler i mappen (och mappar i den) läses. Bara nya eller ändrade filer läses igen. Kan ändras per kund ovan.</span></div></div>
+    </section>`;
+}
 /* ---------- Månadsrapport ---------- */
 const curMonth = ()=>C.monthKey(today());
 const defMonth = ()=>C.shiftMonth(curMonth(),-1);
@@ -1229,9 +1540,9 @@ async function ensureReports(){
   if(rt.v==='client'&&c){const k=rKey(c,month);
     if(!rEntry(c,month)&&!S.reports[k]&&!S.rdata[k]){S.rdata[k]='busy';reportInput(c,month).then(d=>S.rdata[k]=d).catch(e=>{console.warn(e);S.rdata[k]='err'}).finally(()=>{if(sameRoute(rt))render()})}}
 }
-function monthNav(month,href){
+function monthNav(month,href,max){
   const next=C.shiftMonth(month,1);
-  return `<div class="rnav"><a href="${href(C.shiftMonth(month,-1))}" aria-label="Föregående månad">${I.left}</a><b>${esc(cap(C.monthLabel(month)))}</b>${next<=curMonth()?`<a href="${href(next)}" aria-label="Nästa månad">${I.chev}</a>`:`<span class="dis" aria-hidden="true">${I.chev}</span>`}</div>`;
+  return `<div class="rnav"><a href="${href(C.shiftMonth(month,-1))}" aria-label="Föregående månad">${I.left}</a><b>${esc(cap(C.monthLabel(month)))}</b>${next<=(max||curMonth())?`<a href="${href(next)}" aria-label="Nästa månad">${I.chev}</a>`:`<span class="dis" aria-hidden="true">${I.chev}</span>`}</div>`;
 }
 function rStatText(r){
   const s=S.rsave[r._file];
@@ -1501,6 +1812,13 @@ function vSettings(){
           <div class="full"><label class="lbl">Retriever-flöden, ett per sökprofil</label>
             ${c.feeds.map((f,i)=>`<div class="feed"><input class="in" type="url" data-feed="url" data-c="${esc(c.name)}" data-i="${i}" value="${esc(f.url)}" placeholder="https://… (RSS-adress från Retriever)" aria-label="Flödesadress"><input class="in" data-feed="campaign" data-c="${esc(c.name)}" data-i="${i}" value="${esc(f.campaign)}" placeholder="Kampanj/aktivitet" aria-label="Kampanj för flödet"><button class="btn ghost" data-a="delfeed" data-c="${esc(c.name)}" data-i="${i}" aria-label="Ta bort flödet">${I.x}</button></div>${feedStatus(f)}`).join('')}
             <div class="pdfrow"><button class="btn sm" data-a="addfeed" data-c="${esc(c.name)}">${I.plus} Lägg till flöde</button><label class="chk"><input type="checkbox" data-cs="mediaNotify" data-c="${esc(c.name)}" ${c.mediaNotify?'checked':''}> Notis i kundens Teams-kanal vid ny publicitet</label></div></div>
+          <div class="full"><label class="lbl" for="brief-${esc(c.slug)}">Underlag om kunden för Claude (kalendern)</label><textarea class="in" id="brief-${esc(c.slug)}" rows="4" data-cs="brief" data-c="${esc(c.name)}" placeholder="Bransch, målgrupper, viktiga frågor, konkurrenter, myndigheter och event att bevaka …">${esc(c.brief)}</textarea>
+            <div class="pdfrow"><button class="btn sm" data-a="briefcopy" data-c="${esc(c.name)}">${I.copy} Kopiera prompt för underlaget</button><span class="hint">Kör den i kundens Claude-projekt och klistra in svaret här.</span></div>
+            <label class="chk"><input type="checkbox" data-cs="research" data-c="${esc(c.name)}" ${c.research?'checked':''}> Claude letar externa händelser varje måndag</label></div>
+          <div><label class="lbl">Mapp med årsplaner och workshops</label><input class="in" data-cs="planFolder" data-c="${esc(c.name)}" value="${esc(c.planFolder)}" placeholder="${esc(S.cfg.planFolder||'Planering')}" aria-label="Mapp med årsplaner för ${esc(c.name)}"></div><div></div>
+          <div class="full"><label class="lbl">Kalenderflöden (iCal eller RSS) med nyckelord</label>
+            ${calFeedRows(c)}
+            <div class="pdfrow"><button class="btn sm" data-a="addcfeed" data-c="${esc(c.name)}">${I.plus} Lägg till kalenderflöde</button><span class="hint">Riksdagen: välj utskott och format Icalendar på data.riksdagen.se/kalender, klicka Visa och kopiera adressen.</span></div></div>
           <div class="full hint">${c.listId?`Åtgärdslista: ${c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">${esc(listName(c))} ${I.ext}</a> <button class="btn sm ghost" data-a="copylist" data-c="${esc(c.name)}">${I.copy} Kopiera adressen</button> – lägg till den som flik i kanalen (+ › Lists).`:esc(listName(c))}`:'Åtgärdslistan skapas när kunden visas första gången.'}</div>
         </div></div>`).join('')||'<p class="hint">Inga kundmappar hittades.</p>'}
     </section>
@@ -1514,6 +1832,7 @@ function vSettings(){
       <p class="hint" style="max-width:640px">Retrievers flöde har inte med räckvidd, så den tas härifrån. Ange räckvidden en gång per medium, så fylls den i på alla artiklar därifrån, även de som kommer senare. Annonsvärdet anges per artikel.</p>
       ${reachTable()}
     </section>
+    ${calSettingsSection()}
     <section><h2>Dagordningar, uppdateringar och rapporter</h2>
       <div class="frm">
         <div class="full"><label class="lbl" for="s-agf">Mapp för dagordningar i varje kundmapp</label><input class="in" id="s-agf" data-g="agendaFolder" value="${esc(S.cfg.agendaFolder)}" placeholder="Dagordningar"><span class="hint">Snedstreck för undermapp, t.ex. Mötesanteckningar/Dagordningar. Skapas om den saknas.</span></div>
@@ -1573,6 +1892,7 @@ function afterRender(){
   }
   if(r.v==='monday') ensureWeek().then(()=>checkAgendas(weekEv(S.week)));
   if(r.v==='reports'||(r.v==='client'&&r.tab==='report')) ensureReports();
+  if(r.v==='client'&&r.tab==='cal') ensureCalEvents();
   if(r.v==='settings'&&!S.teams&&S.site) api.teams().then(t=>{S.teams=t;if(S.route.v==='settings')render()}).catch(e=>{S.teams=[];toast('Kunde inte hämta Teams-kanaler: '+e.message,true)});
 }
 async function ensureWeek(){if(!S.events[ymd(S.week)]){await loadWeek(S.week);render()}}
@@ -1816,7 +2136,7 @@ function palCmds(){
   return [
     {l:'Alla kunder',h:'Gå till',run:go('overview')},{l:'Mina åtgärder',h:'Gå till',run:go('mine')},{l:'Måndagsuppdatering',h:'Gå till',run:go('monday')},
     {l:'Publicitet',h:'Gå till',run:go('media')},{l:'Månadsrapporter',h:'Gå till',run:go('reports')},{l:'Lägg till artikel',h:'',run:()=>newMedia()},{l:'Ny åtgärd',h:'C',run:()=>newItem()},{l:'Inställningar',h:'Gå till',run:go('settings')},{l:'Hämta om från Microsoft 365',h:'',run:refresh},
-    ...vis().flatMap(c=>[{l:c.name,h:'Kund',dot:c.color,run:go('c-'+c.slug)},{l:`${c.name} · Filer`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-files`)},{l:`${c.name} · Publicitet`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-media`)},{l:`${c.name} · Veckouppdatering`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-update`)},{l:`${c.name} · Månadsrapport`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-report`)}]),
+    ...vis().flatMap(c=>[{l:c.name,h:'Kund',dot:c.color,run:go('c-'+c.slug)},{l:`${c.name} · Filer`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-files`)},{l:`${c.name} · Publicitet`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-media`)},{l:`${c.name} · Veckouppdatering`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-update`)},{l:`${c.name} · Månadsrapport`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-report`)},{l:`${c.name} · Kalender`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-cal`)}]),
     ...S.items.filter(i=>i.status!==DONE).map(i=>({l:i.title,h:i.client,run:()=>openDrawer(i)})),
   ];
 }
@@ -1911,6 +2231,41 @@ document.addEventListener('click',async e=>{
       r.status='klar';reportChanged(r,true);render();
       if(ok)toast(S.mode==='live'?`Klar. Word-filen ligger i ${c.name} / ${reportFolder()}.`:'Klar. Med Microsoft 365 anslutet sparas den också som Word i kundmappen.');break}
     case 'rreopen': {const r=curReport();if(!r)break;r.status='utkast';reportChanged(r,true);render();break}
+    case 'calview': S.calf.view=t.dataset.v; store.set('calview',t.dataset.v); render(); break;
+    case 'calkind': S.calf.hide[t.dataset.k]=!S.calf.hide[t.dataset.k]; store.set('calhide',S.calf.hide); render(); break;
+    case 'calnew': {const c=S.route.v==='client'?S.clients.find(x=>x.slug===S.route.slug):null;if(!c)break;
+      if(t.classList.contains('cday')&&innerWidth<700){calDay(c,t.dataset.d);break} // på mobilen är staplarna för små att träffa
+      $('#modal').classList.remove('open');newCal(c.name,t.dataset.d||'');break}
+    case 'calday': {const c=S.clients.find(x=>x.slug===S.route.slug);if(c)calDay(c,t.dataset.d);break}
+    case 'calopen': {const src=t.dataset.src,x=calFind(src,id);if(!x){toast('Hittar inte händelsen längre',true);break}$('#modal').classList.remove('open');if(src==='cal')openCal(x);else if(src==='item')openDrawer(x);else previewAgenda(x);break}
+    case 'calsave': {const i=S.dr?.item;if(!i)break;i.title=$('#k-title').value.trim();i.angle=$('#k-angle').value;i.notes=$('#k-notes').value;i.url=$('#k-url').value.trim();
+      if(!i.title){toast('Ge händelsen en rubrik',true);$('#k-title').focus();break}
+      if(!i.date){toast('Välj ett datum',true);$('#k-date').focus();break}
+      if(i.url&&!/^https?:\/\//i.test(i.url)){toast('Länken ska börja med https://',true);break}
+      closeDrawer();try{const n=await api.addCal({...i,key:C.calKey(i)});S.cal.push(n);render();toast('Händelsen är tillagd')}catch(err){toast('Kunde inte lägga till: '+err.message,true)}break}
+    case 'caldel': {const e2=S.dr?.orig;if(!e2)break;
+      if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klicka igen för att ta bort';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Ta bort'}},3500);break}
+      closeDrawer();const auto=!!e2.origin&&fold(e2.origin)!=='manuell';
+      try{if(auto){await api.updCal({...e2,status:'Borttagen'});e2.status='Borttagen'}else{await api.delCal(e2);S.cal=S.cal.filter(x=>x!==e2)}render();toast(auto?'Borttagen. Den kommer inte tillbaka från Claude eller flödet.':'Händelsen är borttagen')}
+      catch(err){toast('Kunde inte ta bort: '+err.message,true)}break}
+    case 'caltask': {const e2=S.dr?.orig;if(!e2)break;t.disabled=true;await calTask(e2);break}
+    case 'caltaskopen': {const i=S.items.find(x=>x.id===S.dr?.item?.taskId);if(i)openDrawer(i);break}
+    case 'calimp': openImport(t.dataset.c); break;
+    case 'calcopy': copyPlain(S.imp?.prompt||'','Prompten är kopierad. Klistra in den i kundens Claude-projekt.'); break;
+    case 'calparse': {const x=S.imp;if(!x)break;
+      try{const r=C.parseCalJson($('#imp-text').value,{today:ymd(today()),origin:'Claude-projekt'}),ex=S.cal.filter(y=>y.client===x.client),seen=[];
+        for(const ev2 of r.events){ev2.dup=ex.some(y=>C.calSame(y,ev2))||seen.some(y=>C.calSame(y,ev2));seen.push(ev2)}
+        x.events=r.events;x.skipped=r.skipped;$('#imp-res').innerHTML=impResult()}
+      catch(err){x.events=null;$('#imp-res').innerHTML=`<p class="late">${esc(err.message)}. Kontrollera att hela svaret från Claude kom med.</p>`}break}
+    case 'calimport': {const x=S.imp;if(!x?.events)break;const pick=$$('[data-imp]').filter(b=>b.checked).map(b=>x.events[+b.dataset.imp]);
+      if(!pick.length){toast('Markera minst en händelse',true);break}
+      t.disabled=true;let n=0;
+      for(const ev2 of pick){t.textContent=`Lägger till ${n+1} av ${pick.length}…`;const {dup,...rest}=ev2;
+        try{S.cal.push(await api.addCal({...rest,client:x.client,status:'Aktiv',origin:'Claude-projekt',key:C.calKey(rest)}));n++}catch(err){toast('Kunde inte lägga till: '+err.message,true);break}}
+      $('#modal').classList.remove('open');S.imp=null;render();if(n)toast(`${n} ${n===1?'händelse tillagd':'händelser tillagda'} i kalendern`);break}
+    case 'briefcopy': copyPlain(C.briefPrompt(t.dataset.c),'Prompten är kopierad. Kör den i kundens Claude-projekt och klistra in svaret här.'); break;
+    case 'addcfeed': cl.calFeeds.push({url:'',label:'',words:'',sub:'Beslut'}); render(); break;
+    case 'delcfeed': cl.calFeeds.splice(+t.dataset.i,1); saveCalFeeds(cl); render(); break;
   }
 });
 document.addEventListener('change',e=>{
@@ -1918,6 +2273,10 @@ document.addEventListener('change',e=>{
   if(t.id==='m-file') return uploadPdf(t.files?.[0]);
   if(t.id&&t.id.startsWith('m-')) return mediaField(t.id);
   if(t.id&&t.id.startsWith('d-')) return drawerField(t.id);
+  if(t.id&&t.id.startsWith('k-')) return calField(t.id);
+  if(t.dataset.cfeed){const c=cByName(t.dataset.c),f=c?.calFeeds[+t.dataset.i];if(!f)return;const v=t.value.trim();
+    if(t.dataset.cfeed==='url'&&v&&!/^https?:\/\//i.test(v)){toast('Adressen ska börja med https://',true);return}
+    f[t.dataset.cfeed]=v;saveCalFeeds(c);return}
   if(t.dataset.mf){S.mf[t.dataset.mf]=t.value;render();return}
   if(t.dataset.feed){const c=cByName(t.dataset.c),f=c.feeds[+t.dataset.i];if(!f)return;const v=t.value.trim();
     if(t.dataset.feed==='url'&&v&&!/^https?:\/\//i.test(v)){toast('Flödesadressen ska börja med https://',true);return}
@@ -1931,6 +2290,9 @@ document.addEventListener('change',e=>{
     if(f==='budget'){const v=parseFloat(String(t.value).replace(',','.'));setClientCfg(c,{budget:isFinite(v)&&v>0?v:0})}
     if(f==='webhook'){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('Webhooken ska börja med https://',true);return}setClientCfg(c,{webhook:v})}
     if(f==='mediaNotify') setClientCfg(c,{mediaNotify:t.checked});
+    if(f==='brief') setClientCfg(c,{brief:t.value.trim().slice(0,4000)});
+    if(f==='research') setClientCfg(c,{research:t.checked});
+    if(f==='planFolder') setClientCfg(c,{planFolder:t.value.trim().replace(/^\/+|\/+$/g,'')});
     if(f==='show'){setClientCfg(c,{hidden:!t.checked});if(t.checked&&!c.listId)api.ensureList(c).then(()=>render()).catch(err=>toast(err.message,true))}
     if(f==='chan'){const [tid,cid]=t.value.split('|'),tm=S.teams.find(x=>x.id===tid),ch=tm?.channels.find(x=>x.id===cid);setClientCfg(c,{teamId:tid||'',channelId:cid||'',dest:tm?`${tm.name} › ${ch?.name||''}`:''});delete S.comments[c.name]}
     renderSide(); return;
@@ -1944,6 +2306,7 @@ document.addEventListener('input',e=>{
   if(rb&&rb.closest('.rdoc')){const r=S.reports[rb.closest('.rdoc').dataset.file],s=r?.sections[+rb.dataset.i];if(!r||!s)return;if(rb.classList.contains('rbody')){s.edited=true;if(s.id==='summary')$('#rsumhint')?.remove()}reportChanged(r);return}
   if(t.id==='m-title'){clearTimeout(t._d);t._d=setTimeout(()=>mediaField('m-title'),600);return}
   if(t.id==='d-title'||t.id==='d-notes'){clearTimeout(t._d);t._d=setTimeout(()=>drawerField(t.id),600);return}
+  if(t.id==='k-title'||t.id==='k-angle'||t.id==='k-notes'){clearTimeout(t._d);t._d=setTimeout(()=>calField(t.id),700);return}
   if(t.id==='fsq'){const c=cByName(t.dataset.c),st=fsState(c);st.q=t.value.trim();clearTimeout(t._d);t._d=setTimeout(()=>{if(st.q&&!S.crawl[c.name])crawl(c);$('#fbc').hidden=!!st.q;$('#flist').innerHTML=filesList(c)},200)}
 });
 document.addEventListener('submit',async e=>{
@@ -1985,7 +2348,7 @@ function route(){
   if(!h||h==='overview') return {v:'overview'};
   if(['mine','monday','media','settings'].includes(h)) return {v:h};
   const rm=h.match(/^reports(?:-(\d{4}-\d{2}))?$/); if(rm) return {v:'reports',month:rm[1]||''};
-  const m=h.match(/^c-(.+?)(?:-(items|files|meetings|media|update|report)(?:-(\d{4}-\d{2}))?)?$/);
+  const m=h.match(/^c-(.+?)(?:-(items|files|meetings|media|update|report|cal)(?:-(\d{4}-\d{2}))?)?$/);
   return m?{v:'client',slug:m[1],tab:m[2]||'overview',month:m[3]||''}:{v:'overview'};
 }
 (async()=>{
