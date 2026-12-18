@@ -1904,7 +1904,7 @@ document.addEventListener('click',async e=>{
       syncReport();r.sections.splice(i,1);reportChanged(r);render();break}
     case 'radd': {const r=curReport();if(!r)break;syncReport();r.sections.push({id:'x'+Date.now().toString(36),title:'Nytt avsnitt',html:'<p><br></p>',auto:false,edited:true,hidden:false});reportChanged(r);render();
       const h=$$('.rtitle').at(-1);if(h){h.scrollIntoView({block:'center'});h.focus();getSelection().selectAllChildren(h)}break}
-    case 'rword': {const r=curReport();if(!r)break;syncReport();try{toast('Skapar Word-filen…');download(await reportBlob(r),C.reportDocName(r.month,r.client)+'.docx');toast('Word-filen är nedladdad')}catch(err){toast('Kunde inte skapa Word-filen: '+err.message,true)}break}
+    case 'rword': {const r=curReport();if(!r)break;syncReport();try{toast('Skapar Word-filen…');download(await reportBlob(r),C.reportDocName(r.month,r.client)+'.docx');toast('Word-filen är nedladdad')}catch(err){toast(framed&&!window.docx?'Word-filen kan inte skapas i den här förhandsvisningen. Öppna Klientdesk på GitHub Pages-adressen för att ladda ner den.':'Kunde inte skapa Word-filen: '+err.message,true)}break}
     case 'rpdf': {const r=curReport();if(!r)break;syncReport();printReport(r);break}
     case 'rdone': {const r=curReport();if(!r)break;syncReport();const c=cByName(r.client);t.disabled=true;t.textContent='Sparar…';let ok=true;
       try{r.docUrl=await api.saveReportDoc(c,C.reportDocName(r.month,r.client)+'.docx',S.mode==='live'?await reportBlob(r):null)}catch(err){ok=false;toast('Word-filen kunde inte sparas i kundmappen: '+err.message,true)}
