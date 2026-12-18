@@ -1443,7 +1443,7 @@ async function loadCal(){
   S.calLoaded=false;
   try{S.cal=(await Promise.all(vis().map(c=>api.cal(c).catch(e=>{console.warn(e);return []})))).flat();S.rstate=await api.loadResearchState().catch(()=>null)}catch(e){console.warn(e)}
   S.calLoaded=true;
-  if(S.route.v==='client'&&S.route.tab==='cal'||S.route.v==='settings') render();
+  if(S.route.v==='client'&&['cal','update'].includes(S.route.tab)||['settings','monday'].includes(S.route.v)) render();
 }
 function ensureCalEvents(){
   const r=S.route; if(r.v!=='client'||r.tab!=='cal') return;
@@ -1743,7 +1743,7 @@ function vMonday(){
   const ev=weekEv(m), cl=vis();
   const by=cl.map(c=>[c,ev.filter(e=>clientOf(e)===c)]).filter(x=>x[1].length), un=ev.filter(e=>!clientOf(e)&&S.cfg.meetingMap[e.key]!=='none');
   const todo=ev.filter(e=>clientOf(e)&&S.agendas[e.id]===false).length;
-  const active=cl.filter(c=>ev.some(e=>clientOf(e)===c)||S.items.some(i=>i.client===c.name&&i.status!==DONE));
+  const active=cl.filter(c=>ev.some(e=>clientOf(e)===c)||S.items.some(i=>i.client===c.name&&i.status!==DONE)||C.upcomingExternal(S.cal.filter(e=>e.client===c.name),m).length);
   const n=ev.length;
   return `<div class="wrap">
     <div class="ph"><div><h1>Måndagsuppdatering</h1><p>${weekLabel(m)} · dagordningar för varje kundmöte och en uppdatering per kund</p></div><div class="sp">${weekSeg()}</div></div>
@@ -1753,14 +1753,14 @@ function vMonday(){
       ${un.length?`<div class="grp">Inte kopplat till en kund<span class="n">${un.length}</span></div>${un.map(e=>`<div class="agr"><time>${esc(fD(e.start))} · ${fT(e.start)}</time><span class="t">${esc(e.subject)}</span><select data-a2="assign" data-key="${esc(e.key)}" aria-label="Kund för ${esc(e.subject)}"><option value="">Vilken kund?</option>${cl.map(c=>`<option>${esc(c.name)}</option>`).join('')}<option value="none">Inte ett kundmöte</option></select></div>`).join('')}`:''}
       ${!n?'<div class="empty">Inga möten den här veckan.</div>':''}
     </section>
-    <div class="sh"><h2>Veckouppdateringar</h2><span class="hint">Så här ser inläggen ut. De byggs från möten och åtgärder när jobbet körs, så ändra åtgärderna om något ska se annorlunda ut.</span></div>
+    <div class="sh"><h2>Veckouppdateringar</h2><span class="hint">Så här ser inläggen ut. De byggs från möten, åtgärder och externa händelser i kundernas kalendrar när jobbet körs, så ändra där om något ska se annorlunda ut.</span></div>
     ${active.map(c=>updCard(c,m)).join('')||'<div class="empty">Ingen kundaktivitet den här veckan.</div>'}
   </div>`;
 }
 function updFor(c,m){
   const ev=weekEv(m).filter(e=>clientOf(e)===c), ag={};
   ev.forEach(e=>{const s=S.agendas[e.id];if(s&&!['chk','busy','err'].includes(s))ag[e.id]=s});
-  return updateModel({client:c,week:m,events:ev,items:S.items.filter(i=>i.client===c.name),agendas:ag,intro:S.cfg.intro,outro:S.cfg.outro,links:{list:c.listUrl,desk:deskLink(c),folder:c.webUrl},time:tm(c,m>new Date()?m:new Date())});
+  return updateModel({client:c,week:m,events:ev,items:S.items.filter(i=>i.client===c.name),agendas:ag,intro:S.cfg.intro,outro:S.cfg.outro,links:{list:c.listUrl,desk:deskLink(c),folder:c.webUrl},time:tm(c,m>new Date()?m:new Date()),cal:S.cal.filter(e=>e.client===c.name)});
 }
 function updCard(c,m){
   const k=ymd(m)+'|'+c.name, p=S.posted[k], r=run(m)?.clients?.[c.name];

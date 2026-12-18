@@ -251,7 +251,8 @@ Händelserna kommer in på fyra sätt:
 
 - **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
 - Om en körning misslyckas mejlar GitHub dig, och Klientdesk visar det under Måndagsuppdatering.
-- Under **Måndagsuppdatering** i appen ser du hur varje inlägg kommer att se ut, och efteråt när det postades. Ändra åtgärderna om något ska se annorlunda ut, eftersom inlägget byggs från dem.
+- Inlägget innehåller veckans möten, öppna åtgärder per person, **På gång externt** (externa händelser i kundens kalender de närmaste två veckorna, med vinkel och källa), tiden i Fortnox och det som blev klart. Har en kund bara externa händelser på gång postas inlägget ändå.
+- Under **Måndagsuppdatering** i appen ser du hur varje inlägg kommer att se ut, och efteråt när det postades. Ändra åtgärderna eller kalendern om något ska se annorlunda ut, eftersom inlägget byggs från dem.
 
 ## I Teams
 

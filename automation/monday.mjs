@@ -58,6 +58,15 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     });
   }
 
+  /* ---- kalendrar: externa händelser de närmaste två veckorna (bara kunder med webhook) ---- */
+  const cal = {};
+  const posting = clients.filter(c => c.webhook);
+  const allLists = posting.length ? await gAll(`/sites/${site.id}/lists?$select=id,displayName`).catch(() => []) : [];
+  for (const c of posting) {
+    const l = allLists.find(x => x.displayName === C.calListName(c));
+    cal[c.name] = !l ? [] : (await gAll(`/sites/${site.id}/lists/${l.id}/items?$select=id&$expand=fields($select=${C.CAL_SELECT})&$top=500`).catch(() => [])).map(x => C.fromCalFields(x, c));
+  }
+
   /* ---- veckans möten ---- */
   const sel = 'id,subject,start,end,isAllDay,isCancelled,attendees,organizer,location,onlineMeeting,seriesMasterId,responseStatus';
   const raw = await gAll(`/users/${encodeURIComponent(CD.calendarUser)}/calendarView?startDateTime=${week.toISOString()}&endDateTime=${C.addD(week, 7).toISOString()}&$top=200&$select=${sel}&$orderby=start/dateTime`);
@@ -95,10 +104,10 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     idx++;
     const ev = byClient.get(c.name), its = items[c.name];
     if (!c.webhook) continue;
-    if (!ev.length && !its.some(i => i.status !== 'Klar')) { run.clients[c.name] = { posted: false, skipped: 'inget att rapportera' }; continue; }
+    if (!ev.length && !its.some(i => i.status !== 'Klar') && !C.upcomingExternal(cal[c.name], week).length) { run.clients[c.name] = { posted: false, skipped: 'inget att rapportera' }; continue; }
     const desk = CD.appUrl ? CD.appUrl.replace(/#.*$/, '') + '#c-' + c.slug : '';
     const model = C.updateModel({ client: c, week, events: ev, items: its, agendas, intro: cfg.intro, outro: cfg.outro, links: { list: c.listUrl, desk, folder: c.webUrl }, now: day,
-      time: tid ? C.timeSummary(tid, C.fortnoxNumbers(c, tid).numbers, c.budget, day) : null });
+      time: tid ? C.timeSummary(tid, C.fortnoxNumbers(c, tid).numbers, c.budget, day) : null, cal: cal[c.name] });
     if (dry) { run.clients[c.name] = { posted: false, dryRun: true }; continue; }
     try {
       const r = await fetch(c.webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(C.webhookPayload(C.updateCard(model))) });

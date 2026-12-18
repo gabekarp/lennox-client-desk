@@ -79,7 +79,7 @@
     const status = !b ? '' : cur.hours > b ? 'over' : cur.hours > pace * 1.1 + 1 ? 'ahead' : 'ok';
     return {
       month: monthName(now), prevMonth: monthName(prevD), hours: cur.hours, charge: cur.charge, budget: b,
-      left: b ? b - cur.hours : null, pace, status, prevHours: prev.hours, hasData: !!months[monthKey(now)],
+      left: b ? b - cur.hours : null, pace, status, prevHours: prev.hours, hasData: numbers.length > 0 && !!months[monthKey(now)],
       users: Object.entries(cur.users).map(([name, hours]) => ({ name, hours })).sort((a, z) => z.hours - a.hours),
     };
   }
@@ -497,9 +497,17 @@ Svara bara med underlaget.`;
   }
 
   /* ---------- veckouppdatering ---------- */
-  /* events: kundens möten den veckan · items: kundens åtgärder · agendas: { eventId: webUrl } */
+  /* Externa händelser i kundens kalender som börjar eller pågår de närmaste dagarna (standard två veckor). */
+  function upcomingExternal(cal, from, days = 14) {
+    const F = ymd(from), T = ymd(addD(from, days - 1));
+    return (cal || []).filter(e => e.kind === 'extern' && e.status !== 'Borttagen' && e.date && e.date <= T && (e.end || e.date) >= F)
+      .sort((a, b) => a.date.localeCompare(b.date) || String(a.title).localeCompare(String(b.title), 'sv'))
+      .map(e => ({ when: e.end ? `${fDM(pYmd(e.date))}–${fDM(pYmd(e.end))}` : fD(pYmd(e.date)), title: e.title, sub: e.sub || '',
+        angle: String(e.angle || '').replace(/\s+/g, ' ').trim().slice(0, 240), url: /^https:\/\//i.test(e.url || '') ? e.url : '', prel: e.sure === 'Preliminärt' }));
+  }
+  /* events: kundens möten den veckan · items: kundens åtgärder · agendas: { eventId: webUrl } · cal: kundens kalender */
   /* time = timeSummary(...) för kunden, eller null om Fortnox inte är kopplat */
-  function updateModel({ client, week, events, items, agendas, intro, outro, links, now, time }) {
+  function updateModel({ client, week, events, items, agendas, intro, outro, links, now, time, cal }) {
     now = now || today();
     const wk = isoWeek(week);
     const open = items.filter(i => i.status !== 'Klar').sort(byDue);
@@ -517,6 +525,7 @@ Svara bara med underlaget.`;
       intro: fill(intro ?? DEFAULT_INTRO, client.name, wk), outro: fill(outro ?? DEFAULT_OUTRO, client.name, wk),
       meetings: events.map(e => ({ when: `${fD(e.start)} ${fT(e.start)}`, subject: e.subject, agenda: (agendas || {})[e.id] || '' })),
       owners, done, links: links || {},
+      external: upcomingExternal(cal, week).slice(0, 12), externalRange: `${fDM(week)}–${fDM(addD(week, 13))}`,
       time: time && time.hasData ? { month: time.month, hours: time.hours, budget: time.budget, left: time.left, status: time.status, users: time.users.filter(x => x.hours > 0) } : null,
     };
   }
@@ -534,6 +543,8 @@ Svara bara med underlaget.`;
     if (u.intro) h += `<p>${esc(u.intro)}</p>`;
     h += '<h3>Veckans möten</h3>' + (u.meetings.length ? `<ul>${u.meetings.map(m => `<li>${esc(m.when)} – ${esc(m.subject)}${httpsOnly(m.agenda) ? ` (<a href="${esc(m.agenda)}">dagordning</a>)` : ''}</li>`).join('')}</ul>` : '<p>Inga möten inplanerade.</p>');
     h += '<h3>Öppna åtgärder</h3>' + (u.owners.length ? u.owners.map(o => `<p><strong>${esc(o.name)}</strong></p><ul>${o.items.map(it).join('')}</ul>`).join('') : '<p>Inget öppet.</p>');
+    const ext = x => [x.sub ? x.sub.toLowerCase() : '', x.prel ? 'preliminärt datum' : ''].filter(Boolean).join(', ');
+    if (u.external && u.external.length) h += `<h3>På gång externt ${esc(u.externalRange)}</h3><ul>${u.external.map(x => `<li>${esc(x.when)} – ${esc(x.title)}${ext(x) ? ` (${esc(ext(x))})` : ''}${x.url ? ` · <a href="${esc(x.url)}">källa</a>` : ''}${x.angle ? `<br><em>Vinkel: ${esc(x.angle)}</em>` : ''}</li>`).join('')}</ul>`;
     if (u.time) h += `<h3>Tid i ${esc(u.time.month)}</h3><p>${timeLine(u.time, x => `<strong>${esc(x)}</strong>`)}</p>${u.time.users.length ? `<p>${u.time.users.map(x => `${esc(x.name)} ${esc(fH(x.hours))}`).join(' · ')}</p>` : ''}`;
     if (u.done.length) h += `<h3>Klart sedan förra veckan</h3><ul>${u.done.map(i => `<li>${esc(i.title)}${i.owner ? ` – ${esc(i.owner)}` : ''}</li>`).join('')}</ul>`;
     if (u.outro) h += `<p>${esc(u.outro)}</p>`;
@@ -554,6 +565,14 @@ Svara bara med underlaget.`;
       body.push(tb(o.name, { weight: 'Bolder', spacing: 'Medium' }));
       for (const i of o.items) body.push(tb(`• ${md(i.title)} – ${i.late ? `**försenad**, skulle varit klar ${i.dueText}` : i.due ? `senast ${i.dueText}` : 'inget datum'}${i.status === 'Pågår' ? ' _(pågår)_' : ''}`, { spacing: 'Small', color: i.late ? 'Attention' : 'Default' }));
     }
+    if (u.external && u.external.length) {
+      body.push(tb(`På gång externt ${u.externalRange}`, { weight: 'Bolder', spacing: 'Large' }));
+      for (const x of u.external) {
+        const what = [x.sub ? x.sub.toLowerCase() : '', x.prel ? 'preliminärt datum' : ''].filter(Boolean).join(', ');
+        body.push(tb(`**${md(x.when)}** – ${md(x.title)}${what ? ` _(${md(what)})_` : ''}${x.url ? ` · [källa](${x.url})` : ''}`, { spacing: 'Small' }));
+        if (x.angle) body.push(tb(`Vinkel: ${md(x.angle)}`, { spacing: 'None', isSubtle: true, size: 'Small' }));
+      }
+    }
     if (u.time) {
       body.push(tb(`Tid i ${u.time.month}`, { weight: 'Bolder', spacing: 'Large' }));
       body.push(tb(timeLine(u.time, x => `**${x}**`), { spacing: 'Small', color: u.time.status === 'over' ? 'Attention' : 'Default' }));
@@ -573,7 +592,7 @@ Svara bara med underlaget.`;
   const api = {
     STATUSES, DAYS, DAYS_LONG, MONTHS, AGENDA_POINTS, DEFAULT_INTRO, DEFAULT_OUTRO,
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
-    monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine,
+    monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine, upcomingExternal,
     MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard,
     CAL_KINDS, CAL_STORED, EXT_TYPES, CAL_STATUS, CAL_COLUMNS, CAL_SELECT, CAL_FORMAT, calListName, calKind, kindOf, extType, calKey, calSame, calFields, fromCalFields, calPrompt, briefPrompt, parseCalJson, parseIcs, feedMatch,
     REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
