@@ -24,7 +24,7 @@ export function mergeClients(folders, cfgClients) {
   const seen = {};
   return folders.filter(f => f.folder && !/^[_.]/.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(f => {
     const c = (cfgClients || {})[f.name] || {}; let s = C.slug(f.name); if (seen[s]) s += '-' + (++seen[s]); else seen[s] = 1;
-    return { id: f.id, name: f.name, webUrl: f.webUrl, slug: s, domains: c.domains || [], keywords: c.keywords || [], webhook: c.webhook || '', listId: c.listId || '', listUrl: c.listUrl || '', agendaFolder: c.agendaFolder || '', hidden: !!c.hidden, fortnox: c.fortnox || [], budget: +c.budget || 0 };
+    return { id: f.id, name: f.name, webUrl: f.webUrl, slug: s, domains: c.domains || [], keywords: c.keywords || [], webhook: c.webhook || '', listId: c.listId || '', listUrl: c.listUrl || '', agendaFolder: c.agendaFolder || '', hidden: !!c.hidden, fortnox: c.fortnox || [], budget: +c.budget || 0, feeds: (c.feeds || []).filter(f => f && /^https?:\/\//i.test(f.url || '')), mediaNotify: c.mediaNotify !== false };
   });
 }
 

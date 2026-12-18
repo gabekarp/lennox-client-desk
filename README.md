@@ -6,6 +6,7 @@ Projektdesk för Lennox kundarbete, byggd på Microsoft 365.
 - **En sida per kund**: kommande möten, åtgärder, kundens SharePoint-mappar och senast ändrade filer, filsök, kommentarer från Teams och veckouppdateringen.
 - **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna åtgärder per ansvarig.
 - **Tid från Fortnox**: tid kvar av månadens timmar per kund och hur mycket var och en har lagt. Siffrorna hämtas från Fortnox varje timme på vardagar och står också i måndagens veckouppdatering.
+- **Publicitet**: en medietracker per kund och en sammanställning för alla kunder, med medium, rubrik, datum, länk, webb/print, räckvidd, annonsvärde, PDF och kampanj. Går att sortera och filtrera på tid, kampanj och typ. Nya artiklar hämtas från Retriever varje timme och aviseras i kundens Teams-kanal.
 - **I Teams**: varje kanal har kundens åtgärdslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till åtgärder med ett klick.
 
 Adress: **https://gabekarp.github.io/lennox-client-desk/**
@@ -20,6 +21,7 @@ Adress: **https://gabekarp.github.io/lennox-client-desk/**
 | Inställningar | `Kundmappen/_klientdesk/config.json` | Team, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
 | Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
 | Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. |
+| Publicitet | Retriever-flöden → GitHub Actions (`.github/workflows/media.yml`, `automation/media.mjs`) → SharePoint-listan ”Publicitet – Kundnamn” | Varje timme 06–22 läses kundernas flöden. Nya artiklar sparas och aviseras i kundens kanal. |
 | Postning i Teams | En Workflows-webhook per kanal | Microsoft tillåter inte att ett automatiskt jobb postar vanliga kanalmeddelanden direkt, så inlägget går via kanalens arbetsflöde och visas som ”Gabe Karp via Workflows”. |
 
 ## Installation
@@ -158,6 +160,30 @@ Det som räknas är arbetad tid i Fortnox på kundens kundnummer. Frånvaro räk
 
 Tiden står också i veckouppdateringen i kundens Teams-kanal, så alla i kanalen ser den.
 
+### 9. Publicitet från Retriever
+
+Retriever har inget öppet API för bevakningen, men levererar ett **RSS-flöde per sökprofil**. Det är det Klientdesk läser.
+
+1. **Be er kontakt på Retriever** om en RSS-adress (”RSS-flöde från Monitor”) för varje sökprofil ni har per kund.
+2. **Klistra in adresserna** i Klientdesk under **Inställningar → Kunder → Retriever-flöden**. Ange gärna en **kampanj/aktivitet** per flöde, till exempel en sökprofil per kampanj. Den sätts på artiklarna och kan ändras per artikel.
+3. **Fyll i räckvidd** under **Inställningar → Publicitet → Räckvidd per medium**. Det räcker en gång per medium, så används siffran för alla artiklar därifrån.
+4. **Notiser** går till kundens Teams-kanal via samma webhook som veckouppdateringen. De kan stängas av per kund.
+
+Så fungerar det:
+
+| Fält | Varifrån |
+|---|---|
+| Medium, rubrik, datum, länk, webb/print (och skribent, ingress) | Automatiskt från Retriever-flödet |
+| Räckvidd | Från tabellen Räckvidd per medium, eller anges per artikel |
+| Annonsvärde | Anges per artikel (finns i Retriever Monitor) |
+| PDF | Laddas upp per artikel och sparas i kundens mapp under `Publicitet/år`. Spara bara PDF:er enligt ert avtal med Retriever. |
+| Kampanj/aktivitet | Från flödet, och kan ändras per artikel |
+
+- Första gången ett flöde läses importeras de artiklar som redan finns, **utan** notis. Därefter aviseras varje ny artikel.
+- En artikel som finns i flera sökprofiler sparas en gång.
+- Retrievers dokumenterade flöde innehåller inte räckvidd, annonsvärde eller PDF. Fråga gärna Retriever om de kan lägga till räckvidd och annonsvärde i flödet eller har ett API för ert konto. Jobbet läser redan in räckvidd och annonsvärde om de finns i flödet.
+- Artiklar som inte kommer från Retriever lägger du till med **Lägg till artikel**.
+
 ## Varje vecka
 
 - **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
@@ -197,6 +223,7 @@ Tiden står också i veckouppdateringen i kundens Teams-kanal, så alla i kanale
 | Fortnox-tid: *Fortnox godtog inte koden* | Koden gäller i 10 minuter och bara en gång. Anslut igen från Inställningar → Fortnox. |
 | Fortnox-tid: *Inloggningen mot Fortnox misslyckades* | Kontrollera `FORTNOX_CLIENT_ID` och `FORTNOX_CLIENT_SECRET`, och att anslutningen inte har tagits bort i Fortnox. |
 | En kund visar ”Inte kopplad” under tid | Ange kundens Fortnox-kundnummer under Inställningar → Kunder. Inställningar → Fortnox listar tid på okopplade kunder. |
+| Publicitet: *ett flöde kunde inte läsas (flödet svarade 401/403)* | Adressen kräver inloggning eller har slutat gälla. Be Retriever om en ny RSS-adress. Status per flöde syns under Inställningar → Kunder. |
 | Jobbet: *webhooken svarade 4xx* | Flödet i kanalen är avstängt eller borttaget. Skapa ett nytt och klistra in den nya adressen. |
 
 ## Filer
@@ -210,7 +237,9 @@ Tiden står också i veckouppdateringen i kundens Teams-kanal, så alla i kanale
 | `fortnox.html` | Sidan Fortnox skickar tillbaka till när anslutningen godkänts |
 | `automation/monday.mjs` | Måndagsjobbet |
 | `automation/fortnox.mjs` | Hämtar tid från Fortnox |
+| `automation/media.mjs` | Hämtar publicitet från Retriever och skickar notiser |
 | `automation/lib.mjs` | Delad kod för jobben |
 | `.github/workflows/monday.yml` | Schemat för måndagsjobbet |
 | `.github/workflows/fortnox.yml` | Schemat för Fortnox-tid |
+| `.github/workflows/media.yml` | Schemat för publicitet från Retriever |
 | `.github/workflows/pages.yml` | Publicering till GitHub Pages |

@@ -84,6 +84,79 @@
     };
   }
 
+  /* ---------- publicitet (medietracker) ---------- */
+  const MEDIA_TYPES = ['Webb', 'Print', 'Radio', 'TV', 'Podd', 'Övrigt'];
+  const MEDIA_COLUMNS = [
+    { name: 'Outlet', displayName: 'Medium', text: {} },
+    { name: 'PubDate', displayName: 'Datum', dateTime: { format: 'dateOnly' } },
+    { name: 'ArticleUrl', displayName: 'Länk', text: {} },
+    { name: 'MediaType', displayName: 'Typ', choice: { choices: MEDIA_TYPES, displayAs: 'dropDownMenu' } },
+    { name: 'Reach', displayName: 'Räckvidd', number: {} },
+    { name: 'AdValue', displayName: 'Annonsvärde (kr)', number: {} },
+    { name: 'PdfUrl', displayName: 'PDF', text: {} },
+    { name: 'Campaign', displayName: 'Kampanj/aktivitet', text: {} },
+    { name: 'Byline', displayName: 'Skribent', text: {} },
+    { name: 'Teaser', displayName: 'Ingress', text: { allowMultipleLines: true } },
+    { name: 'Origin', displayName: 'Källa', text: {} },
+    { name: 'ExternalId', displayName: 'Retriever-ID', text: {} },
+  ];
+  const MEDIA_SELECT = 'Title,Outlet,PubDate,ArticleUrl,MediaType,Reach,AdValue,PdfUrl,Campaign,Byline,Teaser,Origin,ExternalId';
+  const mediaListName = c => cleanName(`Publicitet – ${c.name}`).slice(0, 100);
+  const mediaType = s => {
+    const f = fold(s);
+    if (!f) return 'Webb';
+    if (/print|tidning|paper|press/.test(f)) return 'Print';
+    if (/podd|podcast/.test(f)) return 'Podd';
+    if (/audio|radio/.test(f)) return 'Radio';
+    if (/video|tv|broadcast/.test(f)) return 'TV';
+    if (/web|webb|online|net|news|blog/.test(f)) return 'Webb';
+    return 'Övrigt';
+  };
+  /* SharePoint-fält ⇄ artikel. Datum som ”ÅÅÅÅ-MM-DD” i lokal tid. */
+  const noon = s => { const d = pYmd(s); d.setHours(12); return d.toISOString(); };
+  function mediaFields(a, create) {
+    const f = { Title: a.title || '(utan rubrik)', Outlet: a.outlet || '', PubDate: a.date ? noon(a.date) : null, ArticleUrl: a.url || '', MediaType: MEDIA_TYPES.includes(a.type) ? a.type : 'Webb',
+      Reach: a.reach === '' || a.reach == null ? null : +a.reach, AdValue: a.adValue === '' || a.adValue == null ? null : +a.adValue, PdfUrl: a.pdf || '', Campaign: a.campaign || '',
+      Byline: a.byline || '', Teaser: (a.teaser || '').slice(0, 4000), Origin: a.origin || '', ExternalId: a.extId || '' };
+    if (create) for (const k in f) if (f[k] == null || f[k] === '') delete f[k];
+    return f;
+  }
+  function fromMediaFields(x, client) {
+    const f = x.fields || {};
+    return { id: String(x.id), client: client.name, title: f.Title || '', outlet: f.Outlet || '', date: f.PubDate ? ymd(new Date(f.PubDate)) : '', url: f.ArticleUrl || '', type: f.MediaType || 'Webb',
+      reach: f.Reach == null ? '' : +f.Reach, adValue: f.AdValue == null ? '' : +f.AdValue, pdf: f.PdfUrl || '', campaign: f.Campaign || '', byline: f.Byline || '', teaser: f.Teaser || '',
+      origin: f.Origin || '', extId: f.ExternalId || '', created: x.createdDateTime || '' };
+  }
+  const fNum = n => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+  const fReach = n => (+n >= 1e6 ? String(Math.round(+n / 1e5) / 10).replace('.', ',') + '\u00a0milj.' : fNum(n));
+  const fKr = n => fNum(n) + '\u00a0kr';
+  function mediaSummary(list) {
+    const s = { count: list.length, reach: 0, adValue: 0, byType: {}, campaigns: [] }, camp = {};
+    for (const a of list) {
+      s.reach += +a.reach || 0; s.adValue += +a.adValue || 0; s.byType[a.type] = (s.byType[a.type] || 0) + 1;
+      const k = a.campaign || 'Ingen kampanj';
+      const c = camp[k] ||= { name: k, count: 0, reach: 0, adValue: 0, last: '' };
+      c.count++; c.reach += +a.reach || 0; c.adValue += +a.adValue || 0; if (a.date > c.last) c.last = a.date;
+    }
+    s.campaigns = Object.values(camp).sort((a, b) => b.count - a.count || b.reach - a.reach);
+    return s;
+  }
+  /* Teams-kort när ny publicitet hittas. */
+  function mediaCard({ client, articles, link }) {
+    const tb = (text, o = {}) => ({ type: 'TextBlock', text, wrap: true, ...o });
+    const n = articles.length;
+    const body = [tb(`Ny publicitet · ${client.name}`, { size: 'Large', weight: 'Bolder' }), tb(n === 1 ? 'En ny artikel har hittats av Retriever.' : `${n} nya artiklar har hittats av Retriever.`, { isSubtle: true, spacing: 'None' })];
+    for (const a of articles.slice(0, 10)) {
+      const meta = [a.outlet, a.type, a.date ? fD(pYmd(a.date)) : '', a.reach ? 'räckvidd ' + fReach(a.reach) : ''].filter(Boolean).join(' · ');
+      body.push(tb(`**${md(meta)}**`, { spacing: 'Medium' }));
+      body.push(tb(/^https:\/\//i.test(a.url || '') ? `[${md(a.title)}](${a.url})` : md(a.title), { spacing: 'None' }));
+      if (a.campaign) body.push(tb(md(a.campaign), { isSubtle: true, spacing: 'None' }));
+    }
+    if (n > 10) body.push(tb(`… och ${n - 10} till.`, { isSubtle: true, spacing: 'Medium' }));
+    const actions = /^https:\/\//i.test(link || '') ? [{ type: 'Action.OpenUrl', title: 'Öppna medietrackern', url: link }] : [];
+    return { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', msteams: { width: 'Full' }, body, actions };
+  }
+
   /* ---------- text ---------- */
   const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const slug = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kund';
@@ -235,6 +308,7 @@
     STATUSES, DAYS, DAYS_LONG, MONTHS, AGENDA_POINTS, DEFAULT_INTRO, DEFAULT_OUTRO,
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
     monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine,
+    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,
   };
   root.ClientDeskCore = api;

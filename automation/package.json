@@ -1,10 +1,13 @@
 {
-  "name": "klientdesk-mandagsjobb",
+  "name": "klientdesk-jobb",
   "private": true,
   "type": "module",
-  "description": "Måndagsjobbet för Klientdesk: dagordningar och veckouppdateringar i Teams",
-  "engines": { "node": ">=22" },
+  "description": "GitHub-jobben för Klientdesk: måndagsuppdatering, Fortnox-tid och publicitet från Retriever",
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
-    "docx": "9.5.1"
+    "docx": "9.5.1",
+    "fast-xml-parser": "5.12.1"
   }
 }

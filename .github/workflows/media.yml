@@ -1,0 +1,38 @@
+name: Publicitet från Retriever
+
+on:
+  schedule:
+    # Varje timme ungefär 06–22 svensk tid, alla dagar
+    - cron: '40 5-21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Europe/Stockholm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: automation/package-lock.json
+      - name: Installera
+        working-directory: automation
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Läs Retriever-flöden och notifiera
+        working-directory: automation
+        run: node media.mjs
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
