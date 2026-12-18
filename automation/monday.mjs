@@ -18,6 +18,7 @@ export { readConfig };
 export async function run({ env = process.env, fetch = globalThis.fetch, now = () => new Date(), sleep = ms => new Promise(r => setTimeout(r, ms)), log = console.log } = {}) {
   const CD = readConfig(env.CONFIG_FILE || undefined);
   const force = env.FORCE === 'true', manual = env.MANUAL === 'true', dry = env.DRY_RUN === 'true';
+  if (!env.AZURE_CLIENT_ID || !env.AZURE_CLIENT_SECRET || !CD.siteUrl) { log('Microsoft 365 är inte uppsatt än (GitHub-secrets eller siteUrl i config.js saknas) – hoppar över.'); return { skipped: 'not-configured' }; }
   const need = ['siteUrl', 'calendarUser'].filter(k => !CD[k]);
   if (need.length) throw new Error(`config.js saknar ${need.join(', ')}`);
 
