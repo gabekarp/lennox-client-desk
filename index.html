@@ -426,7 +426,7 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
 .cchip.late{color:var(--red)}
 .cchip.cont{box-shadow:none;border-radius:0 5px 5px 0;color:color-mix(in srgb,var(--ink) 60%,transparent)}
 .cchip time{color:var(--ink2);font-variant-numeric:tabular-nums}
-.nw{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:5px;vertical-align:1px}
+.cnew{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:5px;vertical-align:1px}
 .cmore{border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;text-align:left;padding:0 8px;cursor:pointer}.cmore:hover{color:var(--ink)}
 .ckind{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
 .ckind::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--k);flex:none}
@@ -459,7 +459,7 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
   .crow{grid-template-columns:minmax(0,1fr);gap:2px}.crow .ck{order:-1}
   .irow{grid-template-columns:18px minmax(0,1fr)}.irow .ckind,.irow .cd{grid-column:2}
   .cfeed{grid-template-columns:minmax(0,1fr) 36px}.cfeed .in:not(:first-child){grid-column:1}
-  .cday{min-height:64px}.cchip,.cchip.ext,.cchip.cont{font-size:0;padding:0;height:6px;border-radius:3px;box-shadow:none;background:var(--k);outline:0}.cchip.done{opacity:.4}.cchip .nw,.cchip time{display:none}.cmore{font-size:11px;padding:0 2px}
+  .cday{min-height:64px}.cchip,.cchip.ext,.cchip.cont{font-size:0;padding:0;height:6px;border-radius:3px;box-shadow:none;background:var(--k);outline:0}.cchip.done{opacity:.4}.cchip .cnew,.cchip time{display:none}.cmore{font-size:11px;padding:0 2px}
 }
 </style>
 
@@ -1366,7 +1366,7 @@ const calOrd = (a,b)=>(a.time||'').localeCompare(b.time||'')||(b.end?1:0)-(a.end
 const originTag = o=>{const f=fold(o);return !o||f==='manuell'?'':f.startsWith('kalenderflode')?'Flöde':f.startsWith('planering')?'Årsplan':f==='claude-projekt'?'Claude-projekt':f==='claude'?'Claude':''};
 function calChip(x){
   const k=C.kindOf(x.kind), e=x.e;
-  return `<button type="button" class="cchip${k.external?' ext':''}${e?.sure==='Preliminärt'?' prel':''}${x.done?' done':''}${x.late&&!x.done?' late':''}${x.cont?' cont':''}" style="--k:${k.color}" data-a="calopen" data-src="${x.src}" data-id="${esc(x.id)}" title="${esc(k.label+(e?.sub?' · '+e.sub:'')+': '+x.title)}">${e?.status==='Ny'?'<i class="nw" aria-label="Ny"></i>':''}${x.time?`<time>${x.time}</time> `:''}${esc(x.title)}</button>`;
+  return `<button type="button" class="cchip${k.external?' ext':''}${e?.sure==='Preliminärt'?' prel':''}${x.done?' done':''}${x.late&&!x.done?' late':''}${x.cont?' cont':''}" style="--k:${k.color}" data-a="calopen" data-src="${x.src}" data-id="${esc(x.id)}" title="${esc(k.label+(e?.sub?' · '+e.sub:'')+': '+x.title)}">${e?.status==='Ny'?'<i class="cnew" aria-label="Ny"></i>':''}${x.time?`<time>${x.time}</time> `:''}${esc(x.title)}</button>`;
 }
 function calRow(x,c){
   const k=C.kindOf(x.kind), e=x.e, d=pYmd(x.date);
