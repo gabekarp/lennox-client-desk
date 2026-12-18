@@ -52,9 +52,11 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
   /* ---- åtgärder ---- */
   const items = {};
   for (const c of clients) {
-    items[c.name] = !c.listId ? [] : (await gAll(`/sites/${site.id}/lists/${c.listId}/items?$select=id,lastModifiedDateTime&$expand=fields($select=Title,Owner,OwnerEmail,Due,Status,Notes,Completed,Meeting)&$top=500`).catch(() => [])).map(x => {
+    // Listor som ännu inte har kolumnen Aktivitet (den läggs till när någon öppnar Klientdesk) läses utan den.
+    const sel = act => `/sites/${site.id}/lists/${c.listId}/items?$select=id,lastModifiedDateTime&$expand=fields($select=Title,Owner,OwnerEmail,Due,Status,Notes,Completed,Meeting${act ? ',Activity' : ''})&$top=500`;
+    items[c.name] = !c.listId ? [] : (await gAll(sel(true)).catch(() => gAll(sel(false))).catch(() => [])).map(x => {
       const f = x.fields || {};
-      return { id: x.id, client: c.name, title: f.Title || '', owner: f.Owner || '', due: f.Due ? C.ymd(new Date(f.Due)) : '', status: C.STATUSES.includes(f.Status) ? f.Status : C.STATUSES[0], completed: f.Completed ? C.ymd(new Date(f.Completed)) : '', modified: x.lastModifiedDateTime ? C.ymd(new Date(x.lastModifiedDateTime)) : '' };
+      return { id: x.id, client: c.name, title: f.Title || '', owner: f.Owner || '', due: f.Due ? C.ymd(new Date(f.Due)) : '', status: C.STATUSES.includes(f.Status) ? f.Status : C.STATUSES[0], completed: f.Completed ? C.ymd(new Date(f.Completed)) : '', modified: x.lastModifiedDateTime ? C.ymd(new Date(x.lastModifiedDateTime)) : '', activity: f.Activity || '' };
     });
   }
 

@@ -348,8 +348,8 @@ Svara bara med underlaget.`;
       const b = +budget || 0;
       time = { has: !!mm, hours, charge, budget: b, left: b ? b - hours : null, users: Object.values(users).filter(u => u.hours > 0).sort((a, z) => z.hours - a.hours) };
     }
-    const done = (items || []).filter(i => i.status === 'Klar' && inM(doneDate(i))).sort((a, b) => doneDate(a).localeCompare(doneDate(b))).map(i => ({ title: i.title, owner: i.owner || '', date: doneDate(i) }));
-    const open = (items || []).filter(i => i.status !== 'Klar').sort(byDue).map(i => ({ title: i.title, owner: i.owner || '', due: i.due || '', status: i.status, late: isLate(i, now) }));
+    const done = (items || []).filter(i => i.status === 'Klar' && inM(doneDate(i))).sort((a, b) => doneDate(a).localeCompare(doneDate(b))).map(i => ({ title: i.title, owner: i.owner || '', date: doneDate(i), activity: i.activity || '' }));
+    const open = (items || []).filter(i => i.status !== 'Klar').sort(byDue).map(i => ({ title: i.title, owner: i.owner || '', due: i.due || '', status: i.status, late: isLate(i, now), activity: i.activity || '' }));
     const meetings = (events || []).slice().sort((a, b) => a.start - b.start).map(e => ({ start: e.start, subject: e.subject }));
     const next = (upcoming || []).filter(e => e.start >= now).sort((a, b) => a.start - b.start).map(e => ({ start: e.start, subject: e.subject }));
     const articles = (media || []).filter(a => inM(a.date)).sort((a, b) => a.date.localeCompare(b.date) || String(a.outlet).localeCompare(String(b.outlet), 'sv'));
@@ -384,6 +384,7 @@ Svara bara med underlaget.`;
     }
     if (id === 'tasks') {
       if (!d.done.length) return '<p>Inga åtgärder markerades som klara under månaden.</p>';
+      if (d.done.some(i => i.activity)) return tblHtml(['Åtgärd', 'Aktivitet', 'Ansvarig', 'Klar'], d.done.map(i => [esc(i.title), esc(i.activity || '–'), esc(i.owner || '–'), esc(fDM(pYmd(i.date)))]), [], [3]);
       return tblHtml(['Åtgärd', 'Ansvarig', 'Klar'], d.done.map(i => [esc(i.title), esc(i.owner || '–'), esc(fDM(pYmd(i.date)))]), [], [2]);
     }
     if (id === 'meetings') {
@@ -402,7 +403,7 @@ Svara bara med underlaget.`;
     if (id === 'next') {
       let h = '';
       const open = d.open.slice(0, 12);
-      if (open.length) h += `<p><strong>Pågående åtgärder</strong></p><ul>${open.map(i => `<li>${esc(i.title)}${i.owner ? ` – ${esc(i.owner)}` : ''}${i.due ? `, ${i.late ? 'skulle varit klar' : 'senast'} ${esc(fDM(pYmd(i.due)))}` : ''}</li>`).join('')}</ul>`;
+      if (open.length) h += `<p><strong>Pågående åtgärder</strong></p><ul>${open.map(i => `<li>${esc(i.title)}${i.activity ? ` (${esc(i.activity)})` : ''}${i.owner ? ` – ${esc(i.owner)}` : ''}${i.due ? `, ${i.late ? 'skulle varit klar' : 'senast'} ${esc(fDM(pYmd(i.due)))}` : ''}</li>`).join('')}</ul>`;
       const nx = d.next.slice(0, 10);
       if (nx.length) h += `<p><strong>Inplanerade möten</strong></p><ul>${nx.map(e => `<li>${esc(fD(e.start))} – ${esc(e.subject)}</li>`).join('')}</ul>`;
       return h || '<p></p>';
@@ -511,20 +512,24 @@ Svara bara med underlaget.`;
     now = now || today();
     const wk = isoWeek(week);
     const open = items.filter(i => i.status !== 'Klar').sort(byDue);
-    const owners = [];
+    /* Öppna åtgärder per aktivitet, i ordning efter närmaste datum. Åtgärder utan aktivitet kommer sist.
+       Har ingen åtgärd en aktivitet blir det en enda lista (groups[0].name === ''). */
+    const groups = [];
     for (const i of open) {
-      const name = i.owner || 'Ingen ansvarig än';
-      let o = owners.find(x => x.name === name);
-      if (!o) owners.push(o = { name, items: [] });
-      o.items.push({ title: i.title, status: i.status, due: i.due, late: isLate(i, now), dueText: i.due ? fD(pYmd(i.due)) : '' });
+      const name = String(i.activity || '').trim();
+      let g = groups.find(x => fold(x.name) === fold(name));
+      if (!g) groups.push(g = { name, items: [] });
+      else if (name && name[0] !== name[0].toLowerCase() && g.name[0] === g.name[0].toLowerCase()) g.name = name; // stor bokstav vinner
+      g.items.push({ title: i.title, owner: i.owner || '', status: i.status, due: i.due, late: isLate(i, now), dueText: i.due ? fD(pYmd(i.due)) : '' });
     }
+    groups.sort((a, b) => (!a.name) - (!b.name));
     const since = addD(week, -7);
-    const done = items.filter(i => i.status === 'Klar' && doneDate(i) && pYmd(doneDate(i)) >= since).map(i => ({ title: i.title, owner: i.owner }));
+    const done = items.filter(i => i.status === 'Klar' && doneDate(i) && pYmd(doneDate(i)) >= since).map(i => ({ title: i.title, owner: i.owner, activity: i.activity || '' }));
     return {
       title: `Veckouppdatering · vecka ${wk}`, client: client.name, week: wk, range: range(week),
       intro: fill(intro ?? DEFAULT_INTRO, client.name, wk), outro: fill(outro ?? DEFAULT_OUTRO, client.name, wk),
       meetings: events.map(e => ({ when: `${fD(e.start)} ${fT(e.start)}`, subject: e.subject, agenda: (agendas || {})[e.id] || '' })),
-      owners, done, links: links || {},
+      groups, done, links: links || {},
       external: upcomingExternal(cal, week).slice(0, 12), externalRange: `${fDM(week)}–${fDM(addD(week, 13))}`,
       time: time && time.hasData ? { month: time.month, hours: time.hours, budget: time.budget, left: time.left, status: time.status, users: time.users.filter(x => x.hours > 0) } : null,
     };
@@ -538,15 +543,16 @@ Svara bara med underlaget.`;
   }
   const httpsOnly = u => (/^https:\/\//i.test(u || '') ? u : '');
   function updateHtml(u) {
-    const it = i => `<li>${esc(i.title)} – ${i.late ? `<strong>försenad</strong>, skulle varit klar ${esc(i.dueText)}` : i.due ? `senast ${esc(i.dueText)}` : 'inget datum'}${i.status === 'Pågår' ? ' (pågår)' : ''}</li>`;
+    const it = i => `<li>${esc(i.title)} – ${i.owner ? esc(i.owner) : 'ingen ansvarig än'}, ${i.late ? `<strong>försenad</strong>, skulle varit klar ${esc(i.dueText)}` : i.due ? `senast ${esc(i.dueText)}` : 'inget datum'}${i.status === 'Pågår' ? ' (pågår)' : ''}</li>`;
+    const named = u.groups.some(g => g.name);
     let h = `<p><strong>${esc(u.title)}</strong> · ${esc(u.client)} · ${esc(u.range)}</p>`;
     if (u.intro) h += `<p>${esc(u.intro)}</p>`;
     h += '<h3>Veckans möten</h3>' + (u.meetings.length ? `<ul>${u.meetings.map(m => `<li>${esc(m.when)} – ${esc(m.subject)}${httpsOnly(m.agenda) ? ` (<a href="${esc(m.agenda)}">dagordning</a>)` : ''}</li>`).join('')}</ul>` : '<p>Inga möten inplanerade.</p>');
-    h += '<h3>Öppna åtgärder</h3>' + (u.owners.length ? u.owners.map(o => `<p><strong>${esc(o.name)}</strong></p><ul>${o.items.map(it).join('')}</ul>`).join('') : '<p>Inget öppet.</p>');
+    h += '<h3>Öppna åtgärder</h3>' + (u.groups.length ? u.groups.map(g => `${named ? `<p><strong>${g.name ? `Aktivitet: ${esc(g.name)}` : 'Övriga åtgärder'}</strong></p>` : ''}<ul>${g.items.map(it).join('')}</ul>`).join('') : '<p>Inget öppet.</p>');
     const ext = x => [x.sub ? x.sub.toLowerCase() : '', x.prel ? 'preliminärt datum' : ''].filter(Boolean).join(', ');
     if (u.external && u.external.length) h += `<h3>På gång externt ${esc(u.externalRange)}</h3><ul>${u.external.map(x => `<li>${esc(x.when)} – ${esc(x.title)}${ext(x) ? ` (${esc(ext(x))})` : ''}${x.url ? ` · <a href="${esc(x.url)}">källa</a>` : ''}${x.angle ? `<br><em>Vinkel: ${esc(x.angle)}</em>` : ''}</li>`).join('')}</ul>`;
     if (u.time) h += `<h3>Tid i ${esc(u.time.month)}</h3><p>${timeLine(u.time, x => `<strong>${esc(x)}</strong>`)}</p>${u.time.users.length ? `<p>${u.time.users.map(x => `${esc(x.name)} ${esc(fH(x.hours))}`).join(' · ')}</p>` : ''}`;
-    if (u.done.length) h += `<h3>Klart sedan förra veckan</h3><ul>${u.done.map(i => `<li>${esc(i.title)}${i.owner ? ` – ${esc(i.owner)}` : ''}</li>`).join('')}</ul>`;
+    if (u.done.length) h += `<h3>Klart sedan förra veckan</h3><ul>${u.done.map(i => `<li>${esc(i.title)}${i.owner ? ` – ${esc(i.owner)}` : ''}${i.activity ? ` (${esc(i.activity)})` : ''}</li>`).join('')}</ul>`;
     if (u.outro) h += `<p>${esc(u.outro)}</p>`;
     const l = u.links || {}, links = [[l.list, 'Uppdatera status'], [l.desk, 'Öppna i Klientdesk'], [l.folder, 'Kundmappen']].filter(x => httpsOnly(x[0]));
     if (links.length) h += `<p>${links.map(([url, t]) => `<a href="${esc(url)}">${t}</a>`).join(' · ')}</p>`;
@@ -560,10 +566,11 @@ Svara bara med underlaget.`;
     if (u.meetings.length) u.meetings.forEach(m => body.push(tb(`**${md(m.when)}** – ${md(m.subject)}${httpsOnly(m.agenda) ? ` · [dagordning](${m.agenda})` : ''}`, { spacing: 'Small' })));
     else body.push(tb('Inga möten inplanerade.', { isSubtle: true, spacing: 'Small' }));
     body.push(tb('Öppna åtgärder', { weight: 'Bolder', spacing: 'Large' }));
-    if (!u.owners.length) body.push(tb('Inget öppet.', { isSubtle: true, spacing: 'Small' }));
-    for (const o of u.owners) {
-      body.push(tb(o.name, { weight: 'Bolder', spacing: 'Medium' }));
-      for (const i of o.items) body.push(tb(`• ${md(i.title)} – ${i.late ? `**försenad**, skulle varit klar ${i.dueText}` : i.due ? `senast ${i.dueText}` : 'inget datum'}${i.status === 'Pågår' ? ' _(pågår)_' : ''}`, { spacing: 'Small', color: i.late ? 'Attention' : 'Default' }));
+    if (!u.groups.length) body.push(tb('Inget öppet.', { isSubtle: true, spacing: 'Small' }));
+    const named = u.groups.some(g => g.name);
+    for (const g of u.groups) {
+      if (named) body.push(tb(g.name ? `Aktivitet: ${md(g.name)}` : 'Övriga åtgärder', { weight: 'Bolder', spacing: 'Medium' }));
+      for (const i of g.items) body.push(tb(`• ${md(i.title)} – ${i.owner ? md(i.owner) : 'ingen ansvarig än'}, ${i.late ? `**försenad**, skulle varit klar ${i.dueText}` : i.due ? `senast ${i.dueText}` : 'inget datum'}${i.status === 'Pågår' ? ' _(pågår)_' : ''}`, { spacing: 'Small', color: i.late ? 'Attention' : 'Default' }));
     }
     if (u.external && u.external.length) {
       body.push(tb(`På gång externt ${u.externalRange}`, { weight: 'Bolder', spacing: 'Large' }));

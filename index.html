@@ -389,6 +389,15 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
   .rbody tr,.rfigs{break-inside:avoid}
   .rfigs div,.rbody th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* Aktiviteter på åtgärder */
+.tfbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.tfbar select.in{width:auto;min-width:210px;max-width:100%;height:32px;padding-top:0;padding-bottom:0}
+.tfbar .ainfo{font-size:13px;color:var(--ink2);display:inline-flex;gap:6px 12px;flex-wrap:wrap;align-items:center}
+.seg button:disabled{opacity:.45;cursor:default}
+.tag.act svg{width:12px;height:12px;flex:none}
+.grp.click{cursor:pointer}.grp.click:hover{background:var(--hov)}
+.grp .gx{font-weight:400;color:var(--ink3);font-size:12px}
+.dlist{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
 /* Kalender */
 .cbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px}
 .clegend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -430,10 +439,10 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
 .crow .ck .ckind{white-space:normal}
 .crow b{font-weight:500}
 .crow .sub,.irow .sub{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
-.tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:17px;padding:0 6px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);margin-left:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
-.tag svg{width:11px;height:11px}
-.tag.new{background:var(--accs);color:var(--acc2);border-color:transparent}
-.tag.late{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.ctag{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:17px;padding:0 6px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);margin-left:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
+.ctag svg{width:11px;height:11px}
+.ctag.new{background:var(--accs);color:var(--acc2);border-color:transparent}
+.ctag.late{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
 .cdaylist{padding:8px 12px 14px}
 .imp{padding:16px 22px 22px}
 .isteps{margin:0 0 6px;padding-left:20px}.isteps li{margin:0 0 16px}
@@ -488,6 +497,7 @@ const COLORS = ['#7451fa','#1f8a7a','#c27a12','#c2456a','#2f6fdb','#6d7a26','#b0
 const [TODO,DOING,DONE] = STATUSES;
 const LIST_COLUMNS = [
   {name:'Owner',displayName:'Ansvarig',text:{}},
+  {name:'Activity',displayName:'Aktivitet',text:{}},
   {name:'OwnerEmail',displayName:'Ansvarig (e-post)',text:{}},
   {name:'Due',displayName:'Klart senast',dateTime:{format:'dateOnly'}},
   {name:'Status',displayName:'Status',choice:{choices:STATUSES,displayAs:'dropDownMenu'},defaultValue:{value:TODO}},
@@ -541,6 +551,7 @@ const I = {
   up:sv('<path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7M3 13.5h10"/>'),
   left:sv('<path d="M10 3.5L5.5 8 10 12.5"/>'),
   cal:sv('<rect x="2" y="3" width="12" height="11" rx="1.6"/><path d="M2 6.6h12M5.4 1.8v2.6M10.6 1.8v2.6"/>'),
+  flag:sv('<path d="M3.5 14.2V2.3M3.5 2.8h8.2l-1.7 2.9 1.7 2.9H3.5"/>'),
   spark:sv('<path d="M8 1.8l1.4 4.8 4.8 1.4-4.8 1.4L8 14.2 6.6 9.4 1.8 8l4.8-1.4z"/>'),
   report:sv('<path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3M6.3 12.2V10M8.2 12.2V8.2M10.1 12.2V9.4"/>'),
 };
@@ -560,6 +571,7 @@ const S = {
   events:{}, evIdx:{}, agendas:{}, crawl:{}, kids:{}, fs:{}, teams:null, comments:{},
   route:{v:'overview'}, week:defaultWeek(), filter:'all', loading:true, posted:{}, err:'', tid:null, fx:null, media:[], mediaLoaded:false, mstate:null, feedHash:{}, mf:{period:'year',campaign:'',type:'',sort:'new',group:'none',client:''},
   rindex:null, rerr:'', reports:{}, rload:{}, rdata:{}, mev:{}, rsave:{}, rdirty:null,
+  actCol:{}, tf:{group:store.get('tgroup','status'),act:{}},
   cal:[], calLoaded:false, calEv:{}, calEvBusy:{}, calf:{view:store.get('calview',''),hide:store.get('calhide',{})}, rstate:null, imp:null,
 };
 let api, D, msalApp=null, account=null;
@@ -608,8 +620,8 @@ async function gAll(path){const out=[];let u=path;while(u){const j=await g(u);ou
 const enc = p=>p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
 const mapItem = x=>({id:x.id,name:x.name,folder:!!x.folder,count:x.folder?.childCount,size:x.size,modified:x.lastModifiedDateTime?new Date(x.lastModifiedDateTime):null,by:x.lastModifiedBy?.user?.displayName||'',webUrl:x.webUrl});
 const itemSel = 'id,name,folder,file,size,lastModifiedDateTime,lastModifiedBy,webUrl';
-const fromFields = (x,c)=>{const f=x.fields||{};return {id:String(x.id),listId:c.listId,client:c.name,title:f.Title||'',owner:f.Owner||'',ownerEmail:(f.OwnerEmail||'').toLowerCase(),due:f.Due?ymd(new Date(f.Due)):'',status:STATUSES.includes(f.Status)?f.Status:TODO,notes:f.Notes||'',completed:f.Completed?ymd(new Date(f.Completed)):'',modified:x.lastModifiedDateTime?ymd(new Date(x.lastModifiedDateTime)):'',meeting:f.Meeting||''}};
-const toFields = (i,create)=>{const f={Title:i.title,Owner:i.owner||'',OwnerEmail:i.ownerEmail||'',Due:i.due?noonIso(i.due):null,Status:i.status,Notes:i.notes||'',Completed:i.completed?noonIso(i.completed):null,Meeting:i.meeting||''};if(create)for(const k in f)if(f[k]==null||f[k]==='')delete f[k];return f};
+const fromFields = (x,c)=>{const f=x.fields||{};return {id:String(x.id),listId:c.listId,client:c.name,title:f.Title||'',owner:f.Owner||'',ownerEmail:(f.OwnerEmail||'').toLowerCase(),due:f.Due?ymd(new Date(f.Due)):'',status:STATUSES.includes(f.Status)?f.Status:TODO,notes:f.Notes||'',completed:f.Completed?ymd(new Date(f.Completed)):'',modified:x.lastModifiedDateTime?ymd(new Date(x.lastModifiedDateTime)):'',meeting:f.Meeting||'',activity:f.Activity||''}};
+const toFields = (i,create)=>{const f={Title:i.title,Owner:i.owner||'',OwnerEmail:i.ownerEmail||'',Due:i.due?noonIso(i.due):null,Status:i.status,Notes:i.notes||'',Completed:i.completed?noonIso(i.completed):null,Meeting:i.meeting||'',Activity:i.activity||''};if(S.actCol[i.listId||cByName(i.client)?.listId]===false)delete f.Activity;if(create)for(const k in f)if(f[k]==null||f[k]==='')delete f[k];return f};
 const listName = c=>C.cleanName(`Åtgärder – ${c.name}`).slice(0,100);
 
 const live = {
@@ -653,12 +665,24 @@ const live = {
     if(c.listId) return c.listId;
     S.allLists||=await gAll(`/sites/${S.site.id}/lists?$select=id,displayName,webUrl`);
     let l=S.allLists.find(x=>x.displayName===listName(c));
-    if(!l){l=await g(`/sites/${S.site.id}/lists`,{method:'POST',body:{displayName:listName(c),list:{template:'genericList'},columns:LIST_COLUMNS}});S.allLists.push(l)}
+    if(!l){l=await g(`/sites/${S.site.id}/lists`,{method:'POST',body:{displayName:listName(c),list:{template:'genericList'},columns:LIST_COLUMNS}});S.allLists.push(l);S.actCol[l.id]=true}
     setClientCfg(c,{listId:l.id,listUrl:l.webUrl}); return l.id;
+  },
+  /* Listor som skapades före aktiviteter får kolumnen Aktivitet första gången de läses. */
+  async actCol(c){
+    if(!c.listId) return false;
+    if(S.actCol[c.listId]!=null) return S.actCol[c.listId];
+    try{
+      const cols=await gAll(`/sites/${S.site.id}/lists/${c.listId}/columns?$select=name`);
+      if(!cols.some(x=>x.name==='Activity')) await g(`/sites/${S.site.id}/lists/${c.listId}/columns`,{method:'POST',body:{name:'Activity',displayName:'Aktivitet',text:{}}});
+      S.actCol[c.listId]=true;
+    }catch(e){console.warn('Kolumnen Aktivitet',e);S.actCol[c.listId]=false}
+    return S.actCol[c.listId];
   },
   async items(c){
     if(!c.listId) return [];
-    return (await gAll(`/sites/${S.site.id}/lists/${c.listId}/items?$select=id,lastModifiedDateTime&$expand=fields($select=Title,Owner,OwnerEmail,Due,Status,Notes,Completed,Meeting)&$top=500`)).map(x=>fromFields(x,c));
+    const act=await this.actCol(c);
+    return (await gAll(`/sites/${S.site.id}/lists/${c.listId}/items?$select=id,lastModifiedDateTime&$expand=fields($select=Title,Owner,OwnerEmail,Due,Status,Notes,Completed,Meeting${act?',Activity':''})&$top=500`)).map(x=>fromFields(x,c));
   },
   async addItem(i){const c=cByName(i.client);await this.ensureList(c);const r=await g(`/sites/${S.site.id}/lists/${c.listId}/items`,{method:'POST',body:{fields:toFields(i,true)}});return fromFields(r,c)},
   async updItem(i){await g(`/sites/${S.site.id}/lists/${i.listId}/items/${i.id}/fields`,{method:'PATCH',body:toFields(i)})},
@@ -805,6 +829,9 @@ function demoData(){
     I('Stadsodling','Skicka offert efter introsamtalet','Gabe Karp',d(5)),
     I('Stadsodling','Research: bevakning av stadsodling 2026','Elin Berg',''),
   ];
+  const ACTS={'Skicka uppdaterad medielista till Maria':'Vindparken Storberget','Utkast till pressmeddelande om nya vindparken':'Vindparken Storberget','Godkänn bildval för platsbesöket':'Vindparken Storberget','Dela krisövningsscenariot med juridik':'Krisövning',
+    'Samla in detaljer om vårpaketet från Anders':'Vårpaketet','Planera program för influencerresan':'Influencerresa','Förbered Q&A inför medieträningen':'Medieträning','Stäm av nyckelbudskap med Lisa':'Företagskontot',
+    'Pressmeddelande om investeringsbeslutet':'Vindparken Storberget','Boka platsbesök för fackpressen':'Vindparken Storberget','Skicka pressmaterial om vårpaketet':'Vårpaketet','Välj ut influencers till resan':'Influencerresa','Budskap för företagskontot':'Företagskontot','Lanseringsplan företagskonto':'Företagskontot'};
   const pmD=k=>ymd(new Date(today().getFullYear(),today().getMonth()-1,k)), ppD=k=>ymd(new Date(today().getFullYear(),today().getMonth()-2,k));
   const P=(client,title,owner,date)=>({...I(client,title,owner,'',DONE),completed:date,modified:date});
   items.push(
@@ -814,6 +841,9 @@ function demoData(){
     P('Brightwater Bank','Månatlig bevakningsrapport','Sara Ek',pmD(3)),P('Brightwater Bank','Kommentar till DI om räntebeslutet','Johan Lind',pmD(5)),
     P('Brightwater Bank','Budskap för företagskontot','Gabe Karp',pmD(19)),P('Stadsodling','Introduktionsmöte och behovsanalys','Gabe Karp',pmD(13)),
     P('Nordkap Energi','Kickoff pressplan','Gabe Karp',ppD(8)),P('Nordkap Energi','Medielista energi och klimat','Elin Berg',ppD(15)),P('Brightwater Bank','Lanseringsplan företagskonto','Johan Lind',ppD(22)));
+  items.push(I('Nordkap Energi','Boka buss till platsbesöket','Johan Lind',d(9)),I('Fjällhus Hotell','Skriv pressmeddelande om vårpaketet','Sara Ek',d(10)));
+  ACTS['Boka buss till platsbesöket']='Vindparken Storberget'; ACTS['Skriv pressmeddelande om vårpaketet']='Vårpaketet';
+  for(const it of items) it.activity=ACTS[it.title]||'';
   const sub=['Avtal och offerter','Strategi','Pressmeddelanden','Medielistor','Mötesanteckningar','Rapporter'];
   const files={'Avtal och offerter':['Signerat avtal 2026.pdf','Offert vårkampanj.docx'],'Strategi':['Kommunikationsstrategi 2027.pptx','Intressentkarta.xlsx','Nyckelbudskap.docx'],'Pressmeddelanden':['Pressmeddelande – nytt initiativ (utkast 3).docx','Pressmeddelande – årsresultat.docx'],'Medielistor':['Nationella medier.xlsx','Fackpress kontakter.xlsx'],'Mötesanteckningar':['Anteckningar kickoff.docx','Sammanfattning workshop.docx'],'Rapporter':['Bevakningsrapport november.pdf','Bevakningsrapport oktober.pdf']};
   const tree={};
@@ -878,7 +908,7 @@ function demoData(){
   let kn=0; const K=(client,kind,title,date,x={})=>({id:'k'+(++kn),listId:'kl-'+client,client,kind,title,date,end:'',sub:kind==='extern'?'Övrigt':'',notes:'',angle:'',url:'',taskId:'',origin:'Manuell',sure:'Bekräftat',status:'Aktiv',key:'',created:made,...x});
   const bwTask=items.find(i=>i.client==='Brightwater Bank'&&i.status!==DONE);
   const cal=[
-    K('Nordkap Energi','aktivitet','Pressutskick: byggstart Storberget',dd(9),{origin:'Planeringsunderlag',notes:'Ur årsplanen.'}),
+    K('Nordkap Energi','aktivitet','Vindparken Storberget',dd(9),{origin:'Planeringsunderlag',notes:'Pressutskick om byggstarten. Ur årsplanen.'}),
     K('Nordkap Energi','kampanj','Kampanj: Vindkraft i vardagen',dd(20),{end:dd(41),origin:'Planeringsunderlag',sure:'Preliminärt'}),
     K('Nordkap Energi','planering','Workshop: budskap och årsplan',dd(13)),
     K('Nordkap Energi','kund','Nordkap Energi bokslutskommuniké',dd(48),{origin:'Claude-projekt'}),
@@ -887,7 +917,7 @@ function demoData(){
     K('Nordkap Energi','extern','SCB: elproduktion, månadsstatistik',dd(23),{sub:'Statistik',origin:'Claude',status:'Ny',angle:'Visa vindkraftens andel av elproduktionen i en grafik.'}),
     K('Nordkap Energi','extern','Temadag om förnybar energi',dd(35),{sub:'Temadag',origin:'Claude',angle:'Öppet hus vid vindparken.'}),
     K('Nordkap Energi','extern','Elpriskollen publiceras',dd(-9),{sub:'Rapport',origin:'Claude'}),
-    K('Fjällhus Hotell','kampanj','Vårpaket: säljperiod',dd(11),{end:dd(60),origin:'Planeringsunderlag'}),
+    K('Fjällhus Hotell','kampanj','Vårpaketet',dd(11),{end:dd(60),origin:'Planeringsunderlag',notes:'Säljperiod för vårpaketet.'}),
     K('Fjällhus Hotell','planering','Planeringsdag med hotelledningen',dd(4)),
     K('Fjällhus Hotell','extern','Sportlovsveckorna börjar',dd(40),{sub:'Temadag',sure:'Preliminärt',origin:'Claude',angle:'Sista minuten-erbjudande till barnfamiljer.'}),
     K('Fjällhus Hotell','extern','Besöksnäringens årsrapport',dd(27),{sub:'Rapport',origin:'Claude',status:'Ny'}),
@@ -1087,16 +1117,28 @@ function renderBanner(){
 }
 
 /* ---------- delade delar ---------- */
-function itemRow(i,showClient){
+/* Aktiviteter som finns hos kunden: på åtgärder, aktiviteter och kampanjer i kalendern och kampanjer i medietrackern. */
+function activitiesFor(client){
+  const m=new Map(), add=n=>{n=String(n||'').replace(/\s+/g,' ').trim();if(!n)return;const k=fold(n),cur=m.get(k);if(!cur||(cur[0]===cur[0].toLowerCase()&&n[0]!==n[0].toLowerCase()))m.set(k,n)};
+  S.items.filter(i=>i.client===client).forEach(i=>add(i.activity));
+  const from=ymd(addD(today(),-60));
+  S.cal.filter(e=>e.client===client&&['aktivitet','kampanj'].includes(e.kind)&&e.status!=='Borttagen'&&(e.end||e.date)>=from).forEach(e=>add(e.title));
+  S.media.filter(a=>a.client===client).forEach(a=>add(a.campaign));
+  return [...m.values()].sort((a,b)=>a.localeCompare(b,'sv'));
+}
+const canonAct = (client,v)=>{v=String(v||'').replace(/\s+/g,' ').trim().slice(0,120);return v?activitiesFor(client).find(a=>fold(a)===fold(v))||v:''};
+const sameAct = (a,b)=>!!a&&!!b&&fold(a.trim())===fold(b.trim());
+function itemRow(i,showClient,hideAct){
   const c=cByName(i.client);
   return `<div class="row" data-a="open" data-id="${esc(i.id)}" role="button" tabindex="0">
     <button class="st" data-a="st" data-id="${esc(i.id)}" title="${esc(i.status)} · klicka för att gå vidare" aria-label="Status ${esc(i.status)}">${stIcon(i.status)}</button>
     <span class="t${i.status===DONE?' done':''}">${esc(i.title)}</span>
     ${showClient&&c?`<span class="tag"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span>`:''}
+    ${i.activity&&!hideAct?`<span class="tag act" title="Aktivitet: ${esc(i.activity)}">${I.flag}${esc(i.activity)}</span>`:''}
     ${i.due?`<span class="m${isLate(i)?' late':''}">${esc(cap(C.dueText(i.due)))}</span>`:''}
     ${av(i.owner)}</div>`;
 }
-const quickAdd = (client)=>`<form class="qa" data-client="${esc(client||'')}">${I.plus}<input id="qa-${slug(client||'alla')}" placeholder="Lägg till en åtgärd … prova ”Skicka medielista @Elin fre”" autocomplete="off" aria-label="Ny åtgärd"></form>`;
+const quickAdd = (client,act)=>`<form class="qa" data-client="${esc(client||'')}" data-act="${esc(act||'')}">${I.plus}<input id="qa-${slug(client||'alla')}" placeholder="${act?`Lägg till en åtgärd i ${esc(act)} … t.ex. ”Medielista @Elin fre”`:'Lägg till en åtgärd … prova ”Skicka medielista #Almedalen @Elin fre”'}" autocomplete="off" aria-label="Ny åtgärd"></form>`;
 const fig = (n,l,alert)=>`<div class="fig${alert?' alert':''}"><b>${n}</b><span>${l}</span></div>`;
 function agCell(e){
   const c=clientOf(e); if(!c) return '';
@@ -1202,11 +1244,38 @@ function fileRow(x,c,showPath){
 }
 function recentList(c){const f=(S.crawl[c.name]||[]).filter(x=>!x.folder).sort((a,b)=>(b.modified||0)-(a.modified||0)).slice(0,7);return f.map(x=>fileRow(x,c,true)).join('')||'<div class="empty">Inga filer än.</div>'}
 function cItems(c,items){
-  const g=STATUSES.map(s=>[s,items.filter(i=>i.status===s).sort(byDue)]);
-  const done=g[2][1].sort((a,b)=>C.doneDate(b).localeCompare(C.doneDate(a))).slice(0,15);
-  return `<div class="list">${quickAdd(c.name)}${g.slice(0,2).map(([s,a])=>a.length?`<div class="grp">${stIcon(s)} ${s}<span class="n">${a.length}</span></div>${a.map(i=>itemRow(i)).join('')}`:'').join('')}
-    ${done.length?`<div class="grp">${stIcon(DONE)} Klar<span class="n">${g[2][1].length}</span></div>${done.map(i=>itemRow(i)).join('')}`:''}</div>
-    <p class="hint" style="margin-top:14px">Åtgärderna ligger i SharePoint-listan ”${esc(listName(c))}”. Lägg till den som flik i kundens Teams-kanal så kan alla ändra status direkt i Teams.</p>`;
+  const sel=S.tf.act[c.name]||'', grp=S.tf.group, acts=new Map();
+  for(const i of items){const n=String(i.activity||'').trim(),k=n?fold(n):'';const a=acts.get(k)||{name:n,open:[],done:0};if(n&&a.name[0]===a.name[0].toLowerCase()&&n[0]!==n[0].toLowerCase())a.name=n;if(i.status===DONE)a.done++;else a.open.push(i);acts.set(k,a)}
+  const named=[...acts.entries()].filter(([k])=>k).map(([,a])=>a), none=acts.get('');
+  const selA=sel&&sel!=='__none'?named.find(a=>sameAct(a.name,sel)):null, selName=selA?.name||(sel!=='__none'?sel:'');
+  const list=!sel?items:sel==='__none'?items.filter(i=>!i.activity):items.filter(i=>sameAct(i.activity,sel));
+  const opts=[...named].sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  const bar=`<div class="tfbar"><div class="seg" role="group" aria-label="Gruppera efter">${[['status','Status'],['activity','Aktivitet']].map(([k,l])=>`<button data-a="tgroup" data-g="${k}" class="${grp===k&&!sel?'on':''}"${sel?' disabled':''}>${l}</button>`).join('')}</div>
+    <select class="in" data-tact="${esc(c.name)}" aria-label="Visa aktivitet"><option value="">Alla aktiviteter</option>${opts.map(a=>`<option value="${esc(a.name)}"${sameAct(sel,a.name)?' selected':''}>${esc(a.name)} · ${a.open.length} öppna</option>`).join('')}${none?`<option value="__none"${sel==='__none'?' selected':''}>Utan aktivitet · ${none.open.length} öppna</option>`:''}</select>
+    ${sel?`<span class="ainfo">${selName?actInfo(c,selName,list):''}<button class="btn sm ghost" data-a="tact" data-c="${esc(c.name)}" data-v="">${I.x} Visa alla</button></span>`:''}</div>`;
+  let body;
+  if(grp==='activity'&&!sel){
+    const firstDue=a=>a.open.reduce((m,i)=>i.due&&(!m||i.due<m)?i.due:m,'')||'9999';
+    const groups=named.filter(a=>a.open.length).sort((a,b)=>firstDue(a).localeCompare(firstDue(b))||a.name.localeCompare(b.name,'sv'));
+    if(none&&none.open.length) groups.push(none);
+    const onlyDone=named.filter(a=>!a.open.length);
+    body=groups.map(a=>`<div class="grp click" data-a="tact" data-c="${esc(c.name)}" data-v="${esc(a.name||'__none')}" title="Visa allt i aktiviteten">${a.name?I.flag:''} ${a.name?esc(a.name):'Utan aktivitet'}<span class="n">${a.open.length}</span>${a.done?`<span class="gx">${a.done} klara</span>`:''}</div>${a.open.sort(byDue).map(i=>itemRow(i,false,true)).join('')}`).join('')||'<div class="empty">Inga öppna åtgärder.</div>';
+    if(onlyDone.length) body+=`<div class="grp">${stIcon(DONE)} Aktiviteter där allt är klart<span class="n">${onlyDone.length}</span></div>${onlyDone.map(a=>`<div class="row" data-a="tact" data-c="${esc(c.name)}" data-v="${esc(a.name)}" role="button" tabindex="0">${I.flag}<span class="t">${esc(a.name)}</span><span class="m">${a.done} klara</span></div>`).join('')}`;
+  }else{
+    const g=STATUSES.map(st=>[st,list.filter(i=>i.status===st).sort(byDue)]);
+    const done=g[2][1].sort((a,b)=>C.doneDate(b).localeCompare(C.doneDate(a))), shown=sel?done:done.slice(0,15);
+    body=g.slice(0,2).map(([st,a])=>a.length?`<div class="grp">${stIcon(st)} ${st}<span class="n">${a.length}</span></div>${a.map(i=>itemRow(i,false,!!selName)).join('')}`:'').join('')+
+      (shown.length?`<div class="grp">${stIcon(DONE)} Klar<span class="n">${done.length}</span></div>${shown.map(i=>itemRow(i,false,!!selName)).join('')}`:'')+
+      (!list.length?`<div class="empty">${selName?`Inga åtgärder i ${esc(selName)} än.`:'Inga åtgärder.'}</div>`:'');
+  }
+  return `${bar}<div class="list">${quickAdd(c.name,selName)}${body}</div>
+    <p class="hint" style="margin-top:14px">Åtgärderna ligger i SharePoint-listan ”${esc(listName(c))}”. Lägg till den som flik i kundens Teams-kanal så kan alla ändra status och aktivitet direkt i Teams. Skriv #aktivitet i snabbfältet för att sätta aktivitet.</p>`;
+}
+/* Kort om en aktivitet: hur mycket som är kvar och när den ligger i kalendern. */
+function actInfo(c,name,list){
+  const open=list.filter(i=>i.status!==DONE).length, done=list.length-open, t=ymd(today());
+  const ev=S.cal.filter(e=>e.client===c.name&&e.kind!=='extern'&&e.status!=='Borttagen'&&sameAct(e.title,name)).sort((a,b)=>((a.end||a.date)<t)-((b.end||b.date)<t)||a.date.localeCompare(b.date))[0];
+  return `<span>${open} öppna · ${done} klara</span>${ev?`<a class="lnk" href="#c-${c.slug}-cal-${ev.date.slice(0,7)}" data-a="actcal" data-id="${esc(ev.id)}" title="Öppna i kalendern">${I.cal} ${esc(ev.end?`${fDM(pYmd(ev.date))}–${fDM(pYmd(ev.end))}`:fD(pYmd(ev.date)))}</a>`:''}`;
 }
 const fsState = c=>S.fs[c.name]||(S.fs[c.name]={stack:[{id:c.id,name:c.name}],q:''});
 function filesList(c){
@@ -1302,7 +1371,7 @@ function calChip(x){
 function calRow(x,c){
   const k=C.kindOf(x.kind), e=x.e, d=pYmd(x.date);
   const when=x.end?`${fDM(d)}–${fDM(pYmd(x.end))}`:`${fD(d)}${x.time?' '+x.time:''}`;
-  const tags=[e?.status==='Ny'?'<span class="tag new">Ny</span>':'',e?.sure==='Preliminärt'?'<span class="tag">prel.</span>':'',e&&originTag(e.origin)?`<span class="tag">${esc(originTag(e.origin))}</span>`:'',e?.taskId?`<span class="tag">${I.check} åtgärd</span>`:'',x.late&&!x.done?'<span class="tag late">försenad</span>':'',x.done?'<span class="tag">klar</span>':''].join('');
+  const tags=[e?.status==='Ny'?'<span class="ctag new">Ny</span>':'',e?.sure==='Preliminärt'?'<span class="ctag">prel.</span>':'',e&&originTag(e.origin)?`<span class="ctag">${esc(originTag(e.origin))}</span>`:'',e?.taskId?`<span class="ctag">${I.check} åtgärd</span>`:'',x.late&&!x.done?'<span class="ctag late">försenad</span>':'',x.done?'<span class="ctag">klar</span>':''].join('');
   const sub=e?(e.angle||e.notes):x.i?.owner?`Ansvarig: ${x.i.owner}`:'';
   return `<div class="crow${x.done?' done':''}" data-a="calopen" data-src="${x.src}" data-id="${esc(x.id)}" style="--k:${k.color}"><span class="cd">${esc(when)}</span><span class="ck"><span class="ckind">${esc(k.label)}${e?.sub?` · ${esc(e.sub)}`:''}</span></span><span class="ct"><b>${esc(x.title)}</b>${tags}${sub?`<span class="sub">${esc(sub.length>180?sub.slice(0,178)+'…':sub)}</span>`:''}</span></div>`;
 }
@@ -1330,7 +1399,7 @@ function calPanel(c){
   const info=[
     c.brief&&c.research?`${I.spark} Claude letar externa händelser varje måndag${ks?.last?` · senast ${esc(fD(new Date(ks.last)))}${ks.added!=null?`, ${ks.added} nya`:''}`:''}`:`<a class="lnk" href="#settings">${I.spark} Lägg in ett underlag om kunden</a> så letar Claude externa händelser varje vecka`,
     c.calFeeds.filter(f=>f.url).length?`${c.calFeeds.filter(f=>f.url).length} ${c.calFeeds.filter(f=>f.url).length===1?'kalenderflöde':'kalenderflöden'}`:'',
-    fresh?`<span class="tag new">${fresh} ${fresh===1?'ny':'nya'} att titta på</span>`:'',
+    fresh?`<span class="ctag new">${fresh} ${fresh===1?'ny':'nya'} att titta på</span>`:'',
     !S.calLoaded?'Hämtar kalendern…':!S.calEv[calEvKey(R)]?'Hämtar möten…':'',
   ].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
   return `<div class="cbar">${monthNav(month,m=>`#c-${c.slug}-cal-${m}`,CALMAX())}${month!==curMonth()?`<a class="btn sm ghost" href="#c-${c.slug}-cal">Idag</a>`:''}
@@ -1374,6 +1443,8 @@ function openCal(e,isNew){
     <div class="pdfrow"><select id="k-task" class="in" style="flex:1"><option value="">Ingen</option>${tasks.map(t=>`<option value="${esc(t.id)}" ${t.id===i.taskId?'selected':''}>${t.status===DONE?'✓ ':''}${esc(t.title)}${t.due?` · ${esc(fDM(pYmd(t.due)))}`:''}</option>`).join('')}</select>
       ${task?`<button class="btn sm ghost" data-a="caltaskopen">Öppna</button>`:isNew?'':`<button class="btn sm" data-a="caltask">${I.plus} Skapa åtgärd</button>`}</div>
     ${i.taskId&&!task?'<p class="hint">Den kopplade åtgärden finns inte längre.</p>':''}
+    ${!isNew&&i.kind!=='extern'&&i.title?(()=>{const at=S.items.filter(x=>x.client===i.client&&sameAct(x.activity,i.title)).sort((a,b)=>(a.status===DONE)-(b.status===DONE)||byDue(a,b)),op=at.filter(x=>x.status!==DONE).length;
+      return `<label class="lbl">Åtgärder i aktiviteten <span class="hint">${at.length?`${op} öppna · ${at.length-op} klara`:''}</span></label>${at.length?`<div class="list dlist">${at.slice(0,6).map(x=>itemRow(x,false,true)).join('')}</div><button class="btn sm ghost" data-a="tact" data-c="${esc(i.client)}" data-v="${esc(i.title)}">${I.flag} Visa ${at.length>6?`alla ${at.length}`:'dem'} i Åtgärder</button>`:`<p class="hint" style="margin:0">Åtgärder med aktiviteten ”${esc(i.title)}” visas här. Skapa åtgärd ovan, eller sätt aktiviteten på en åtgärd.</p>`}`})():''}
     ${src}
   </div>
   <footer>${isNew?`<button class="btn pri" data-a="calsave">Lägg till</button><button class="btn" data-a="dclose">Avbryt</button>`:`<button class="btn danger" data-a="caldel">Ta bort</button><span class="hint sp">Ändringar sparas automatiskt</span>`}</footer>`;
@@ -1406,7 +1477,7 @@ function newCal(client,date,extra){
 }
 async function calTask(e){
   const d=pYmd(e.date), due=ymd(new Date(Math.max(+today(),+addD(d,-3)))), ext=e.kind==='extern';
-  const n=await createItem({title:`${ext?'Nyhetshaka':'Förbered'}: ${e.title}`.slice(0,200),client:e.client,owner:S.me.name,ownerEmail:S.me.email,due,status:TODO,notes:[`Kalendern: ${e.title}, ${fD(d)}`,e.angle,e.url].filter(Boolean).join('\n'),completed:'',meeting:''});
+  const n=await createItem({title:`${ext?'Nyhetshaka':'Förbered'}: ${e.title}`.slice(0,200),client:e.client,owner:S.me.name,ownerEmail:S.me.email,due,status:TODO,notes:[`Kalendern: ${e.title}, ${fD(d)}`,e.angle,e.url].filter(Boolean).join('\n'),completed:'',meeting:'',activity:ext?'':canonAct(e.client,e.title)});
   if(n){await saveCal(e,{taskId:n.id});openCal(e,false)}
 }
 /* ---------- Från Claude-projektet ---------- */
@@ -1432,7 +1503,7 @@ function impResult(){
   if(!ev.length) return `<p class="late">Svaret innehöll inga händelser med datum${x.skipped?` (${x.skipped} saknade datum eller låg för långt bort)`:''}.</p>`;
   const nd=ev.filter(e=>!e.dup).length;
   return `<p><b>${ev.length} ${ev.length===1?'händelse':'händelser'}</b>${ev.length-nd?` · ${ev.length-nd} finns redan`:''}${x.skipped?` · ${x.skipped} kunde inte läsas`:''}</p>
-    <div class="ilist">${ev.map((e,j)=>{const k=C.kindOf(e.kind);return `<label class="irow" style="--k:${k.color}"><input type="checkbox" data-imp="${j}" ${e.dup?'':'checked'}><span class="ckind">${esc(k.label)}${e.sub?` · ${esc(e.sub)}`:''}</span><span class="cd">${esc(e.end?`${fDM(pYmd(e.date))}–${fDM(pYmd(e.end))}`:fD(pYmd(e.date)))}${e.sure==='Preliminärt'?' <span class="tag">prel.</span>':''}</span><span><b>${esc(e.title)}</b>${e.dup?' <span class="tag">finns redan</span>':''}${e.angle||e.notes?`<span class="sub">${esc((e.angle||e.notes).slice(0,200))}</span>`:''}</span></label>`}).join('')}</div>
+    <div class="ilist">${ev.map((e,j)=>{const k=C.kindOf(e.kind);return `<label class="irow" style="--k:${k.color}"><input type="checkbox" data-imp="${j}" ${e.dup?'':'checked'}><span class="ckind">${esc(k.label)}${e.sub?` · ${esc(e.sub)}`:''}</span><span class="cd">${esc(e.end?`${fDM(pYmd(e.date))}–${fDM(pYmd(e.end))}`:fD(pYmd(e.date)))}${e.sure==='Preliminärt'?' <span class="ctag">prel.</span>':''}</span><span><b>${esc(e.title)}</b>${e.dup?' <span class="ctag">finns redan</span>':''}${e.angle||e.notes?`<span class="sub">${esc((e.angle||e.notes).slice(0,200))}</span>`:''}</span></label>`}).join('')}</div>
     <div class="pdfrow"><button class="btn pri" data-a="calimport">Lägg till markerade</button><span class="hint">Du kan ändra eller ta bort dem i kalendern efteråt.</span></div>`;
 }
 async function copyPlain(text,ok){
@@ -1972,8 +2043,10 @@ function previewAgenda(e){
    ÅTGÄRDER
    ============================================================ */
 const DAYWORDS = {son:0,sun:0,man:1,mon:1,tis:2,tue:2,ons:3,wed:3,tor:4,thu:4,fre:5,fri:5,lor:6,sat:6};
-function parseQuick(s){
-  let owner=null, due='';
+function parseQuick(s,client){
+  let owner=null, due='', activity='';
+  const k0=x=>fold(x).replace(/[\s_\-]+/g,'');
+  s=s.replace(/(^|\s)#([\p{L}\p{N}_\-]+)/gu,(m,sp,n)=>{const k=k0(n),known=activitiesFor(client).filter(a=>k0(a).startsWith(k));activity=known.find(a=>k0(a)===k)||(known.length===1?known[0]:'')||n.replace(/_/g,' ');return sp});
   s=s.replace(/(^|\s)@(\S+)/g,(m,sp,n)=>{const k=fold(n);const t=S.cfg.team.find(x=>fold(x.name).split(/\s+/).some(w=>w.startsWith(k))||fold(x.email).startsWith(k));if(t){owner=t;return sp}return m});
   const t=today();
   s=s.replace(/\s+(idag|today|imorgon|i morgon|tomorrow|nästa vecka|next week|(?:mån|tis|ons|tors?|fre|lör|sön)(?:dag)?|mon|tue|wed|thu|fri|sat|sun|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2})\s*$/i,(m,w)=>{
@@ -1983,7 +2056,7 @@ function parseQuick(s){
     else if(f.includes('/')){const [dd,mm]=f.split('/').map(Number);d=new Date(t.getFullYear(),mm-1,dd);if(d<t)d.setFullYear(d.getFullYear()+1)}
     else{const k=DAYWORDS[f.slice(0,3)];if(k!=null)d=addD(t,((k-t.getDay()+7)%7)||7)}
     if(d&&!isNaN(d)){due=ymd(d);return ''}return m});
-  return {title:s.replace(/\s+/g,' ').trim(),owner,due};
+  return {title:s.replace(/\s+/g,' ').trim(),owner,due,activity};
 }
 async function createItem(i){
   try{const n=await api.addItem(i);S.items.push(n);render();toast('Åtgärden är tillagd');return n}
@@ -2014,7 +2087,10 @@ function openDrawer(item,isNew){
       <div><label class="lbl" for="d-client">Kund</label><select id="d-client" class="in">${vis().map(c=>`<option ${c.name===i.client?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div><label class="lbl" for="d-owner">Ansvarig</label><select id="d-owner" class="in"><option value="">Ingen ansvarig</option>${owners.map(t=>`<option ${t.name===i.owner?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
     </div>
-    <label class="lbl" for="d-due">Klart senast</label><input id="d-due" type="date" class="in" value="${esc(i.due)}">
+    <div class="g2">
+      <div><label class="lbl" for="d-act">Aktivitet</label>${S.actCol[cByName(i.client)?.listId]===false?`<input id="d-act" class="in" disabled value="" placeholder="Kolumnen saknas" title="Listan saknar kolumnen Aktivitet och Klientdesk fick inte lägga till den. Be en ägare av webbplatsen öppna Klientdesk en gång, eller lägg till en textkolumn med namnet Activity i listan.">`:`<input id="d-act" class="in" list="d-acts" value="${esc(i.activity||'')}" placeholder="t.ex. Almedalen" autocomplete="off">`}<datalist id="d-acts">${activitiesFor(i.client).map(a=>`<option value="${esc(a)}"></option>`).join('')}</datalist></div>
+      <div><label class="lbl" for="d-due">Klart senast</label><input id="d-due" type="date" class="in" value="${esc(i.due)}"></div>
+    </div>
     <label class="lbl" for="d-notes">Anteckningar</label><textarea id="d-notes" class="in" placeholder="Bakgrund, länkar, vem man frågar…">${esc(i.notes)}</textarea>
     ${i.status===DONE&&C.doneDate(i)?`<p class="hint">Klar ${esc(fD(pYmd(C.doneDate(i))))}</p>`:''}
   </div>
@@ -2090,8 +2166,9 @@ function newMedia(client){
 function closeDrawer(){$('#drawer').classList.remove('open');$('#veil').classList.remove('on');S.dr=null}
 function drawerField(id){
   if(!S.dr) return; const i=S.dr.item, v=$('#'+id).value;
-  const p={'d-title':{title:v.trim()},'d-client':{client:v},'d-due':{due:v},'d-notes':{notes:v},'d-owner':{owner:v,ownerEmail:S.cfg.team.find(t=>t.name===v)?.email||''}}[id];
+  const p={'d-title':{title:v.trim()},'d-client':{client:v},'d-due':{due:v},'d-notes':{notes:v},'d-act':{activity:canonAct(i.client,v)},'d-owner':{owner:v,ownerEmail:S.cfg.team.find(t=>t.name===v)?.email||''}}[id];
   if(!p) return; Object.assign(i,p);
+  if(id==='d-act'&&$('#d-act')) $('#d-act').value=p.activity;
   if(!S.dr.isNew&&(p.title===undefined||p.title)) saveItem(S.dr.orig,p);
 }
 function newItem(client,extra){
@@ -2173,7 +2250,7 @@ document.addEventListener('click',async e=>{
     case 'st': {const i=S.items.find(x=>x.id===id);if(i)saveItem(i,{status:nextStatus(i.status)});break}
     case 'dclose': closeDrawer(); break;
     case 'dst': {const s=t.dataset.s;S.dr.item.status=s;$$('#d-st button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(!S.dr.isNew)saveItem(S.dr.orig,{status:s});break}
-    case 'dsave': {const i=S.dr.item;i.title=$('#d-title').value.trim();i.notes=$('#d-notes').value;if(!i.title){$('#d-title').focus();toast('Ge åtgärden en rubrik',true);break}closeDrawer();await createItem(i);break}
+    case 'dsave': {const i=S.dr.item;i.title=$('#d-title').value.trim();i.notes=$('#d-notes').value;i.activity=canonAct(i.client,$('#d-act')?.value);if(!i.title){$('#d-title').focus();toast('Ge åtgärden en rubrik',true);break}closeDrawer();await createItem(i);break}
     case 'ddel': {if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klicka igen för att ta bort';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Ta bort'}},3500);break}
       const i=S.dr.orig;closeDrawer();S.items=S.items.filter(x=>x!==i);render();try{await api.delItem(i);toast('Borttagen')}catch(err){S.items.push(i);render();toast('Kunde inte ta bort: '+err.message,true)}break}
     case 'week': S.week=pYmd(t.dataset.w); render(); break;
@@ -2231,12 +2308,15 @@ document.addEventListener('click',async e=>{
       r.status='klar';reportChanged(r,true);render();
       if(ok)toast(S.mode==='live'?`Klar. Word-filen ligger i ${c.name} / ${reportFolder()}.`:'Klar. Med Microsoft 365 anslutet sparas den också som Word i kundmappen.');break}
     case 'rreopen': {const r=curReport();if(!r)break;r.status='utkast';reportChanged(r,true);render();break}
+    case 'tgroup': S.tf.group=t.dataset.g; store.set('tgroup',t.dataset.g); render(); break;
+    case 'tact': {const c=cByName(t.dataset.c);if(!c)break;S.tf.act[c.name]=t.dataset.v||'';if(S.dr)closeDrawer();if(S.route.v==='client'&&S.route.slug===c.slug&&S.route.tab==='items')render();else location.hash=`c-${c.slug}-items`;break}
     case 'calview': S.calf.view=t.dataset.v; store.set('calview',t.dataset.v); render(); break;
     case 'calkind': S.calf.hide[t.dataset.k]=!S.calf.hide[t.dataset.k]; store.set('calhide',S.calf.hide); render(); break;
     case 'calnew': {const c=S.route.v==='client'?S.clients.find(x=>x.slug===S.route.slug):null;if(!c)break;
       if(t.classList.contains('cday')&&innerWidth<700){calDay(c,t.dataset.d);break} // på mobilen är staplarna för små att träffa
       $('#modal').classList.remove('open');newCal(c.name,t.dataset.d||'');break}
     case 'calday': {const c=S.clients.find(x=>x.slug===S.route.slug);if(c)calDay(c,t.dataset.d);break}
+    case 'actcal': {const h=t.getAttribute('href').slice(1);if(location.hash.slice(1)!==h)location.hash=h;setTimeout(()=>{const x=calFind('cal',id);if(x)openCal(x)},60);break}
     case 'calopen': {const src=t.dataset.src,x=calFind(src,id);if(!x){toast('Hittar inte händelsen längre',true);break}$('#modal').classList.remove('open');if(src==='cal')openCal(x);else if(src==='item')openDrawer(x);else previewAgenda(x);break}
     case 'calsave': {const i=S.dr?.item;if(!i)break;i.title=$('#k-title').value.trim();i.angle=$('#k-angle').value;i.notes=$('#k-notes').value;i.url=$('#k-url').value.trim();
       if(!i.title){toast('Ge händelsen en rubrik',true);$('#k-title').focus();break}
@@ -2274,6 +2354,7 @@ document.addEventListener('change',e=>{
   if(t.id&&t.id.startsWith('m-')) return mediaField(t.id);
   if(t.id&&t.id.startsWith('d-')) return drawerField(t.id);
   if(t.id&&t.id.startsWith('k-')) return calField(t.id);
+  if(t.dataset.tact!==undefined){S.tf.act[t.dataset.tact]=t.value;render();return}
   if(t.dataset.cfeed){const c=cByName(t.dataset.c),f=c?.calFeeds[+t.dataset.i];if(!f)return;const v=t.value.trim();
     if(t.dataset.cfeed==='url'&&v&&!/^https?:\/\//i.test(v)){toast('Adressen ska börja med https://',true);return}
     f[t.dataset.cfeed]=v;saveCalFeeds(c);return}
@@ -2312,10 +2393,11 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',async e=>{
   const f=e.target.closest('.qa'); if(!f) return; e.preventDefault();
   const inp=f.querySelector('input'), v=inp.value.trim(); if(!v) return;
-  const p=parseQuick(v); if(!p.title) return;
+  const p=parseQuick(v,f.dataset.client); if(!p.title) return;
   const o=p.owner||{name:S.me.name,email:S.me.email}, idq=inp.id;
   inp.value='';
-  await createItem({title:p.title,client:f.dataset.client,owner:o.name,ownerEmail:o.email,due:p.due,status:TODO,notes:'',completed:'',meeting:''});
+  await createItem({title:p.title,client:f.dataset.client,owner:o.name,ownerEmail:o.email,due:p.due,status:TODO,notes:'',completed:'',meeting:'',activity:p.activity||f.dataset.act||''});
+  if((p.activity||f.dataset.act)&&S.actCol[cByName(f.dataset.client)?.listId]===false) toast('Åtgärden sparades utan aktivitet – listan saknar kolumnen Aktivitet. Be en ägare av webbplatsen öppna Klientdesk en gång.',true);
   $('#'+idq)?.focus();
 });
 document.addEventListener('paste',e=>{
