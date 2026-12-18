@@ -309,7 +309,7 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
 .mtb td:nth-child(2) .cn{white-space:nowrap}
 .mtb td.ttl a{color:var(--ink);font-weight:500}
 .mtb td.ttl a:hover{color:var(--acc);text-decoration:underline}
-.mtb td.ttl small{display:block;color:var(--ink3);font-size:13px;margin-top:2px}
+.mtb td.jr{min-width:110px}
 .mtb .nw{white-space:nowrap}
 .mtb tr.gh td{background:var(--side);font-weight:500;font-size:13px;padding:8px 12px}
 .mtb tr.gh td span{color:var(--ink2);font-weight:400;margin-left:8px}
@@ -903,6 +903,8 @@ function demoData(){
     MD('Brightwater Bank',75,'Breakit','Webb','Brightwater öppnar för småföretag','Lansering företagskonto',15000),
     MD('Stadsodling',20,'Fastighetsvärlden','Webb','Taken som blir odlingar','',7000),
   ];
+  // Påhittade journalistnamn; några artiklar saknar namn, som när flödet inte har något.
+  ['Karin Holm','Erik Sandberg','','Maria Lind','Oskar Berg','Anna Wallin','Jonas Ek','Sofia Nyberg','Lena Strand','Maria Lind','Petter Dahl','Karin Holm','Lars Viklund','Anna Wallin','Henrik Sjö','Oskar Berg','Ida Fors'].forEach((n,k)=>{if(media[k])media[k].byline=n});
   const mstate={updated:new Date(Date.now()-17*6e4).toISOString(),feeds:{}};
   const dd=n=>ymd(addD(today(),n)), made=addD(new Date(),-3).toISOString();
   let kn=0; const K=(client,kind,title,date,x={})=>({id:'k'+(++kn),listId:'kl-'+client,client,kind,title,date,end:'',sub:kind==='extern'?'Övrigt':'',notes:'',angle:'',url:'',taskId:'',origin:'Manuell',sure:'Bekräftat',status:'Aktiv',key:'',created:made,...x});
@@ -1297,10 +1299,10 @@ function cMeetings(c){
 
 /* ---------- Publicitet (medietracker) ---------- */
 const PERIODS=[['30','30 dagar'],['month','Månaden'],['quarter','Kvartalet'],['year','I år'],['all','Allt']];
-const SORTS=[['new','Nyast först'],['old','Äldst först'],['reach','Störst räckvidd'],['value','Högst annonsvärde'],['outlet','Medium A–Ö']];
+const SORTS=[['new','Nyast först'],['old','Äldst först'],['reach','Störst räckvidd'],['value','Högst annonsvärde'],['outlet','Medium A–Ö'],['byline','Journalist A–Ö']];
 function periodStart(p){const t=today();return p==='30'?addD(t,-30):p==='month'?new Date(t.getFullYear(),t.getMonth(),1):p==='quarter'?new Date(t.getFullYear(),Math.floor(t.getMonth()/3)*3,1):p==='year'?new Date(t.getFullYear(),0,1):null}
 const inPeriod = a=>{const from=periodStart(S.mf.period);return !from||(!!a.date&&pYmd(a.date)>=from)};
-const MSORT={new:(a,b)=>(b.date||'').localeCompare(a.date||''),old:(a,b)=>(a.date||'').localeCompare(b.date||''),reach:(a,b)=>(+b.reach||0)-(+a.reach||0),value:(a,b)=>(+b.adValue||0)-(+a.adValue||0),outlet:(a,b)=>(a.outlet||'').localeCompare(b.outlet||'','sv')};
+const MSORT={new:(a,b)=>(b.date||'').localeCompare(a.date||''),old:(a,b)=>(a.date||'').localeCompare(b.date||''),reach:(a,b)=>(+b.reach||0)-(+a.reach||0),value:(a,b)=>(+b.adValue||0)-(+a.adValue||0),outlet:(a,b)=>(a.outlet||'').localeCompare(b.outlet||'','sv'),byline:(a,b)=>(!a.byline)-(!b.byline)||(a.byline||'').localeCompare(b.byline||'','sv')||(b.date||'').localeCompare(a.date||'')};
 const reachFor = o=>{if(!o)return 0;const k=fold(o);for(const [n,v] of Object.entries(S.cfg?.reach||{}))if(fold(n)===k)return +v||0;return 0};
 function mediaFigs(list){
   const s=mediaSummary(list), t=MEDIA_TYPES.filter(k=>s.byType[k]).map(k=>`${s.byType[k]} ${k.toLowerCase()}`).join(' · ');
@@ -1320,8 +1322,8 @@ function mediaPanel(c,between){
     <select data-mf="sort" aria-label="Sortering">${SORTS.map(([k,l])=>`<option value="${k}" ${f.sort===k?'selected':''}>${l}</option>`).join('')}</select>
     <div class="seg">${[['none','Lista'],['campaign','Per kampanj'],['month','Per månad']].map(([k,l])=>`<button data-a="mf" data-k="group" data-v="${k}" class="${f.group===k?'on':''}">${l}</button>`).join('')}</div>
     <button class="btn sp" data-a="newmedia"${c?` data-c="${esc(c.name)}"`:''}>${I.plus} Lägg till artikel</button></div>`;
-  const ncol=c?7:8;
-  const row=a=>{const cl=cByName(a.client),d=a.date?pYmd(a.date):null;return `<tr class="click" data-a="mopen" data-id="${esc(a.id)}"><td class="nw">${d?esc(fDM(d)+(d.getFullYear()!==today().getFullYear()?' '+d.getFullYear():'')):'–'}</td>${c?'':`<td><span class="cn"><i class="dot" style="--c:${cl?.color||'var(--line)'}"></i>${esc(a.client)}</span></td>`}<td class="otl">${esc(a.outlet||'–')}<br><span class="ty ${esc(a.type)}">${esc(a.type)}</span></td><td class="ttl">${/^https?:\/\//i.test(a.url||'')?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>`:esc(a.title)}${a.byline?`<small>${esc(a.byline)}</small>`:''}</td><td class="num nw">${a.reach!==''?fReach(a.reach):'<span class="hint">–</span>'}</td><td class="num nw">${a.adValue!==''?fKr(a.adValue):'<span class="hint">–</span>'}</td><td>${esc(a.campaign||'–')}</td><td>${a.pdf?(a.pdf==='demo-pdf'?'<span class="lnk">PDF</span>':`<a class="lnk" href="${esc(a.pdf)}" target="_blank" rel="noopener">PDF</a>`):'<span class="hint">–</span>'}</td></tr>`};
+  const ncol=c?8:9;
+  const row=a=>{const cl=cByName(a.client),d=a.date?pYmd(a.date):null;return `<tr class="click" data-a="mopen" data-id="${esc(a.id)}"><td class="nw">${d?esc(fDM(d)+(d.getFullYear()!==today().getFullYear()?' '+d.getFullYear():'')):'–'}</td>${c?'':`<td><span class="cn"><i class="dot" style="--c:${cl?.color||'var(--line)'}"></i>${esc(a.client)}</span></td>`}<td class="otl">${esc(a.outlet||'–')}<br><span class="ty ${esc(a.type)}">${esc(a.type)}</span></td><td class="jr">${a.byline?esc(a.byline):'<span class="hint">–</span>'}</td><td class="ttl">${/^https?:\/\//i.test(a.url||'')?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>`:esc(a.title)}</td><td class="num nw">${a.reach!==''?fReach(a.reach):'<span class="hint">–</span>'}</td><td class="num nw">${a.adValue!==''?fKr(a.adValue):'<span class="hint">–</span>'}</td><td>${esc(a.campaign||'–')}</td><td>${a.pdf?(a.pdf==='demo-pdf'?'<span class="lnk">PDF</span>':`<a class="lnk" href="${esc(a.pdf)}" target="_blank" rel="noopener">PDF</a>`):'<span class="hint">–</span>'}</td></tr>`};
   let body='';
   if(f.group==='none') body=list.map(row).join('');
   else{
@@ -1332,7 +1334,7 @@ function mediaPanel(c,between){
     body=keys.map(k=>{const m=mediaSummary(groups[k]);return `<tr class="gh"><td colspan="${ncol}">${esc(label(k))}<span>${m.count} ${m.count===1?'artikel':'artiklar'}${m.reach?' · räckvidd '+fReach(m.reach):''}${m.adValue?' · '+fKr(m.adValue):''}</span></td></tr>`+groups[k].map(row).join('')}).join('');
   }
   const hint=c&&!c.feeds.length?`<p class="hint" style="margin-top:14px">Lägg in kundens Retriever-flöden i <a class="lnk" href="#settings">Inställningar</a> så kommer nya artiklar in automatiskt.</p>`:'';
-  return bar+mediaFigs(list)+(between||'')+(list.length?`<div class="scroll"><table class="tbl stack mtb"><thead><tr><th>Datum</th>${c?'':'<th>Kund</th>'}<th>Medium</th><th>Rubrik</th><th>Räckvidd</th><th>Annonsvärde</th><th>Kampanj</th><th>PDF</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty">Inga artiklar i det här urvalet.</div>')+hint;
+  return bar+mediaFigs(list)+(between||'')+(list.length?`<div class="scroll"><table class="tbl stack mtb"><thead><tr><th>Datum</th>${c?'':'<th>Kund</th>'}<th>Medium</th><th>Journalist</th><th>Rubrik</th><th>Räckvidd</th><th>Annonsvärde</th><th>Kampanj</th><th>PDF</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty">Inga artiklar i det här urvalet.</div>')+hint;
 }
 function vMedia(){
   const upd=S.mstate?.updated?new Date(S.mstate.updated):null;
@@ -2107,29 +2109,33 @@ function openMedia(a,isNew){
     <textarea id="m-title" class="in ttl" rows="2" placeholder="Rubrik" aria-label="Rubrik">${esc(i.title)}</textarea>
     ${isNew?`<label class="lbl" for="m-client">Kund</label><select id="m-client" class="in">${vis().map(x=>`<option ${x.name===i.client?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
     <div class="g2"><div><label class="lbl" for="m-outlet">Medium</label><input id="m-outlet" class="in" list="m-outlets" value="${esc(i.outlet)}" placeholder="t.ex. Dagens industri"><datalist id="m-outlets">${outlets.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist></div>
-      <div><label class="lbl" for="m-date">Datum</label><input id="m-date" type="date" class="in" value="${esc(i.date)}"></div></div>
-    <div class="g2"><div><label class="lbl" for="m-type">Webb eller print</label><select id="m-type" class="in">${MEDIA_TYPES.map(t=>`<option ${t===i.type?'selected':''}>${t}</option>`).join('')}</select></div>
-      <div><label class="lbl" for="m-campaign">Kampanj/aktivitet</label><input id="m-campaign" class="in" list="m-camps" value="${esc(i.campaign)}" placeholder="t.ex. Vårkampanj"><datalist id="m-camps">${camps.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist></div></div>
+      <div><label class="lbl" for="m-byline">Journalist</label><input id="m-byline" class="in" list="m-bylines" value="${esc(i.byline||'')}" placeholder="t.ex. Anna Svensson" autocomplete="off"><datalist id="m-bylines">${journalists(i.outlet).map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist></div></div>
+    <div class="g2"><div><label class="lbl" for="m-date">Datum</label><input id="m-date" type="date" class="in" value="${esc(i.date)}"></div>
+      <div><label class="lbl" for="m-type">Webb eller print</label><select id="m-type" class="in">${MEDIA_TYPES.map(t=>`<option ${t===i.type?'selected':''}>${t}</option>`).join('')}</select></div></div>
+    <label class="lbl" for="m-campaign">Kampanj/aktivitet</label><input id="m-campaign" class="in" list="m-camps" value="${esc(i.campaign)}" placeholder="t.ex. Vårkampanj"><datalist id="m-camps">${camps.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>
     <label class="lbl" for="m-url">Länk</label><input id="m-url" type="url" class="in" value="${esc(i.url)}" placeholder="https://…">
     <div class="g2"><div><label class="lbl" for="m-reach">Räckvidd</label><input id="m-reach" class="in" inputmode="numeric" value="${i.reach===''?'':esc(fNum(i.reach))}" placeholder="${def?'Mediets räckvidd: '+esc(fNum(def)):'t.ex. 250 000'}"></div>
       <div><label class="lbl" for="m-value">Annonsvärde (kr)</label><input id="m-value" class="in" inputmode="numeric" value="${i.adValue===''?'':esc(fNum(i.adValue))}" placeholder="från Retriever"></div></div>
     <div id="m-rh">${reachHint(i)}</div>
     <label class="lbl">PDF</label><div class="pdfrow">${i.pdf?(i.pdf==='demo-pdf'?`<span class="posted">${I.check} PDF sparad</span>`:`<a class="lnk" href="${esc(i.pdf)}" target="_blank" rel="noopener">${I.doc} Öppna PDF ${I.ext}</a>`):''}<label class="btn sm">${I.up} ${i.pdf?'Byt PDF':'Ladda upp PDF'}<input id="m-file" type="file" accept="application/pdf,.pdf" hidden></label></div>
     <p class="hint">PDF:en sparas i kundens mapp under Publicitet/${esc((i.date||ymd(today())).slice(0,4))}.</p>
-    ${i.teaser?`<label class="lbl">Ingress</label><p style="margin:0;color:var(--ink2)">${esc(i.teaser)}</p>`:''}${i.byline?`<p class="hint">Skribent: ${esc(i.byline)}</p>`:''}
+    ${i.teaser?`<label class="lbl">Ingress</label><p style="margin:0;color:var(--ink2)">${esc(i.teaser)}</p>`:''}
   </div>
   <footer>${isNew?`<button class="btn pri" data-a="msave">Lägg till artikel</button><button class="btn" data-a="dclose">Avbryt</button>`:`<button class="btn danger" data-a="mdel">Ta bort</button><span class="hint sp">Ändringar sparas automatiskt</span>`}</footer>`;
   $('#drawer').classList.add('open'); $('#veil').classList.add('on');
   setTimeout(()=>{const t=$('#m-title');t.focus();if(!isNew)t.setSelectionRange(t.value.length,t.value.length)},60);
 }
+/* Journalister som redan finns i publiciteten, de som skrivit i samma medium först. */
+const journalists = outlet=>{const k=fold(outlet||''),n={},same=new Set();for(const a of S.media)for(const j of (a.byline||'').split(/,\s*/).filter(Boolean)){n[j]=(n[j]||0)+1;if(k&&fold(a.outlet||'')===k)same.add(j)}return Object.keys(n).sort((x,y)=>same.has(y)-same.has(x)||n[y]-n[x]||x.localeCompare(y,'sv')).slice(0,60)};
 const reachHint = i=>i.outlet&&i.reach!==''&&+i.reach!==reachFor(i.outlet)?`<button class="btn sm ghost lnk" data-a="setreach">Använd ${esc(fNum(i.reach))} som räckvidd för alla artiklar i ${esc(i.outlet)}</button>`:'';
 const toNum = x=>{const t=String(x).replace(/[\s\u00a0]/g,'').replace(',','.');return t===''||!isFinite(+t)?'':Math.round(+t)};
 function mediaField(id){
   if(S.dr?.kind!=='media') return;
   const i=S.dr.item, v=$('#'+id).value;
-  const p={'m-title':{title:v.trim()},'m-client':{client:v},'m-outlet':{outlet:v.trim()},'m-date':{date:v},'m-type':{type:v},'m-campaign':{campaign:v.trim()},'m-url':{url:v.trim()},'m-reach':{reach:toNum(v)},'m-value':{adValue:toNum(v)}}[id];
+  const p={'m-title':{title:v.trim()},'m-client':{client:v},'m-outlet':{outlet:v.trim()},'m-date':{date:v},'m-type':{type:v},'m-campaign':{campaign:v.trim()},'m-url':{url:v.trim()},'m-byline':{byline:v.replace(/\s+/g,' ').trim()},'m-reach':{reach:toNum(v)},'m-value':{adValue:toNum(v)}}[id];
   if(!p) return;
   if(id==='m-outlet'&&i.reach===''&&reachFor(p.outlet)){p.reach=reachFor(p.outlet);$('#m-reach').value=fNum(p.reach)}
+  if(id==='m-outlet'&&$('#m-bylines')) $('#m-bylines').innerHTML=journalists(p.outlet).map(o=>`<option value="${esc(o)}"></option>`).join('');
   Object.assign(i,p);
   if($('#m-rh')) $('#m-rh').innerHTML=reachHint(i);
   if(!S.dr.isNew&&(p.title===undefined||p.title)) saveMedia(S.dr.orig,p);

@@ -95,7 +95,7 @@
     { name: 'AdValue', displayName: 'Annonsvärde (kr)', number: {} },
     { name: 'PdfUrl', displayName: 'PDF', text: {} },
     { name: 'Campaign', displayName: 'Kampanj/aktivitet', text: {} },
-    { name: 'Byline', displayName: 'Skribent', text: {} },
+    { name: 'Byline', displayName: 'Journalist', text: {} },
     { name: 'Teaser', displayName: 'Ingress', text: { allowMultipleLines: true } },
     { name: 'Origin', displayName: 'Källa', text: {} },
     { name: 'ExternalId', displayName: 'Retriever-ID', text: {} },
@@ -130,6 +130,22 @@
   const fNum = n => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   const fReach = n => (+n >= 1e6 ? String(Math.round(+n / 1e5) / 10).replace('.', ',') + '\u00a0milj.' : fNum(n));
   const fKr = n => fNum(n) + '\u00a0kr';
+  /* Journalistens namn ur ett flöde: ”anna@tidning.se (Anna Svensson)” blir Anna Svensson, en ensam e-postadress tas bort,
+     ”Av …”/”By …” plockas bort och flera namn slås ihop med komma. */
+  function cleanByline(v) {
+    const one = x => {
+      let t = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+      const m = t.match(/^[^\s@()]+@[^\s@()]+\s*\((.+)\)$/); if (m) t = m[1].trim();
+      t = t.replace(/^(text|ord) (och|&) (foto|bild)\s*:\s*/i, '');
+      return t.split(/\s*(?:;|\s\|\s|\soch\s|\sand\s|,)\s*/i)
+        .filter(n => !/^(foto|bild|photo)\s*:/i.test(n.trim()))
+        .map(n => n.trim().replace(/^(av|by|text och foto|text)\s*:?\s+/i, '').trim())
+        .filter(n => n && !/^[^\s@]+@[^\s@]+$/.test(n));
+    };
+    const out = [];
+    for (const n of (Array.isArray(v) ? v : [v]).flatMap(one)) if (!out.some(o => o.toLowerCase() === n.toLowerCase())) out.push(n);
+    return out.join(', ').slice(0, 255);
+  }
   function mediaSummary(list) {
     const s = { count: list.length, reach: 0, adValue: 0, byType: {}, campaigns: [] }, camp = {};
     for (const a of list) {
@@ -147,7 +163,7 @@
     const n = articles.length;
     const body = [tb(`Ny publicitet · ${client.name}`, { size: 'Large', weight: 'Bolder' }), tb(n === 1 ? 'En ny artikel har hittats av Retriever.' : `${n} nya artiklar har hittats av Retriever.`, { isSubtle: true, spacing: 'None' })];
     for (const a of articles.slice(0, 10)) {
-      const meta = [a.outlet, a.type, a.date ? fD(pYmd(a.date)) : '', a.reach ? 'räckvidd ' + fReach(a.reach) : ''].filter(Boolean).join(' · ');
+      const meta = [a.outlet, a.byline, a.type, a.date ? fD(pYmd(a.date)) : '', a.reach ? 'räckvidd ' + fReach(a.reach) : ''].filter(Boolean).join(' · ');
       body.push(tb(`**${md(meta)}**`, { spacing: 'Medium' }));
       body.push(tb(/^https:\/\//i.test(a.url || '') ? `[${md(a.title)}](${a.url})` : md(a.title), { spacing: 'None' }));
       if (a.campaign) body.push(tb(md(a.campaign), { isSubtle: true, spacing: 'None' }));
@@ -397,7 +413,8 @@ Svara bara med underlaget.`;
       const types = MEDIA_TYPES.filter(k => m.byType[k]).map(k => `${m.byType[k]} ${k.toLowerCase()}`).join(', ');
       let h = `<p><strong>${esc(plural(m.count, 'artikel', 'artiklar'))}</strong>${m.reach ? ` · räckvidd ${esc(fReach(m.reach))}` : ''}${m.adValue ? ` · annonsvärde ${esc(fKr(m.adValue))}` : ''}${types ? ` · ${esc(types)}` : ''}</p>`;
       if (m.campaigns.length > 1) h += tblHtml(['Kampanj/aktivitet', 'Artiklar', 'Räckvidd', 'Annonsvärde'], m.campaigns.map(c => [esc(c.name), String(c.count), c.reach ? esc(fReach(c.reach)) : '–', c.adValue ? esc(fKr(c.adValue)) : '–']), [1, 2, 3]);
-      h += tblHtml(['Datum', 'Medium', 'Rubrik', 'Räckvidd', 'Annonsvärde'], d.articles.map(a => [esc(a.date ? fDM(pYmd(a.date)) : '–'), `${esc(a.outlet || '–')} (${esc(String(a.type || '').toLowerCase())})`, link(a.url, a.title) + (/^https:\/\//i.test(a.pdf || '') ? ` · ${link(a.pdf, 'PDF')}` : ''), a.reach !== '' && a.reach != null ? esc(fReach(a.reach)) : '–', a.adValue !== '' && a.adValue != null ? esc(fKr(a.adValue)) : '–']), [3, 4], [0]);
+      const jr = d.articles.some(a => a.byline);
+      h += tblHtml(['Datum', 'Medium', ...(jr ? ['Journalist'] : []), 'Rubrik', 'Räckvidd', 'Annonsvärde'], d.articles.map(a => [esc(a.date ? fDM(pYmd(a.date)) : '–'), `${esc(a.outlet || '–')} (${esc(String(a.type || '').toLowerCase())})`, ...(jr ? [esc(a.byline || '–')] : []), link(a.url, a.title) + (/^https:\/\//i.test(a.pdf || '') ? ` · ${link(a.pdf, 'PDF')}` : ''), a.reach !== '' && a.reach != null ? esc(fReach(a.reach)) : '–', a.adValue !== '' && a.adValue != null ? esc(fKr(a.adValue)) : '–']), jr ? [4, 5] : [3, 4], [0]);
       return h;
     }
     if (id === 'next') {
@@ -600,7 +617,7 @@ Svara bara med underlaget.`;
     STATUSES, DAYS, DAYS_LONG, MONTHS, AGENDA_POINTS, DEFAULT_INTRO, DEFAULT_OUTRO,
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
     monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine, upcomingExternal,
-    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard,
+    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline,
     CAL_KINDS, CAL_STORED, EXT_TYPES, CAL_STATUS, CAL_COLUMNS, CAL_SELECT, CAL_FORMAT, calListName, calKind, kindOf, extType, calKey, calSame, calFields, fromCalFields, calPrompt, briefPrompt, parseCalJson, parseIcs, feedMatch,
     REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,

@@ -6,7 +6,7 @@ Projektdesk för Lennox kundarbete, byggd på Microsoft 365.
 - **En sida per kund**: kommande möten, åtgärder, kundens SharePoint-mappar och senast ändrade filer, filsök, kommentarer från Teams och veckouppdateringen.
 - **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna åtgärder, sorterade per aktivitet.
 - **Tid från Fortnox**: tid kvar av månadens timmar per kund och hur mycket var och en har lagt. Siffrorna hämtas från Fortnox varje timme på vardagar och står också i måndagens veckouppdatering.
-- **Publicitet**: en medietracker per kund och en sammanställning för alla kunder, med medium, rubrik, datum, länk, webb/print, räckvidd, annonsvärde, PDF och kampanj. Går att sortera och filtrera på tid, kampanj och typ. Nya artiklar hämtas från Retriever varje timme och aviseras i kundens Teams-kanal.
+- **Publicitet**: en medietracker per kund och en sammanställning för alla kunder, med medium, journalist, rubrik, datum, länk, webb/print, räckvidd, annonsvärde, PDF och kampanj. Går att sortera och filtrera på tid, kampanj och typ, och sortera på journalist. Nya artiklar hämtas från Retriever varje timme och aviseras i kundens Teams-kanal.
 - **Månadsrapport**: en rapport per kund och månad med tid per person från Fortnox, åtgärder som blev klara, möten och publicitet. Den går att redigera direkt i Klientdesk och laddas ner som Word eller PDF. När den markeras som klar sparas den som Word i kundens mapp.
 - **Aktiviteter**: en åtgärd kan märkas med den aktivitet den hör till, t.ex. Almedalen. Då kan du se allt som ska göras för en aktivitet, och måndagens uppdatering sorterar åtgärderna per aktivitet.
 - **Kalender per kund**: möten, åtgärder med datum, planerade aktiviteter ur årsplaner och workshops, kundens egna händelser och externa händelser att känna till eller nyhetshaka på, färgkodade per typ. Claude fyller på varje vecka, och du kan hämta in mer från kundens Claude-projekt.
@@ -178,7 +178,8 @@ Så fungerar det:
 
 | Fält | Varifrån |
 |---|---|
-| Medium, rubrik, datum, länk, webb/print (och skribent, ingress) | Automatiskt från Retriever-flödet |
+| Medium, rubrik, datum, länk, webb/print (och ingress) | Automatiskt från Retriever-flödet |
+| Journalist | Från flödet när det har skribentens namn, annars anges den per artikel. Fältet föreslår journalister som redan finns, de som skrivit i samma medium först. E-postadresser och fotografer tas bort, och flera namn skrivs med komma. |
 | Räckvidd | Från tabellen Räckvidd per medium, eller anges per artikel |
 | Annonsvärde | Anges per artikel (finns i Retriever Monitor) |
 | PDF | Laddas upp per artikel och sparas i kundens mapp under `Publicitet/år`. Spara bara PDF:er enligt ert avtal med Retriever. |
@@ -198,7 +199,7 @@ Under **Månadsrapporter** i menyn ser du alla kunder för en månad, och varje 
    - **Tid**: rapporterade timmar från Fortnox, per person, och hur det står mot månadens timmar.
    - **Genomförda åtgärder**: åtgärder som markerades som klara under månaden.
    - **Möten**: kundens möten i kalendern under månaden.
-   - **Publicitet**: antal artiklar, räckvidd och annonsvärde, per kampanj och per artikel.
+   - **Publicitet**: antal artiklar, räckvidd och annonsvärde, per kampanj och per artikel med medium och journalist.
    - **Nästa steg**: öppna åtgärder och möten som är inplanerade de närmaste 30 dagarna.
 2. **Redigera** genom att klicka i texten. Rubriker, tabeller och listor går att ändra, och verktygsraden har fet, kursiv, mellanrubrik och listor. Avsnitt kan döljas, och du kan lägga till egna avsnitt. Allt sparas automatiskt i SharePoint, så kollegor ser samma rapport.
 3. **Uppdatera siffror** hämtar om allt till de avsnitt du inte har ändrat. **Hämta om** på ett avsnitt bygger om just det avsnittet.

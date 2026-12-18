@@ -28,9 +28,10 @@ export function parseFeed(xml) {
   const j = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', textNodeName: '#text', trimValues: true, parseTagValue: false }).parse(xml);
   let items = j?.rss?.channel?.item ?? j?.['rdf:RDF']?.item ?? j?.feed?.entry ?? [];
   if (!Array.isArray(items)) items = [items];
-  const txt = v => (v == null ? '' : Array.isArray(v) ? txt(v[0]) : typeof v === 'object' ? (v['#text'] ?? v['@href'] ?? '') : String(v));
+  const txt = v => (v == null ? '' : Array.isArray(v) ? txt(v[0]) : typeof v === 'object' ? (v['#text'] ?? v['@href'] ?? (v.name != null ? txt(v.name) : '')) : String(v));
   return items.filter(Boolean).map(it => {
     const g = k => txt(it[k]);
+    const all = k => (Array.isArray(it[k]) ? it[k] : it[k] == null ? [] : [it[k]]).map(v => strip(txt(v))).filter(Boolean);
     const ret = {};
     for (const k of Object.keys(it)) if (/^ret:/i.test(k)) ret[k.slice(4).toLowerCase()] = txt(it[k]);
     const link = g('link');
@@ -40,7 +41,7 @@ export function parseFeed(xml) {
     return {
       extId: g('guid') || link || hash(title + date + outlet),
       title, url: link, outlet, date, type: C.mediaType(ret.mediatype || ''),
-      byline: strip(ret.byline || g('dc:creator') || g('author')),
+      byline: C.cleanByline(ret.byline ? strip(ret.byline) : all('dc:creator').length ? all('dc:creator') : all('author')),
       teaser: strip(ret.dynteaser || g('description') || g('summary')).slice(0, 1000),
       // Finns inte i Retrievers dokumenterade flöde, men läses in om de läggs till:
       reach: pick('reach', 'audience', 'potentialaudience', 'potentialreach', 'circulation'),
