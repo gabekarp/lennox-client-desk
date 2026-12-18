@@ -284,7 +284,8 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 
 ## Snabbkommandon
 
-- **Ny uppgift**: skriv på raden ”Lägg till en uppgift…” och tryck Enter. `@namn` sätter ansvarig. Ett datumord sist sätter datum: `idag`, `imorgon`, en veckodag (`fre`), `nästa vecka`, `21/1` eller `2027-01-21`. `#aktivitet` sätter aktivitet (se Aktiviteter). Exempel: `Skicka medielista till Maria #Almedalen @Elin fre`.
+- **Ny uppgift**: skriv på raden ”Lägg till en uppgift…” och tryck Enter. `@namn` sätter ansvarig, flera `@` ger flera ansvariga (`@Elin @Johan`) och `@ingen` ger ingen ansvarig. Utan `@` blir du ansvarig. Ett datumord sist sätter datum: `idag`, `imorgon`, en veckodag (`fre`), `nästa vecka`, `21/1` eller `2027-01-21`. `#aktivitet` sätter aktivitet (se Aktiviteter). Exempel: `Skicka medielista till Maria #Almedalen @Elin fre`.
+- **Ansvariga**: en uppgift kan ha en, flera eller ingen ansvarig. Öppna uppgiften och klicka på namnen för att välja. Uppgifter du delar med andra syns under **Mina uppgifter**, och måndagens inlägg skriver t.ex. *Elin Berg och Johan Lind* eller *ingen ansvarig*. I SharePoint-listan och Teams-fliken står flera namn med komma i kolumnen Ansvarig, t.ex. `Elin Berg, Johan Lind`.
 - Klicka på ringen för att byta status (Att göra → Pågår → Klar). Klicka på raden för att öppna uppgiften.
 - **⌘K / Ctrl+K** hoppar vart som helst. **C** skapar en uppgift.
 

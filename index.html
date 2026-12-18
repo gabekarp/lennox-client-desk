@@ -129,6 +129,8 @@ h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:400;letter-spacing:-.0
 .st:hover{background:var(--hov)}
 .av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:600;color:#fff;background:var(--c);flex:none;letter-spacing:-.02em}
 .av.no{background:none;border:1.5px dashed var(--ink3)}
+.avs{display:inline-flex;flex:none}.avs .av{box-shadow:0 0 0 2px var(--bg);position:relative}.avs .av+.av{margin-left:-4px}.avs .av:nth-child(1){z-index:3}.avs .av:nth-child(2){z-index:2}.avs .av:nth-child(3){z-index:1}.av.more{background:var(--side);color:var(--ink2);font-size:11px}
+.owners{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.och{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--ink2);font:inherit;font-size:13px;cursor:pointer}.och .av{width:22px;height:22px;font-size:11px;opacity:.45}.och:hover{border-color:var(--ink3)}.och.on{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 8%,var(--bg))}.och.on .av{opacity:1}.owners .hint{font-size:12px;margin-left:2px}
 .qa{display:flex;gap:10px;align-items:center;padding:0 12px;min-height:44px;border-bottom:1px solid var(--line2);color:var(--ink3)}
 .qa input{flex:1;border:0;background:none;height:42px;outline:none;color:var(--ink)}
 .qa input::placeholder{color:var(--ink3)}
@@ -561,6 +563,8 @@ const stIcon = s=>s===DONE
   :s===DOING
   ?'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="var(--amb)" stroke-width="1.6"/><path d="M8 3.6a4.4 4.4 0 010 8.8z" fill="var(--amb)"/></svg>'
   :'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="var(--ink3)" stroke-width="1.6"/></svg>';
+/* Flera ansvariga visas som överlappande avatarer, högst tre och sedan +n. */
+const avs = i=>{const n=C.ownerNames(i);if(!n.length)return av('');if(n.length===1)return av(n[0]);return `<span class="avs" title="${esc(C.andList(n))}">${n.slice(0,3).map(x=>av(x).replace(/ title="[^"]*"/,'')).join('')}${n.length>3?`<span class="av more">+${n.length-3}</span>`:''}</span>`};
 const av = n=>n?`<span class="av" style="--c:${pColor(n)}" title="${esc(n)}">${esc(initials(n))}</span>`:'<span class="av no" title="Ingen ansvarig"></span>';
 const fileTint = n=>{const e=(n.split('.').pop()||'').toLowerCase();return {docx:'#2b579a',doc:'#2b579a',xlsx:'#217346',xls:'#217346',csv:'#217346',pptx:'#c43e1c',ppt:'#c43e1c',pdf:'#c92f2f'}[e]||'var(--ink2)'};
 
@@ -847,6 +851,10 @@ function demoData(){
   items.push(I('Nordkap Energi','Boka buss till platsbesöket','Johan Lind',d(9)),I('Fjällhus Hotell','Skriv pressmeddelande om vårpaketet','Sara Ek',d(10)));
   ACTS['Boka buss till platsbesöket']='Vindparken Storberget'; ACTS['Skriv pressmeddelande om vårpaketet']='Vårpaketet';
   for(const it of items) it.activity=ACTS[it.title]||'';
+  // Några uppgifter med flera ansvariga och en utan.
+  const MULTI={'Utkast till pressmeddelande om nya vindparken':['Gabe Karp','Elin Berg'],'Boka buss till platsbesöket':['Johan Lind','Elin Berg'],'Planera program för influencerresan':['Sara Ek','Gabe Karp','Johan Lind'],'Pressmeddelande om investeringsbeslutet':['Gabe Karp','Elin Berg']};
+  for(const it of items){const m=MULTI[it.title];if(m)Object.assign(it,C.setOwners(m.map(n=>({name:n,email:team.find(t=>t.name===n)?.email||''}))))}
+  {const x=items.find(i=>i.title==='Uppdatera Q&A om vindparken'&&i.status!==DONE)||items.find(i=>i.title==='Förbered Q&A inför medieträningen');if(x)Object.assign(x,{owner:'',ownerEmail:''})}
   const sub=['Avtal och offerter','Strategi','Pressmeddelanden','Medielistor','Mötesanteckningar','Rapporter'];
   const files={'Avtal och offerter':['Signerat avtal 2026.pdf','Offert vårkampanj.docx'],'Strategi':['Kommunikationsstrategi 2027.pptx','Intressentkarta.xlsx','Nyckelbudskap.docx'],'Pressmeddelanden':['Pressmeddelande – nytt initiativ (utkast 3).docx','Pressmeddelande – årsresultat.docx'],'Medielistor':['Nationella medier.xlsx','Fackpress kontakter.xlsx'],'Mötesanteckningar':['Anteckningar kickoff.docx','Sammanfattning workshop.docx'],'Rapporter':['Bevakningsrapport november.pdf','Bevakningsrapport oktober.pdf']};
   const tree={};
@@ -993,7 +1001,7 @@ function mergeClients(folders){
 const vis = ()=>S.clients.filter(c=>!c.hidden);
 const cByName = n=>S.clients.find(c=>c.name===n);
 const agendaFolder = c=>c.agendaFolder||S.cfg.agendaFolder||'Dagordningar';
-const isMine = i=>(S.me.email&&i.ownerEmail===S.me.email)||(!!S.me.name&&i.owner===S.me.name);
+const isMine = i=>(!!S.me.email&&C.ownerEmails(i).includes(S.me.email.toLowerCase()))||(!!S.me.name&&C.ownerNames(i).includes(S.me.name));
 function saveFeeds(c){S.cfg.clients[c.name]={...(S.cfg.clients[c.name]||{}),feeds:c.feeds.filter(f=>f.url).map(f=>({url:f.url,campaign:f.campaign||''}))};saveSoon()}
 function setClientCfg(c,patch){Object.assign(c,patch);S.cfg.clients[c.name]={...(S.cfg.clients[c.name]||{}),...patch};saveSoon()}
 const clientOf = m=>C.clientOf(m,S.clients,S.cfg.meetingMap);
@@ -1141,9 +1149,9 @@ function itemRow(i,showClient,hideAct){
     ${showClient&&c?`<span class="tag"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span>`:''}
     ${i.activity&&!hideAct?`<span class="tag act" title="Aktivitet: ${esc(i.activity)}">${I.flag}${esc(i.activity)}</span>`:''}
     ${i.due?`<span class="m${isLate(i)?' late':''}">${esc(cap(C.dueText(i.due)))}</span>`:''}
-    ${av(i.owner)}</div>`;
+    ${avs(i)}</div>`;
 }
-const quickAdd = (client,act)=>`<form class="qa" data-client="${esc(client||'')}" data-act="${esc(act||'')}">${I.plus}<input id="qa-${slug(client||'alla')}" placeholder="${act?`Lägg till en uppgift i ${esc(act)} … t.ex. ”Medielista @Elin fre”`:'Lägg till en uppgift … prova ”Skicka medielista #Almedalen @Elin fre”'}" autocomplete="off" aria-label="Ny uppgift"></form>`;
+const quickAdd = (client,act)=>`<form class="qa" data-client="${esc(client||'')}" data-act="${esc(act||'')}">${I.plus}<input id="qa-${slug(client||'alla')}" placeholder="${act?`Lägg till en uppgift i ${esc(act)} … t.ex. ”Medielista @Elin fre”`:'Lägg till en uppgift … prova ”Skicka medielista #Almedalen @Elin @Johan fre”'}" autocomplete="off" aria-label="Ny uppgift"></form>`;
 const fig = (n,l,alert)=>`<div class="fig${alert?' alert':''}"><b>${n}</b><span>${l}</span></div>`;
 function agCell(e){
   const c=clientOf(e); if(!c) return '';
@@ -1377,7 +1385,7 @@ function calRow(x,c){
   const k=C.kindOf(x.kind), e=x.e, d=pYmd(x.date);
   const when=x.end?`${fDM(d)}–${fDM(pYmd(x.end))}`:`${fD(d)}${x.time?' '+x.time:''}`;
   const tags=[e?.status==='Ny'?'<span class="ctag new">Ny</span>':'',e?.sure==='Preliminärt'?'<span class="ctag">prel.</span>':'',e&&originTag(e.origin)?`<span class="ctag">${esc(originTag(e.origin))}</span>`:'',e?.taskId?`<span class="ctag">${I.check} uppgift</span>`:'',x.late&&!x.done?'<span class="ctag late">försenad</span>':'',x.done?'<span class="ctag">klar</span>':''].join('');
-  const sub=e?(e.angle||e.notes):x.i?.owner?`Ansvarig: ${x.i.owner}`:'';
+  const sub=e?(e.angle||e.notes):x.i?.owner?`Ansvarig: ${C.ownerText(x.i)}`:'';
   return `<div class="crow${x.done?' done':''}" data-a="calopen" data-src="${x.src}" data-id="${esc(x.id)}" style="--k:${k.color}"><span class="cd">${esc(when)}</span><span class="ck"><span class="ckind">${esc(k.label)}${e?.sub?` · ${esc(e.sub)}`:''}</span></span><span class="ct"><b>${esc(x.title)}</b>${tags}${sub?`<span class="sub">${esc(sub.length>180?sub.slice(0,178)+'…':sub)}</span>`:''}</span></div>`;
 }
 function calGrid(c,list,R){
@@ -2050,10 +2058,10 @@ function previewAgenda(e){
    ============================================================ */
 const DAYWORDS = {son:0,sun:0,man:1,mon:1,tis:2,tue:2,ons:3,wed:3,tor:4,thu:4,fre:5,fri:5,lor:6,sat:6};
 function parseQuick(s,client){
-  let owner=null, due='', activity='';
+  let owner=null, owners=[], none=false, due='', activity='';
   const k0=x=>fold(x).replace(/[\s_\-]+/g,'');
   s=s.replace(/(^|\s)#([\p{L}\p{N}_\-]+)/gu,(m,sp,n)=>{const k=k0(n),known=activitiesFor(client).filter(a=>k0(a).startsWith(k));activity=known.find(a=>k0(a)===k)||(known.length===1?known[0]:'')||n.replace(/_/g,' ');return sp});
-  s=s.replace(/(^|\s)@(\S+)/g,(m,sp,n)=>{const k=fold(n);const t=S.cfg.team.find(x=>fold(x.name).split(/\s+/).some(w=>w.startsWith(k))||fold(x.email).startsWith(k));if(t){owner=t;return sp}return m});
+  s=s.replace(/(^|\s)@(\S+)/g,(m,sp,n)=>{const k=fold(n);if(k==='ingen'||k==='none'){none=true;return sp}const t=S.cfg.team.find(x=>fold(x.name).split(/\s+/).some(w=>w.startsWith(k))||fold(x.email).startsWith(k));if(t){if(!owners.includes(t))owners.push(t);owner=t;return sp}return m});
   const t=today();
   s=s.replace(/\s+(idag|today|imorgon|i morgon|tomorrow|nästa vecka|next week|(?:mån|tis|ons|tors?|fre|lör|sön)(?:dag)?|mon|tue|wed|thu|fri|sat|sun|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2})\s*$/i,(m,w)=>{
     const f=fold(w);let d=null;
@@ -2062,7 +2070,7 @@ function parseQuick(s,client){
     else if(f.includes('/')){const [dd,mm]=f.split('/').map(Number);d=new Date(t.getFullYear(),mm-1,dd);if(d<t)d.setFullYear(d.getFullYear()+1)}
     else{const k=DAYWORDS[f.slice(0,3)];if(k!=null)d=addD(t,((k-t.getDay()+7)%7)||7)}
     if(d&&!isNaN(d)){due=ymd(d);return ''}return m});
-  return {title:s.replace(/\s+/g,' ').trim(),owner,due,activity};
+  return {title:s.replace(/\s+/g,' ').trim(),owner,owners,none,due,activity};
 }
 async function createItem(i){
   try{const n=await api.addItem(i);S.items.push(n);render();toast('Uppgiften är tillagd');return n}
@@ -2082,21 +2090,37 @@ async function saveItem(i,patch){
 const nextStatus = s=>STATUSES[(STATUSES.indexOf(s)+1)%3];
 
 /* ---------- panel ---------- */
+/* Ansvariga: alla i teamet som knappar, plus namn på uppgiften som inte finns i teamet. Ingen vald = ingen ansvarig. */
+function ownerPool(i){
+  const pool=S.cfg.team.map(t=>({name:t.name,email:(t.email||'').toLowerCase()})), em=C.ownerEmails(i);
+  C.ownerNames(i).forEach((n,k)=>{if(!pool.some(t=>t.name===n))pool.push({name:n,email:em[k]||''})});
+  return pool;
+}
+function ownerChips(i){
+  const on=new Set(C.ownerNames(i));
+  return ownerPool(i).map(t=>`<button type="button" class="och${on.has(t.name)?' on':''}" data-a="downer" data-n="${esc(t.name)}" aria-pressed="${on.has(t.name)}">${av(t.name)}${esc(t.name)}</button>`).join('')
+    +`<span class="hint">${on.size?(on.size>1?`${on.size} ansvariga`:''):'Ingen ansvarig'}</span>`;
+}
+function toggleOwner(name){
+  if(!S.dr) return; const i=S.dr.item, pool=ownerPool(i), on=new Set(C.ownerNames(i));
+  on.has(name)?on.delete(name):on.add(name);
+  const p=C.setOwners(pool.filter(t=>on.has(t.name)));
+  Object.assign(i,p); $('#d-owners').innerHTML=ownerChips(i);
+  if(!S.dr.isNew) saveItem(S.dr.orig,p);
+}
 function openDrawer(item,isNew){
   S.dr={item:{...item},isNew,orig:isNew?null:item};
-  const i=S.dr.item, team=S.cfg.team, owners=team.some(t=>t.name===i.owner)||!i.owner?team:[...team,{name:i.owner,email:i.ownerEmail}];
+  const i=S.dr.item;
   $('#drawer').innerHTML=`<header>${isNew?'Ny uppgift':esc(i.client)}<span class="sp"></span><button class="btn ghost" data-a="dclose" aria-label="Stäng">${I.x}</button></header>
   <div class="db">
     <textarea id="d-title" class="in ttl" rows="2" placeholder="Vad behöver göras?" aria-label="Rubrik">${esc(i.title)}</textarea>
     <label class="lbl">Status</label><div class="seg" id="d-st">${STATUSES.map(s=>`<button data-a="dst" data-s="${s}" class="${i.status===s?'on':''}">${stIcon(s)} ${s}</button>`).join('')}</div>
     <div class="g2">
       <div><label class="lbl" for="d-client">Kund</label><select id="d-client" class="in">${vis().map(c=>`<option ${c.name===i.client?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-      <div><label class="lbl" for="d-owner">Ansvarig</label><select id="d-owner" class="in"><option value="">Ingen ansvarig</option>${owners.map(t=>`<option ${t.name===i.owner?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
-    </div>
-    <div class="g2">
-      <div><label class="lbl" for="d-act">Aktivitet</label>${S.actCol[cByName(i.client)?.listId]===false?`<input id="d-act" class="in" disabled value="" placeholder="Kolumnen saknas" title="Listan saknar kolumnen Aktivitet och Klientdesk fick inte lägga till den. Be en ägare av webbplatsen öppna Klientdesk en gång, eller lägg till en textkolumn med namnet Activity i listan.">`:`<input id="d-act" class="in" list="d-acts" value="${esc(i.activity||'')}" placeholder="t.ex. Almedalen" autocomplete="off">`}<datalist id="d-acts">${activitiesFor(i.client).map(a=>`<option value="${esc(a)}"></option>`).join('')}</datalist></div>
       <div><label class="lbl" for="d-due">Klart senast</label><input id="d-due" type="date" class="in" value="${esc(i.due)}"></div>
     </div>
+    <label class="lbl" for="d-act">Aktivitet</label>${S.actCol[cByName(i.client)?.listId]===false?`<input id="d-act" class="in" disabled value="" placeholder="Kolumnen saknas" title="Listan saknar kolumnen Aktivitet och Klientdesk fick inte lägga till den. Be en ägare av webbplatsen öppna Klientdesk en gång, eller lägg till en textkolumn med namnet Activity i listan.">`:`<input id="d-act" class="in" list="d-acts" value="${esc(i.activity||'')}" placeholder="t.ex. Almedalen" autocomplete="off">`}<datalist id="d-acts">${activitiesFor(i.client).map(a=>`<option value="${esc(a)}"></option>`).join('')}</datalist>
+    <label class="lbl">Ansvariga</label><div class="owners" id="d-owners">${ownerChips(i)}</div>
     <label class="lbl" for="d-notes">Anteckningar</label><textarea id="d-notes" class="in" placeholder="Bakgrund, länkar, vem man frågar…">${esc(i.notes)}</textarea>
     ${i.status===DONE&&C.doneDate(i)?`<p class="hint">Klar ${esc(fD(pYmd(C.doneDate(i))))}</p>`:''}
   </div>
@@ -2176,7 +2200,7 @@ function newMedia(client){
 function closeDrawer(){$('#drawer').classList.remove('open');$('#veil').classList.remove('on');S.dr=null}
 function drawerField(id){
   if(!S.dr) return; const i=S.dr.item, v=$('#'+id).value;
-  const p={'d-title':{title:v.trim()},'d-client':{client:v},'d-due':{due:v},'d-notes':{notes:v},'d-act':{activity:canonAct(i.client,v)},'d-owner':{owner:v,ownerEmail:S.cfg.team.find(t=>t.name===v)?.email||''}}[id];
+  const p={'d-title':{title:v.trim()},'d-client':{client:v},'d-due':{due:v},'d-notes':{notes:v},'d-act':{activity:canonAct(i.client,v)}}[id];
   if(!p) return; Object.assign(i,p);
   if(id==='d-act'&&$('#d-act')) $('#d-act').value=p.activity;
   if(!S.dr.isNew&&(p.title===undefined||p.title)) saveItem(S.dr.orig,p);
@@ -2260,6 +2284,7 @@ document.addEventListener('click',async e=>{
     case 'st': {const i=S.items.find(x=>x.id===id);if(i)saveItem(i,{status:nextStatus(i.status)});break}
     case 'dclose': closeDrawer(); break;
     case 'dst': {const s=t.dataset.s;S.dr.item.status=s;$$('#d-st button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(!S.dr.isNew)saveItem(S.dr.orig,{status:s});break}
+    case 'downer': toggleOwner(t.dataset.n); break;
     case 'dsave': {const i=S.dr.item;i.title=$('#d-title').value.trim();i.notes=$('#d-notes').value;i.activity=canonAct(i.client,$('#d-act')?.value);if(!i.title){$('#d-title').focus();toast('Ge uppgiften en rubrik',true);break}closeDrawer();await createItem(i);break}
     case 'ddel': {if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klicka igen för att ta bort';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Ta bort'}},3500);break}
       const i=S.dr.orig;closeDrawer();S.items=S.items.filter(x=>x!==i);render();try{await api.delItem(i);toast('Borttagen')}catch(err){S.items.push(i);render();toast('Kunde inte ta bort: '+err.message,true)}break}
@@ -2404,9 +2429,9 @@ document.addEventListener('submit',async e=>{
   const f=e.target.closest('.qa'); if(!f) return; e.preventDefault();
   const inp=f.querySelector('input'), v=inp.value.trim(); if(!v) return;
   const p=parseQuick(v,f.dataset.client); if(!p.title) return;
-  const o=p.owner||{name:S.me.name,email:S.me.email}, idq=inp.id;
+  const o=C.setOwners(p.none?[]:p.owners.length?p.owners:[{name:S.me.name,email:S.me.email}]), idq=inp.id;
   inp.value='';
-  await createItem({title:p.title,client:f.dataset.client,owner:o.name,ownerEmail:o.email,due:p.due,status:TODO,notes:'',completed:'',meeting:'',activity:p.activity||f.dataset.act||''});
+  await createItem({title:p.title,client:f.dataset.client,owner:o.owner,ownerEmail:o.ownerEmail,due:p.due,status:TODO,notes:'',completed:'',meeting:'',activity:p.activity||f.dataset.act||''});
   if((p.activity||f.dataset.act)&&S.actCol[cByName(f.dataset.client)?.listId]===false) toast('Uppgiften sparades utan aktivitet – listan saknar kolumnen Aktivitet. Be en ägare av webbplatsen öppna Klientdesk en gång.',true);
   $('#'+idq)?.focus();
 });

@@ -39,6 +39,13 @@
     return fDM(d);
   };
   const isLate = (i, now = today()) => i.status !== 'Klar' && !!i.due && pYmd(i.due) < now;
+  /* En uppgift kan ha flera ansvariga eller ingen. I SharePoint står namnen med komma (”Elin Berg, Johan Lind”)
+     och e-postadresserna med semikolon i samma ordning. */
+  const ownerNames = i => [...new Set(String((i && i.owner) || '').split(/\s*[,;]\s*/).map(n => n.trim()).filter(Boolean))];
+  const ownerEmails = i => String((i && i.ownerEmail) || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1];
+  const ownerText = i => andList(ownerNames(i));
+  const setOwners = list => ({ owner: list.map(o => o.name).join(', '), ownerEmail: list.map(o => o.email || '').filter(Boolean).join('; ') });
   const doneDate = i => i.completed || i.modified || '';
   const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || String(a.title).localeCompare(String(b.title), 'sv');
 
@@ -364,8 +371,8 @@ Svara bara med underlaget.`;
       const b = +budget || 0;
       time = { has: !!mm, hours, charge, budget: b, left: b ? b - hours : null, users: Object.values(users).filter(u => u.hours > 0).sort((a, z) => z.hours - a.hours) };
     }
-    const done = (items || []).filter(i => i.status === 'Klar' && inM(doneDate(i))).sort((a, b) => doneDate(a).localeCompare(doneDate(b))).map(i => ({ title: i.title, owner: i.owner || '', date: doneDate(i), activity: i.activity || '' }));
-    const open = (items || []).filter(i => i.status !== 'Klar').sort(byDue).map(i => ({ title: i.title, owner: i.owner || '', due: i.due || '', status: i.status, late: isLate(i, now), activity: i.activity || '' }));
+    const done = (items || []).filter(i => i.status === 'Klar' && inM(doneDate(i))).sort((a, b) => doneDate(a).localeCompare(doneDate(b))).map(i => ({ title: i.title, owner: ownerText(i), date: doneDate(i), activity: i.activity || '' }));
+    const open = (items || []).filter(i => i.status !== 'Klar').sort(byDue).map(i => ({ title: i.title, owner: ownerText(i), due: i.due || '', status: i.status, late: isLate(i, now), activity: i.activity || '' }));
     const meetings = (events || []).slice().sort((a, b) => a.start - b.start).map(e => ({ start: e.start, subject: e.subject }));
     const next = (upcoming || []).filter(e => e.start >= now).sort((a, b) => a.start - b.start).map(e => ({ start: e.start, subject: e.subject }));
     const articles = (media || []).filter(a => inM(a.date)).sort((a, b) => a.date.localeCompare(b.date) || String(a.outlet).localeCompare(String(b.outlet), 'sv'));
@@ -474,7 +481,7 @@ Svara bara med underlaget.`;
       attendees: (e.attendees || []).map(a => a.name).filter(Boolean).join(', '),
       agenda: AGENDA_POINTS.slice(),
       open: (items || []).filter(i => i.status !== 'Klar').sort(byDue).map(i => ({
-        title: i.title, owner: i.owner || '–', status: i.status,
+        title: i.title, owner: ownerText(i) || '–', status: i.status,
         due: i.due ? (isLate(i) ? 'Försenad · ' : '') + fDM(pYmd(i.due)) : '–',
       })),
     };
@@ -537,11 +544,11 @@ Svara bara med underlaget.`;
       let g = groups.find(x => fold(x.name) === fold(name));
       if (!g) groups.push(g = { name, items: [] });
       else if (name && name[0] !== name[0].toLowerCase() && g.name[0] === g.name[0].toLowerCase()) g.name = name; // stor bokstav vinner
-      g.items.push({ title: i.title, owner: i.owner || '', status: i.status, due: i.due, late: isLate(i, now), dueText: i.due ? fD(pYmd(i.due)) : '' });
+      g.items.push({ title: i.title, owner: ownerText(i), status: i.status, due: i.due, late: isLate(i, now), dueText: i.due ? fD(pYmd(i.due)) : '' });
     }
     groups.sort((a, b) => (!a.name) - (!b.name));
     const since = addD(week, -7);
-    const done = items.filter(i => i.status === 'Klar' && doneDate(i) && pYmd(doneDate(i)) >= since).map(i => ({ title: i.title, owner: i.owner, activity: i.activity || '' }));
+    const done = items.filter(i => i.status === 'Klar' && doneDate(i) && pYmd(doneDate(i)) >= since).map(i => ({ title: i.title, owner: ownerText(i), activity: i.activity || '' }));
     return {
       title: `Veckouppdatering · vecka ${wk}`, client: client.name, week: wk, range: range(week),
       intro: fill(intro ?? DEFAULT_INTRO, client.name, wk), outro: fill(outro ?? DEFAULT_OUTRO, client.name, wk),
@@ -560,7 +567,7 @@ Svara bara med underlaget.`;
   }
   const httpsOnly = u => (/^https:\/\//i.test(u || '') ? u : '');
   function updateHtml(u) {
-    const it = i => `<li>${esc(i.title)} – ${i.owner ? esc(i.owner) : 'ingen ansvarig än'}, ${i.late ? `<strong>försenad</strong>, skulle varit klar ${esc(i.dueText)}` : i.due ? `senast ${esc(i.dueText)}` : 'inget datum'}${i.status === 'Pågår' ? ' (pågår)' : ''}</li>`;
+    const it = i => `<li>${esc(i.title)} – ${i.owner ? esc(i.owner) : 'ingen ansvarig'}, ${i.late ? `<strong>försenad</strong>, skulle varit klar ${esc(i.dueText)}` : i.due ? `senast ${esc(i.dueText)}` : 'inget datum'}${i.status === 'Pågår' ? ' (pågår)' : ''}</li>`;
     const named = u.groups.some(g => g.name);
     let h = `<p><strong>${esc(u.title)}</strong> · ${esc(u.client)} · ${esc(u.range)}</p>`;
     if (u.intro) h += `<p>${esc(u.intro)}</p>`;
@@ -587,7 +594,7 @@ Svara bara med underlaget.`;
     const named = u.groups.some(g => g.name);
     for (const g of u.groups) {
       if (named) body.push(tb(g.name ? `Aktivitet: ${md(g.name)}` : 'Övriga uppgifter', { weight: 'Bolder', spacing: 'Medium' }));
-      for (const i of g.items) body.push(tb(`• ${md(i.title)} – ${i.owner ? md(i.owner) : 'ingen ansvarig än'}, ${i.late ? `**försenad**, skulle varit klar ${i.dueText}` : i.due ? `senast ${i.dueText}` : 'inget datum'}${i.status === 'Pågår' ? ' _(pågår)_' : ''}`, { spacing: 'Small', color: i.late ? 'Attention' : 'Default' }));
+      for (const i of g.items) body.push(tb(`• ${md(i.title)} – ${i.owner ? md(i.owner) : 'ingen ansvarig'}, ${i.late ? `**försenad**, skulle varit klar ${i.dueText}` : i.due ? `senast ${i.dueText}` : 'inget datum'}${i.status === 'Pågår' ? ' _(pågår)_' : ''}`, { spacing: 'Small', color: i.late ? 'Attention' : 'Default' }));
     }
     if (u.external && u.external.length) {
       body.push(tb(`På gång externt ${u.externalRange}`, { weight: 'Bolder', spacing: 'Large' }));
@@ -617,7 +624,7 @@ Svara bara med underlaget.`;
     STATUSES, DAYS, DAYS_LONG, MONTHS, AGENDA_POINTS, DEFAULT_INTRO, DEFAULT_OUTRO,
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
     monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine, upcomingExternal,
-    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline,
+    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline, ownerNames, ownerEmails, ownerText, andList, setOwners,
     CAL_KINDS, CAL_STORED, EXT_TYPES, CAL_STATUS, CAL_COLUMNS, CAL_SELECT, CAL_FORMAT, calListName, calKind, kindOf, extType, calKey, calSame, calFields, fromCalFields, calPrompt, briefPrompt, parseCalJson, parseIcs, feedMatch,
     REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,
