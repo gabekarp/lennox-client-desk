@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klientdesk</title>
+<title>Klientdesk · Lennox PR</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f1ed'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' text-anchor='middle' fill='%23141414'%3EL%3C/text%3E%3C/svg%3E">
-<meta name="claude:search" content="Klientdesk: en ljus projektdesk i Linear-stil för kundarbete på en PR-byrå. Visar varje kunds möten, åtgärder, SharePoint-mappar och kommentarer från Teams, med en sammanställning över alla kunder och en sida per kund. Varje måndag skapas en Word-dagordning per möte och en veckouppdatering postas i kundens Teams-kanal. Körs på exempeldata tills Microsoft 365 är anslutet.">
+<meta name="claude:search" content="Klientdesk: en ljus projektdesk i Linear-stil för kundarbete på en PR-byrå. Visar varje kunds möten, uppgifter, SharePoint-mappar och kommentarer från Teams, med en sammanställning över alla kunder och en sida per kund. Varje måndag skapas en Word-dagordning per möte och en veckouppdatering postas i kundens Teams-kanal. Körs på exempeldata tills Microsoft 365 är anslutet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
@@ -28,7 +28,8 @@ h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:400;letter-spacing:-.0
 .app{display:grid;grid-template-columns:248px minmax(0,1fr);height:100vh;height:100dvh}
 .side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:14px 10px 10px;overflow-y:auto}
 .brand{display:flex;align-items:baseline;gap:9px;padding:4px 10px 14px}
-.wm{font-family:Newsreader,Georgia,serif;font-size:23px;letter-spacing:.07em;text-transform:uppercase;line-height:1}
+.wm{font-family:Newsreader,Georgia,serif;font-size:23px;letter-spacing:.07em;text-transform:uppercase;line-height:1;white-space:nowrap}
+.brand .wm{font-size:21px;letter-spacing:.06em}.brand .prod{white-space:nowrap}
 .prod{font-size:13px;color:var(--ink2)}
 .find{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;margin-bottom:10px;border:1px solid var(--line);background:var(--bg);border-radius:8px;color:var(--ink3);cursor:pointer;text-align:left}
 .find kbd{margin-left:auto;font:500 13px Inter,sans-serif;color:var(--ink3)}
@@ -389,7 +390,7 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
   .rbody tr,.rfigs{break-inside:avoid}
   .rfigs div,.rbody th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-/* Aktiviteter på åtgärder */
+/* Aktiviteter på uppgifter */
 .tfbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
 .tfbar select.in{width:auto;min-width:210px;max-width:100%;height:32px;padding-top:0;padding-bottom:0}
 .tfbar .ainfo{font-size:13px;color:var(--ink2);display:inline-flex;gap:6px 12px;flex-wrap:wrap;align-items:center}
@@ -472,8 +473,8 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
   </div>
 </div>
 <div class="veil" id="veil" data-a="closeall"></div>
-<aside class="drawer" id="drawer" aria-label="Åtgärd"></aside>
-<div class="pal" id="pal" data-a="palbg"><div class="pbox" role="dialog" aria-label="Sök eller hoppa till"><input id="palq" placeholder="Sök kunder, vyer och åtgärder…" autocomplete="off"><div class="plist" id="plist"></div></div></div>
+<aside class="drawer" id="drawer" aria-label="Uppgift"></aside>
+<div class="pal" id="pal" data-a="palbg"><div class="pbox" role="dialog" aria-label="Sök eller hoppa till"><input id="palq" placeholder="Sök kunder, vyer och uppgifter…" autocomplete="off"><div class="plist" id="plist"></div></div></div>
 <div class="modal" id="modal" data-a="modalbg"><div class="mbox" id="mbox" role="dialog" aria-label="Förhandsvisning av dagordning"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -622,7 +623,9 @@ const mapItem = x=>({id:x.id,name:x.name,folder:!!x.folder,count:x.folder?.child
 const itemSel = 'id,name,folder,file,size,lastModifiedDateTime,lastModifiedBy,webUrl';
 const fromFields = (x,c)=>{const f=x.fields||{};return {id:String(x.id),listId:c.listId,client:c.name,title:f.Title||'',owner:f.Owner||'',ownerEmail:(f.OwnerEmail||'').toLowerCase(),due:f.Due?ymd(new Date(f.Due)):'',status:STATUSES.includes(f.Status)?f.Status:TODO,notes:f.Notes||'',completed:f.Completed?ymd(new Date(f.Completed)):'',modified:x.lastModifiedDateTime?ymd(new Date(x.lastModifiedDateTime)):'',meeting:f.Meeting||'',activity:f.Activity||''}};
 const toFields = (i,create)=>{const f={Title:i.title,Owner:i.owner||'',OwnerEmail:i.ownerEmail||'',Due:i.due?noonIso(i.due):null,Status:i.status,Notes:i.notes||'',Completed:i.completed?noonIso(i.completed):null,Meeting:i.meeting||'',Activity:i.activity||''};if(S.actCol[i.listId||cByName(i.client)?.listId]===false)delete f.Activity;if(create)for(const k in f)if(f[k]==null||f[k]==='')delete f[k];return f};
-const listName = c=>C.cleanName(`Åtgärder – ${c.name}`).slice(0,100);
+const listName = c=>C.cleanName(`Uppgifter – ${c.name}`).slice(0,100);
+/* Listor som skapades innan åtgärder bytte namn till uppgifter heter ”Åtgärder – Kund”. De hittas ändå. */
+const oldListName = c=>C.cleanName(`Åtgärder – ${c.name}`).slice(0,100);
 
 const live = {
   async me(){const m=await g('/me?$select=displayName,mail,userPrincipalName');return {name:m.displayName||'',email:(m.mail||m.userPrincipalName||'').toLowerCase()}},
@@ -664,7 +667,7 @@ const live = {
   async ensureList(c){
     if(c.listId) return c.listId;
     S.allLists||=await gAll(`/sites/${S.site.id}/lists?$select=id,displayName,webUrl`);
-    let l=S.allLists.find(x=>x.displayName===listName(c));
+    let l=S.allLists.find(x=>x.displayName===listName(c))||S.allLists.find(x=>x.displayName===oldListName(c));
     if(!l){l=await g(`/sites/${S.site.id}/lists`,{method:'POST',body:{displayName:listName(c),list:{template:'genericList'},columns:LIST_COLUMNS}});S.allLists.push(l);S.actCol[l.id]=true}
     setClientCfg(c,{listId:l.id,listUrl:l.webUrl}); return l.id;
   },
@@ -860,8 +863,8 @@ function demoData(){
       {id:'r3',author:'Sara Ek',at:new Date(+postAt+2*36e5),text:'Anders skickar detaljerna om vårpaketet på onsdag.',webUrl:''}]},
   };
   const cfg={version:2,agendaFolder:'Mötesanteckningar/Dagordningar',team,meetingMap:{},intro:C.DEFAULT_INTRO,outro:C.DEFAULT_OUTRO,
-    clients:{'Nordkap Energi':{fortnox:['1001'],budget:40,domains:['nordkap.example'],keywords:['nordkap'],teamId:'t1',channelId:'c1',dest:'Lennox › Nordkap Energi',webhook:'https://exempel.invalid/webhook-1',listId:'l-Nordkap Energi',listUrl:''},
-      'Fjällhus Hotell':{fortnox:['1002'],budget:20,domains:['fjallhus.example'],keywords:['fjällhus'],teamId:'t1',channelId:'c2',dest:'Lennox › Fjällhus Hotell',webhook:'https://exempel.invalid/webhook-2',listId:'l-Fjällhus Hotell'},
+    clients:{'Nordkap Energi':{fortnox:['1001'],budget:40,domains:['nordkap.example'],keywords:['nordkap'],teamId:'t1',channelId:'c1',dest:'Lennox PR › Nordkap Energi',webhook:'https://exempel.invalid/webhook-1',listId:'l-Nordkap Energi',listUrl:''},
+      'Fjällhus Hotell':{fortnox:['1002'],budget:20,domains:['fjallhus.example'],keywords:['fjällhus'],teamId:'t1',channelId:'c2',dest:'Lennox PR › Fjällhus Hotell',webhook:'https://exempel.invalid/webhook-2',listId:'l-Fjällhus Hotell'},
       'Brightwater Bank':{fortnox:['1003'],budget:30,domains:['brightwater.example'],keywords:['brightwater'],listId:'l-Brightwater Bank'},
       'Stadsodling':{keywords:['stadsodling'],listId:'l-Stadsodling'}},
     reach:{'Dagens industri':280000,'Svenska Dagbladet':640000,'Dagens Nyheter':1100000,'Breakit':95000,'Ny Teknik':210000,'Resumé':55000,'Aftonbladet':2300000,'Göteborgs-Posten':390000,'Sveriges Radio Ekot':1000000,'Travel News':40000,'Fastighetsvärlden':60000}};
@@ -932,7 +935,7 @@ function demoData(){
   ];
   const lastMon=addD(m,today()>=m?0:-7); lastMon.setHours(5,40);
   const kstate={updated:new Date(new Date().setHours(5,12,0,0)).toISOString(),claudeAt:lastMon.toISOString(),clients:{'Nordkap Energi':{last:lastMon.toISOString(),added:3},'Fjällhus Hotell':{last:lastMon.toISOString(),added:2},'Brightwater Bank':{last:lastMon.toISOString(),added:1}},feeds:{'https://data.riksdagen.se/kalender/?exempel':{checked:new Date(new Date().setHours(5,12,0,0)).toISOString(),total:46,matched:3}}};
-  return {cal,kstate,reports:{},media,mstate,tid,cfg,clients,tree,events:ev,items,agendas:{},comments,state,teams:[{id:'t1',name:'Lennox',channels:[{id:'c0',name:'Allmänt'},{id:'c1',name:'Nordkap Energi'},{id:'c2',name:'Fjällhus Hotell'},{id:'c3',name:'Brightwater Bank'}]}]};
+  return {cal,kstate,reports:{},media,mstate,tid,cfg,clients,tree,events:ev,items,agendas:{},comments,state,teams:[{id:'t1',name:'Lennox PR',channels:[{id:'c0',name:'Allmänt'},{id:'c1',name:'Nordkap Energi'},{id:'c2',name:'Fjällhus Hotell'},{id:'c3',name:'Brightwater Bank'}]}]};
 }
 const demo = {
   async me(){return {name:'Gabe Karp',email:'gabe@lennox.example'}},
@@ -1087,11 +1090,11 @@ function renderSide(){
   const on=k=>r.v===k?' class="on"':'';
   const mine=open.filter(isMine).length;
   $('#side').innerHTML=`
-    <div class="brand"><span class="wm">Lennox</span><span class="prod">Klientdesk</span></div>
+    <div class="brand"><span class="wm">Lennox PR</span><span class="prod">Klientdesk</span></div>
     <button class="find" data-a="pal">${I.search}<span>Sök eller hoppa till…</span><kbd>⌘K</kbd></button>
     <nav class="nav">
       <a href="#overview"${on('overview')}>${I.grid}<span>Alla kunder</span><span class="n">${open.length||''}</span></a>
-      <a href="#mine"${on('mine')}>${I.user}<span>Mina åtgärder</span><span class="n">${mine||''}</span></a>
+      <a href="#mine"${on('mine')}>${I.user}<span>Mina uppgifter</span><span class="n">${mine||''}</span></a>
       <a href="#media"${on('media')}>${I.news}<span>Publicitet</span><span class="n">${S.mediaLoaded?(S.media.filter(a=>a.date&&pYmd(a.date)>=addD(today(),-7)).length||''):''}</span></a>
       <a href="#reports"${on('reports')}>${I.report}<span>Månadsrapporter</span></a>
       <a href="#monday"${on('monday')}>${I.send}<span>Måndagsuppdatering</span>${today().getDay()===1?'<span class="n" style="color:var(--acc)">Idag</span>':''}</a>
@@ -1106,20 +1109,20 @@ function renderSide(){
 function crumbs(){
   const r=S.route;
   if(r.v==='client'){const c=S.clients.find(x=>x.slug===r.slug);return `<a href="#overview">Alla kunder</a><span>›</span><b>${esc(c?.name||'')}</b>`}
-  return `<b>${{overview:'Alla kunder',mine:'Mina åtgärder',monday:'Måndagsuppdatering',media:'Publicitet',reports:'Månadsrapporter',settings:'Inställningar'}[r.v]||''}</b>`;
+  return `<b>${{overview:'Alla kunder',mine:'Mina uppgifter',monday:'Måndagsuppdatering',media:'Publicitet',reports:'Månadsrapporter',settings:'Inställningar'}[r.v]||''}</b>`;
 }
 function renderTop(){
   const c=S.route.v==='client'?S.clients.find(x=>x.slug===S.route.slug):null;
   $('#top').innerHTML=`<button class="btn ghost menu" data-a="menu" aria-label="Öppna menyn">${I.menu}</button>
     <div class="crumbs">${S.mode==='signin'?'':crumbs()}</div>
-    <div class="act">${S.mode==='signin'||S.route.v==='settings'?'':`<button class="btn ghost" data-a="refresh" title="Hämta om från Microsoft 365" aria-label="Uppdatera">${I.refresh}</button><button class="btn" data-a="new"${c?` data-client="${esc(c.name)}"`:''}>${I.plus}<span>Ny åtgärd</span></button>`}</div>`;
+    <div class="act">${S.mode==='signin'||S.route.v==='settings'?'':`<button class="btn ghost" data-a="refresh" title="Hämta om från Microsoft 365" aria-label="Uppdatera">${I.refresh}</button><button class="btn" data-a="new"${c?` data-client="${esc(c.name)}"`:''}>${I.plus}<span>Ny uppgift</span></button>`}</div>`;
 }
 function renderBanner(){
   $('#banner').innerHTML=S.mode==='demo'?`<div class="demo"><span><b>Exempeldata.</b> Kunder, möten och personer här är påhittade så att du kan prova desken.</span><a href="#settings">Anslut Microsoft 365 →</a></div>`:'';
 }
 
 /* ---------- delade delar ---------- */
-/* Aktiviteter som finns hos kunden: på åtgärder, aktiviteter och kampanjer i kalendern och kampanjer i medietrackern. */
+/* Aktiviteter som finns hos kunden: på uppgifter, aktiviteter och kampanjer i kalendern och kampanjer i medietrackern. */
 function activitiesFor(client){
   const m=new Map(), add=n=>{n=String(n||'').replace(/\s+/g,' ').trim();if(!n)return;const k=fold(n),cur=m.get(k);if(!cur||(cur[0]===cur[0].toLowerCase()&&n[0]!==n[0].toLowerCase()))m.set(k,n)};
   S.items.filter(i=>i.client===client).forEach(i=>add(i.activity));
@@ -1140,7 +1143,7 @@ function itemRow(i,showClient,hideAct){
     ${i.due?`<span class="m${isLate(i)?' late':''}">${esc(cap(C.dueText(i.due)))}</span>`:''}
     ${av(i.owner)}</div>`;
 }
-const quickAdd = (client,act)=>`<form class="qa" data-client="${esc(client||'')}" data-act="${esc(act||'')}">${I.plus}<input id="qa-${slug(client||'alla')}" placeholder="${act?`Lägg till en åtgärd i ${esc(act)} … t.ex. ”Medielista @Elin fre”`:'Lägg till en åtgärd … prova ”Skicka medielista #Almedalen @Elin fre”'}" autocomplete="off" aria-label="Ny åtgärd"></form>`;
+const quickAdd = (client,act)=>`<form class="qa" data-client="${esc(client||'')}" data-act="${esc(act||'')}">${I.plus}<input id="qa-${slug(client||'alla')}" placeholder="${act?`Lägg till en uppgift i ${esc(act)} … t.ex. ”Medielista @Elin fre”`:'Lägg till en uppgift … prova ”Skicka medielista #Almedalen @Elin fre”'}" autocomplete="off" aria-label="Ny uppgift"></form>`;
 const fig = (n,l,alert)=>`<div class="fig${alert?' alert':''}"><b>${n}</b><span>${l}</span></div>`;
 function agCell(e){
   const c=clientOf(e); if(!c) return '';
@@ -1171,26 +1174,26 @@ function vOverview(){
   const now=new Date(), up=[...ev,...weekEv(addD(m,7))].filter(e=>e.end>now);
   return `<div class="wrap">
     <div class="ph"><div><h1>Alla kunder</h1><p>${weekLabel(m)}</p></div></div>
-    <div class="figs">${fig(cl.length,'kunder')}${fig(ev.filter(e=>clientOf(e)).length,'kundmöten den här veckan')}${fig(open.length,'öppna åtgärder')}${fig(late.length,'försenade',late.length>0)}</div>
+    <div class="figs">${fig(cl.length,'kunder')}${fig(ev.filter(e=>clientOf(e)).length,'kundmöten den här veckan')}${fig(open.length,'öppna uppgifter')}${fig(late.length,'försenade',late.length>0)}</div>
     ${weekStrip(m)}
     <div class="sh"><h2>Kunder</h2></div>
     <table class="tbl stack"><thead><tr><th>Kund</th><th>Möten i veckan</th><th>Öppna</th><th>Försenade</th><th>Tid i ${C.monthName(new Date())}</th><th>Kommentarer i Teams</th><th>Veckouppdatering</th></tr></thead><tbody>
     ${cl.map(c=>{const o=open.filter(i=>i.client===c.name),l=o.filter(i=>isLate(i)).length,mc=ev.filter(e=>clientOf(e)===c).length,cc=comCount(c),r=run(m)?.clients?.[c.name];
       return `<tr class="click" data-a="go" data-h="#c-${c.slug}"><td><span class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span></td><td class="num">${mc}</td><td class="num">${o.length}</td><td class="num${l?' late':''}">${l||'–'}</td><td>${timeCell(c)}</td><td class="num">${!c.teamId?'<span class="hint">Ingen kanal</span>':cc==null?'<span class="hint">…</span>':cc}</td><td>${r?.posted?`<span class="pill on">${I.check} ${esc(fD(new Date(r.at)))}</span>`:c.webhook?`<span class="hint">${esc(fD(nextRun()))} ${CD.mondayTime}</span>`:'<span class="hint">Inte kopplad</span>'}</td></tr>`}).join('')}
     </tbody></table>
-    <div class="sh"><h2>Öppna åtgärder</h2><div class="sp seg" role="tablist">${[['all','Alla',open.length],['mine','Mina',open.filter(isMine).length],['late','Försenade',late.length]].map(([k,l,n])=>`<button data-a="filter" data-f="${k}" class="${S.filter===k?'on':''}">${l} <span class="n">${n}</span></button>`).join('')}</div></div>
+    <div class="sh"><h2>Öppna uppgifter</h2><div class="sp seg" role="tablist">${[['all','Alla',open.length],['mine','Mina',open.filter(isMine).length],['late','Försenade',late.length]].map(([k,l,n])=>`<button data-a="filter" data-f="${k}" class="${S.filter===k?'on':''}">${l} <span class="n">${n}</span></button>`).join('')}</div></div>
     <div class="list">${cl.map(c=>{const l=list.filter(i=>i.client===c.name).sort(byDue);return l.length?`<div class="grp"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}<span class="n">${l.length}</span></div>${l.map(i=>itemRow(i)).join('')}`:''}).join('')||'<div class="empty">Inget här. Snyggt.</div>'}</div>
   </div>`;
 }
 
-/* ---------- Mina åtgärder ---------- */
+/* ---------- Mina uppgifter ---------- */
 function vMine(){
   const names=new Set(vis().map(c=>c.name)), t=today(), wk=addD(monday(t),7);
   const mine=S.items.filter(i=>i.status!==DONE&&isMine(i)&&names.has(i.client)).sort(byDue);
   const g=[['Försenade',mine.filter(i=>isLate(i))],['Den här veckan',mine.filter(i=>i.due&&!isLate(i)&&pYmd(i.due)<wk)],['Senare',mine.filter(i=>i.due&&pYmd(i.due)>=wk)],['Inget datum',mine.filter(i=>!i.due)]];
   const nc=new Set(mine.map(i=>i.client)).size;
-  return `<div class="wrap"><div class="ph"><div><h1>Mina åtgärder</h1><p>${mine.length} öppna hos ${nc} ${nc===1?'kund':'kunder'}</p></div></div>
-    <div class="list">${g.filter(x=>x[1].length).map(([l,a])=>`<div class="grp">${l}<span class="n">${a.length}</span></div>${a.map(i=>itemRow(i,true)).join('')}`).join('')||'<div class="empty">Inget är tilldelat dig. Lägg till med ”Ny åtgärd”.</div>'}</div></div>`;
+  return `<div class="wrap"><div class="ph"><div><h1>Mina uppgifter</h1><p>${mine.length} öppna hos ${nc} ${nc===1?'kund':'kunder'}</p></div></div>
+    <div class="list">${g.filter(x=>x[1].length).map(([l,a])=>`<div class="grp">${l}<span class="n">${a.length}</span></div>${a.map(i=>itemRow(i,true)).join('')}`).join('')||'<div class="empty">Inget är tilldelat dig. Lägg till med ”Ny uppgift”.</div>'}</div></div>`;
 }
 
 /* ---------- Kundsida ---------- */
@@ -1198,7 +1201,7 @@ function vClient(){
   const c=S.clients.find(x=>x.slug===S.route.slug);
   if(!c) return `<div class="wrap"><div class="box">Den kunden finns inte i kundmappen. <a class="lnk" href="#overview">Tillbaka till alla kunder</a></div></div>`;
   const tab=S.route.tab, items=S.items.filter(i=>i.client===c.name), open=items.filter(i=>i.status!==DONE);
-  const tabs=[['overview','Översikt'],['items',`Åtgärder <span class="n">${open.length||''}</span>`],['files','Filer'],['meetings','Möten'],['cal','Kalender'],['media','Publicitet'],['update','Veckouppdatering'],['report','Månadsrapport']];
+  const tabs=[['overview','Översikt'],['items',`Uppgifter <span class="n">${open.length||''}</span>`],['files','Filer'],['meetings','Möten'],['cal','Kalender'],['media','Publicitet'],['update','Veckouppdatering'],['report','Månadsrapport']];
   let body='';
   if(tab==='items') body=cItems(c,items);
   else if(tab==='files') body=cFiles(c);
@@ -1211,7 +1214,7 @@ function vClient(){
   const live=S.mode==='live';
   return `<div class="wrap">
     <div class="ch"><i class="dot big" style="--c:${c.color}"></i><div><h1>${esc(c.name)}</h1>
-      <div class="meta"><span class="dest">${I.teams} ${c.teamId?esc(c.dest||'Teams-kanal'):'Ingen Teams-kanal vald'}</span>${c.domains.length?`<span>${esc(c.domains.join(', '))}</span>`:''}${live&&c.webUrl?`<a class="lnk" href="${esc(c.webUrl)}" target="_blank" rel="noopener">Mappen i SharePoint ${I.ext}</a>`:''}${live&&c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">Åtgärdslistan ${I.ext}</a>`:''}</div></div></div>
+      <div class="meta"><span class="dest">${I.teams} ${c.teamId?esc(c.dest||'Teams-kanal'):'Ingen Teams-kanal vald'}</span>${c.domains.length?`<span>${esc(c.domains.join(', '))}</span>`:''}${live&&c.webUrl?`<a class="lnk" href="${esc(c.webUrl)}" target="_blank" rel="noopener">Mappen i SharePoint ${I.ext}</a>`:''}${live&&c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">Uppgiftslistan ${I.ext}</a>`:''}</div></div></div>
     <nav class="tabs">${tabs.map(([k,l])=>`<a href="#c-${c.slug}${k==='overview'?'':'-'+k}" class="${tab===k?'on':''}">${l}</a>`).join('')}</nav>
     ${body}</div>`;
 }
@@ -1219,7 +1222,7 @@ function cOverview(c,open){
   const m=monday(today()), now=new Date(), ev=[...weekEv(m),...weekEv(addD(m,7))].filter(e=>clientOf(e)===c&&e.end>now).slice(0,5);
   return `<div class="two"><div>
     <div class="blk"><h3>Kommande möten</h3><div class="list">${ev.map(e=>meetRow(e)).join('')||'<div class="empty">Inga möten de närmaste två veckorna.</div>'}</div></div>
-    <div class="blk"><h3>Öppna åtgärder <a class="lnk sp" href="#c-${c.slug}-items" style="font:500 13px Inter,sans-serif">Visa alla</a></h3><div class="list">${quickAdd(c.name)}${open.sort(byDue).map(i=>itemRow(i)).join('')||'<div class="empty">Inga öppna åtgärder.</div>'}</div></div>
+    <div class="blk"><h3>Öppna uppgifter <a class="lnk sp" href="#c-${c.slug}-items" style="font:500 13px Inter,sans-serif">Visa alla</a></h3><div class="list">${quickAdd(c.name)}${open.sort(byDue).map(i=>itemRow(i)).join('')||'<div class="empty">Inga öppna uppgifter.</div>'}</div></div>
   </div><div>
     ${timeBlock(c)}
     <div class="blk"><h3>Från Teams</h3><div class="list" id="ccom">${commentsHtml(c)}</div></div>
@@ -1234,7 +1237,7 @@ function commentsHtml(c){
   if(x==='err') return '<div class="empty">Kunde inte läsa kanalen. Kontrollera att du är medlem och att behörigheten ChannelMessage.Read.All är godkänd.</div>';
   if(!x?.post) return '<div class="empty">Ingen veckouppdatering i kanalen än.</div>';
   const head=`<div class="cpost">${I.teams}<span>Veckouppdatering${x.post.week?' vecka '+esc(x.post.week):''} · postad ${esc(fD(x.post.at))} ${fT(x.post.at)}</span>${x.post.webUrl?`<a class="lnk sp" href="${esc(x.post.webUrl)}" target="_blank" rel="noopener">Öppna i Teams ${I.ext}</a>`:''}</div>`;
-  return head+(x.replies.map(r=>`<div class="cm">${av(r.author)}<div style="flex:1"><span class="who">${esc(r.author)}</span> <span class="hint">${esc(fD(r.at))} ${fT(r.at)}</span><p>${esc(r.text)}</p><button class="btn sm" data-a="c2i" data-c="${esc(c.name)}" data-id="${esc(r.id)}">${I.plus} Gör till åtgärd</button></div></div>`).join('')||'<div class="empty">Inga kommentarer än.</div>');
+  return head+(x.replies.map(r=>`<div class="cm">${av(r.author)}<div style="flex:1"><span class="who">${esc(r.author)}</span> <span class="hint">${esc(fD(r.at))} ${fT(r.at)}</span><p>${esc(r.text)}</p><button class="btn sm" data-a="c2i" data-c="${esc(c.name)}" data-id="${esc(r.id)}">${I.plus} Gör till uppgift</button></div></div>`).join('')||'<div class="empty">Inga kommentarer än.</div>');
 }
 const foldList = (c,f)=>f.map(x=>`<a class="fl f" href="#c-${c.slug}-files" data-a="fsgo" data-c="${esc(c.name)}" data-id="${esc(x.id)}" data-n="${esc(x.name)}">${I.folder}<span class="nm">${esc(x.name)}</span><span class="m">${x.count??''}</span></a>`).join('')||'<div class="empty">Inga undermappar.</div>';
 function fileRow(x,c,showPath){
@@ -1261,17 +1264,17 @@ function cItems(c,items){
     const groups=named.filter(a=>a.open.length).sort((a,b)=>firstDue(a).localeCompare(firstDue(b))||a.name.localeCompare(b.name,'sv'));
     if(none&&none.open.length) groups.push(none);
     const onlyDone=named.filter(a=>!a.open.length);
-    body=groups.map(a=>`<div class="grp click" data-a="tact" data-c="${esc(c.name)}" data-v="${esc(a.name||'__none')}" title="Visa allt i aktiviteten">${a.name?I.flag:''} ${a.name?esc(a.name):'Utan aktivitet'}<span class="n">${a.open.length}</span>${a.done?`<span class="gx">${a.done} klara</span>`:''}</div>${a.open.sort(byDue).map(i=>itemRow(i,false,true)).join('')}`).join('')||'<div class="empty">Inga öppna åtgärder.</div>';
+    body=groups.map(a=>`<div class="grp click" data-a="tact" data-c="${esc(c.name)}" data-v="${esc(a.name||'__none')}" title="Visa allt i aktiviteten">${a.name?I.flag:''} ${a.name?esc(a.name):'Utan aktivitet'}<span class="n">${a.open.length}</span>${a.done?`<span class="gx">${a.done} klara</span>`:''}</div>${a.open.sort(byDue).map(i=>itemRow(i,false,true)).join('')}`).join('')||'<div class="empty">Inga öppna uppgifter.</div>';
     if(onlyDone.length) body+=`<div class="grp">${stIcon(DONE)} Aktiviteter där allt är klart<span class="n">${onlyDone.length}</span></div>${onlyDone.map(a=>`<div class="row" data-a="tact" data-c="${esc(c.name)}" data-v="${esc(a.name)}" role="button" tabindex="0">${I.flag}<span class="t">${esc(a.name)}</span><span class="m">${a.done} klara</span></div>`).join('')}`;
   }else{
     const g=STATUSES.map(st=>[st,list.filter(i=>i.status===st).sort(byDue)]);
     const done=g[2][1].sort((a,b)=>C.doneDate(b).localeCompare(C.doneDate(a))), shown=sel?done:done.slice(0,15);
     body=g.slice(0,2).map(([st,a])=>a.length?`<div class="grp">${stIcon(st)} ${st}<span class="n">${a.length}</span></div>${a.map(i=>itemRow(i,false,!!selName)).join('')}`:'').join('')+
       (shown.length?`<div class="grp">${stIcon(DONE)} Klar<span class="n">${done.length}</span></div>${shown.map(i=>itemRow(i,false,!!selName)).join('')}`:'')+
-      (!list.length?`<div class="empty">${selName?`Inga åtgärder i ${esc(selName)} än.`:'Inga åtgärder.'}</div>`:'');
+      (!list.length?`<div class="empty">${selName?`Inga uppgifter i ${esc(selName)} än.`:'Inga uppgifter.'}</div>`:'');
   }
   return `${bar}<div class="list">${quickAdd(c.name,selName)}${body}</div>
-    <p class="hint" style="margin-top:14px">Åtgärderna ligger i SharePoint-listan ”${esc(listName(c))}”. Lägg till den som flik i kundens Teams-kanal så kan alla ändra status och aktivitet direkt i Teams. Skriv #aktivitet i snabbfältet för att sätta aktivitet.</p>`;
+    <p class="hint" style="margin-top:14px">Uppgifterna ligger i ${c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">kundens SharePoint-lista</a>`:'kundens SharePoint-lista'}. Lägg till den som flik i kundens Teams-kanal så kan alla ändra status och aktivitet direkt i Teams. Skriv #aktivitet i snabbfältet för att sätta aktivitet.</p>`;
 }
 /* Kort om en aktivitet: hur mycket som är kvar och när den ligger i kalendern. */
 function actInfo(c,name,list){
@@ -1355,7 +1358,7 @@ function calRangeOf(month,view){
   return {from:monday(start),to:addD(monday(addD(end,-1)),7),start,end};
 }
 const calEvKey = R=>ymd(R.from)+'|'+ymd(R.to);
-/* Allt i kundens kalender inom [from, to): sparade händelser, åtgärder med datum och möten. */
+/* Allt i kundens kalender inom [from, to): sparade händelser, uppgifter med datum och möten. */
 function calEntries(c,R,all){
   const F=ymd(R.from), T=ymd(addD(R.to,-1)), out=[];
   for(const e of S.cal) if(e.client===c.name&&e.status!=='Borttagen'&&e.date&&e.date<=T&&(e.end||e.date)>=F) out.push({src:'cal',id:e.id,kind:e.kind,title:e.title,date:e.date,end:e.end,e});
@@ -1373,7 +1376,7 @@ function calChip(x){
 function calRow(x,c){
   const k=C.kindOf(x.kind), e=x.e, d=pYmd(x.date);
   const when=x.end?`${fDM(d)}–${fDM(pYmd(x.end))}`:`${fD(d)}${x.time?' '+x.time:''}`;
-  const tags=[e?.status==='Ny'?'<span class="ctag new">Ny</span>':'',e?.sure==='Preliminärt'?'<span class="ctag">prel.</span>':'',e&&originTag(e.origin)?`<span class="ctag">${esc(originTag(e.origin))}</span>`:'',e?.taskId?`<span class="ctag">${I.check} åtgärd</span>`:'',x.late&&!x.done?'<span class="ctag late">försenad</span>':'',x.done?'<span class="ctag">klar</span>':''].join('');
+  const tags=[e?.status==='Ny'?'<span class="ctag new">Ny</span>':'',e?.sure==='Preliminärt'?'<span class="ctag">prel.</span>':'',e&&originTag(e.origin)?`<span class="ctag">${esc(originTag(e.origin))}</span>`:'',e?.taskId?`<span class="ctag">${I.check} uppgift</span>`:'',x.late&&!x.done?'<span class="ctag late">försenad</span>':'',x.done?'<span class="ctag">klar</span>':''].join('');
   const sub=e?(e.angle||e.notes):x.i?.owner?`Ansvarig: ${x.i.owner}`:'';
   return `<div class="crow${x.done?' done':''}" data-a="calopen" data-src="${x.src}" data-id="${esc(x.id)}" style="--k:${k.color}"><span class="cd">${esc(when)}</span><span class="ck"><span class="ckind">${esc(k.label)}${e?.sub?` · ${esc(e.sub)}`:''}</span></span><span class="ct"><b>${esc(x.title)}</b>${tags}${sub?`<span class="sub">${esc(sub.length>180?sub.slice(0,178)+'…':sub)}</span>`:''}</span></div>`;
 }
@@ -1441,12 +1444,12 @@ function openCal(e,isNew){
     <label class="lbl" for="k-angle">${i.kind==='extern'?'Vinkel – hur vi kan använda den':'Idéer och vinkel'}</label><textarea id="k-angle" class="in" rows="3" placeholder="${i.kind==='extern'?'t.ex. Kommentar från vd samma morgon':''}">${esc(i.angle)}</textarea>
     <label class="lbl" for="k-notes">Beskrivning</label><textarea id="k-notes" class="in" rows="3">${esc(i.notes)}</textarea>
     <label class="lbl" for="k-url">Källa eller länk</label><div class="pdfrow"><input id="k-url" type="url" class="in" value="${esc(i.url)}" placeholder="https://…" style="flex:1">${/^https?:/i.test(i.url||'')?`<a class="btn sm ghost" href="${esc(i.url)}" target="_blank" rel="noopener" aria-label="Öppna källan">${I.ext}</a>`:''}</div>
-    <label class="lbl" for="k-task">Kopplad åtgärd</label>
+    <label class="lbl" for="k-task">Kopplad uppgift</label>
     <div class="pdfrow"><select id="k-task" class="in" style="flex:1"><option value="">Ingen</option>${tasks.map(t=>`<option value="${esc(t.id)}" ${t.id===i.taskId?'selected':''}>${t.status===DONE?'✓ ':''}${esc(t.title)}${t.due?` · ${esc(fDM(pYmd(t.due)))}`:''}</option>`).join('')}</select>
-      ${task?`<button class="btn sm ghost" data-a="caltaskopen">Öppna</button>`:isNew?'':`<button class="btn sm" data-a="caltask">${I.plus} Skapa åtgärd</button>`}</div>
-    ${i.taskId&&!task?'<p class="hint">Den kopplade åtgärden finns inte längre.</p>':''}
+      ${task?`<button class="btn sm ghost" data-a="caltaskopen">Öppna</button>`:isNew?'':`<button class="btn sm" data-a="caltask">${I.plus} Skapa uppgift</button>`}</div>
+    ${i.taskId&&!task?'<p class="hint">Den kopplade uppgiften finns inte längre.</p>':''}
     ${!isNew&&i.kind!=='extern'&&i.title?(()=>{const at=S.items.filter(x=>x.client===i.client&&sameAct(x.activity,i.title)).sort((a,b)=>(a.status===DONE)-(b.status===DONE)||byDue(a,b)),op=at.filter(x=>x.status!==DONE).length;
-      return `<label class="lbl">Åtgärder i aktiviteten <span class="hint">${at.length?`${op} öppna · ${at.length-op} klara`:''}</span></label>${at.length?`<div class="list dlist">${at.slice(0,6).map(x=>itemRow(x,false,true)).join('')}</div><button class="btn sm ghost" data-a="tact" data-c="${esc(i.client)}" data-v="${esc(i.title)}">${I.flag} Visa ${at.length>6?`alla ${at.length}`:'dem'} i Åtgärder</button>`:`<p class="hint" style="margin:0">Åtgärder med aktiviteten ”${esc(i.title)}” visas här. Skapa åtgärd ovan, eller sätt aktiviteten på en åtgärd.</p>`}`})():''}
+      return `<label class="lbl">Uppgifter i aktiviteten <span class="hint">${at.length?`${op} öppna · ${at.length-op} klara`:''}</span></label>${at.length?`<div class="list dlist">${at.slice(0,6).map(x=>itemRow(x,false,true)).join('')}</div><button class="btn sm ghost" data-a="tact" data-c="${esc(i.client)}" data-v="${esc(i.title)}">${I.flag} Visa ${at.length>6?`alla ${at.length}`:'dem'} i Uppgifter</button>`:`<p class="hint" style="margin:0">Uppgifter med aktiviteten ”${esc(i.title)}” visas här. Skapa uppgift ovan, eller sätt aktiviteten på en uppgift.</p>`}`})():''}
     ${src}
   </div>
   <footer>${isNew?`<button class="btn pri" data-a="calsave">Lägg till</button><button class="btn" data-a="dclose">Avbryt</button>`:`<button class="btn danger" data-a="caldel">Ta bort</button><span class="hint sp">Ändringar sparas automatiskt</span>`}</footer>`;
@@ -1536,7 +1539,7 @@ function calFeedStatus(c,f){
 function saveCalFeeds(c){setClientCfg(c,{calFeeds:c.calFeeds.filter(f=>f.url).map(f=>({url:f.url,label:f.label||'',words:f.words||'',sub:f.sub||'Övrigt'}))})}
 function calSettingsSection(){
   const st=S.rstate, upd=st?.updated?new Date(st.updated):null, claudeOn=st?.claude!==false&&!!st?.claudeAt;
-  return `<section><h2>Kalender</h2><p class="lead">Möten och åtgärder med datum syns direkt i varje kunds kalender. Ett GitHub-jobb läser kundernas kalenderflöden varje morgon. Varje måndag låter det dessutom Claude läsa kundernas årsplaner och workshopanteckningar och leta externa händelser på webben utifrån underlaget om kunden. Claude kör på ditt Claude-konto eller en API-nyckel, se README.</p>
+  return `<section><h2>Kalender</h2><p class="lead">Möten och uppgifter med datum syns direkt i varje kunds kalender. Ett GitHub-jobb läser kundernas kalenderflöden varje morgon. Varje måndag låter det dessutom Claude läsa kundernas årsplaner och workshopanteckningar och leta externa händelser på webben utifrån underlaget om kunden. Claude kör på ditt Claude-konto eller en API-nyckel, se README.</p>
       <div class="auto"><i class="${upd?'':'off'}"></i><span><b>${upd?'Körs automatiskt':'Har inte körts än'}</b></span>${upd?`<span>Senast ${esc(fD(upd))} ${fT(upd)}</span>`:''}${st?.claudeAt?`<span>Claude senast ${esc(fD(new Date(st.claudeAt)))}</span>`:upd?'<span>Claude är inte inkopplat än</span>':''}${ghUrl()&&S.mode==='live'?`<a class="lnk sp" href="${esc(ghUrl('/actions/workflows/kalender.yml'))}" target="_blank" rel="noopener">Körningar i GitHub ${I.ext}</a>`:''}</div>
       <div class="frm"><div class="full"><label class="lbl" for="s-plf">Mapp med årsplaner och workshops i varje kundmapp</label><input class="in" id="s-plf" data-g="planFolder" value="${esc(S.cfg.planFolder)}" placeholder="Planering"><span class="hint">Word, PowerPoint, Excel, PDF och textfiler i mappen (och mappar i den) läses. Bara nya eller ändrade filer läses igen. Kan ändras per kund ovan.</span></div></div>
     </section>`;
@@ -1636,7 +1639,7 @@ function cReport(c){
   if(rEntry(c,month)) return `<div class="rwrap"><div class="rbar">${nav}</div>${S.rload[k]==='err'?retry('Kunde inte öppna rapporten.'):'<div class="load">Hämtar rapporten…</div>'}</div>`;
   const d=S.rdata[k], label=C.monthLabel(month), f=d&&typeof d==='object'?C.reportFigures(d.figures,C.reportSections(d)):null;
   return `<div class="rwrap"><div class="rbar">${nav}</div><div class="rempty"><h3>Ingen rapport för ${esc(label)} än</h3>
-    <p class="hint">Rapporten fylls i med månadens tid från Fortnox, åtgärder som blev klara, möten i kalendern och publicitet. Allt går att ändra innan du laddar ner den som Word eller PDF.</p>
+    <p class="hint">Rapporten fylls i med månadens tid från Fortnox, uppgifter som blev klara, möten i kalendern och publicitet. Allt går att ändra innan du laddar ner den som Word eller PDF.</p>
     ${month===curMonth()?'<p class="hint"><b>Månaden pågår.</b> Siffrorna blir kompletta när den är slut, och du kan uppdatera dem i rapporten när som helst.</p>':''}
     ${f?`<div class="figs">${f.map(x=>fig(esc(x.value),esc(x.label))).join('')}</div>`:d==='err'?'<p class="late">Kunde inte räkna fram månadens siffror.</p>':'<p class="hint">Räknar fram månadens siffror…</p>'}
     <button class="btn pri" data-a="rcreate" data-c="${esc(c.name)}" data-m="${month}">${I.report} Skapa rapport för ${esc(label)}</button></div></div>`;
@@ -1645,17 +1648,17 @@ function reportEditor(c,r,nav){
   const ro=r.status==='klar', figs=C.reportFigures(r.figures||{},r.sections);
   const tb=[['bold','<b>F</b>','Fet (Ctrl+B)'],['italic','<i>K</i>','Kursiv (Ctrl+I)'],['underline','<u>U</u>','Understruken (Ctrl+U)'],0,['h3','Rubrik','Mellanrubrik'],['p','Text','Brödtext'],0,['insertUnorderedList','• Lista','Punktlista'],['insertOrderedList','1. Lista','Numrerad lista']];
   return `<div class="rbar">${nav}${rPill(r)}<span class="rstat" id="rstat">${rStatText(r)}</span><span class="sp"></span>
-      ${ro?'':`<button class="btn" data-a="rrefresh" title="Hämtar om tid, åtgärder, möten och publicitet till de avsnitt du inte har ändrat">${I.refresh} Uppdatera siffror</button>`}
+      ${ro?'':`<button class="btn" data-a="rrefresh" title="Hämtar om tid, uppgifter, möten och publicitet till de avsnitt du inte har ändrat">${I.refresh} Uppdatera siffror</button>`}
       <button class="btn" data-a="rword">${I.doc} Word</button><button class="btn" data-a="rpdf">${I.file} PDF</button>
       ${ro?'<button class="btn" data-a="rreopen">Ändra igen</button>':`<button class="btn pri" data-a="rdone">${I.check} Markera som klar</button>`}</div>
     ${/^https:/i.test(r.docUrl||'')?`<p class="hint rlink">Word-versionen ligger i ${esc(c.name)} / ${esc(reportFolder())}. <a class="lnk" href="${esc(r.docUrl)}" target="_blank" rel="noopener">Öppna i Word ${I.ext}</a></p>`:r.docUrl==='demo'?`<p class="hint rlink">Word-versionen sparas i ${esc(c.name)} / ${esc(reportFolder())} när du är ansluten.</p>`:''}
     ${ro?'':`<div class="rtb" role="toolbar" aria-label="Formatering">${tb.map(x=>x?`<button type="button" data-cmd="${x[0]}" title="${x[2]}" aria-label="${x[2]}">${x[1]}</button>`:'<span class="sep"></span>').join('')}</div>`}
     <article class="rdoc${ro?' ro':''}" data-file="${esc(r._file)}">
-      <header class="rhd"><span class="wm">Lennox</span><span>Månadsrapport</span></header>
+      <header class="rhd"><span class="wm">Lennox PR</span><span>Månadsrapport</span></header>
       <h1>${esc(r.client)}</h1><p class="rsub">${esc(cap(C.monthLabel(r.month)))}</p>
       ${figs.length?`<div class="rfigs">${figs.map(f=>`<div><b>${esc(f.value)}</b><span>${esc(f.label)}</span></div>`).join('')}</div>`:''}
       ${r.sections.map((s,i)=>`<section class="rsec${s.hidden?' off':''}">
-        <div class="rsh"><h2 class="rtitle" data-i="${i}"${ro?'':' contenteditable="true" spellcheck="true"'}>${esc(s.title)}</h2>${ro?'':`<span class="rtools">${s.auto?`<button class="btn sm ghost" data-a="rsec" data-i="${i}" title="Bygg om avsnittet från tid, åtgärder, möten och publicitet">${I.refresh} Hämta om</button>`:''}<button class="btn sm ghost" data-a="rhide" data-i="${i}">${s.hidden?'Visa':'Dölj'}</button>${s.auto?'':`<button class="btn sm ghost danger" data-a="rdel" data-i="${i}">Ta bort</button>`}</span>`}</div>
+        <div class="rsh"><h2 class="rtitle" data-i="${i}"${ro?'':' contenteditable="true" spellcheck="true"'}>${esc(s.title)}</h2>${ro?'':`<span class="rtools">${s.auto?`<button class="btn sm ghost" data-a="rsec" data-i="${i}" title="Bygg om avsnittet från tid, uppgifter, möten och publicitet">${I.refresh} Hämta om</button>`:''}<button class="btn sm ghost" data-a="rhide" data-i="${i}">${s.hidden?'Visa':'Dölj'}</button>${s.auto?'':`<button class="btn sm ghost danger" data-a="rdel" data-i="${i}">Ta bort</button>`}</span>`}</div>
         ${s.hidden?'<p class="hint rnote">Dolt – kommer inte med i Word eller PDF.</p>':`<div class="rbody" data-i="${i}"${ro?'':' contenteditable="true" spellcheck="true"'}>${safeHtml(s.html)}</div>${s.id==='summary'&&!s.edited&&!ro?'<p class="hint rnote" id="rsumhint">Lägg gärna till några rader om månadens viktigaste resultat.</p>':''}`}
       </section>`).join('')}
       ${ro?'':`<button class="btn sm radd" data-a="radd">${I.plus} Lägg till avsnitt</button>`}
@@ -1697,12 +1700,13 @@ async function refreshReport(r,only){
   for(const k of Object.keys(S.mev)) delete S.mev[k];
   S.tid=await api.loadTid().catch(()=>S.tid);
   const d=await reportInput(c,r.month); let kept=0;
-  r.sections.forEach((s,i)=>{if(!s.auto||(only!=null&&i!==only))return;if(only==null&&s.edited){kept++;return}s.html=C.reportSection(s.id,d);s.edited=false});
+  const OLD_TITLES={'Genomförda åtgärder':'Genomförda uppgifter'};
+  r.sections.forEach((s,i)=>{if(!s.auto||(only!=null&&i!==only))return;if(OLD_TITLES[s.title])s.title=OLD_TITLES[s.title];if(only==null&&s.edited){kept++;return}s.html=C.reportSection(s.id,d);s.edited=false});
   r.figures=d.figures; reportChanged(r,true); render(); return kept;
 }
 function vReports(){
   const month=S.route.month||defMonth(), label=C.monthLabel(month), cl=vis(), nav=monthNav(month,m=>'#reports-'+m);
-  const head=`<div class="ph"><div><h1>Månadsrapporter</h1><p>En rapport per kund och månad med tid, åtgärder, möten och publicitet. Ändra texten här och ladda ner som Word eller PDF.</p></div></div>`;
+  const head=`<div class="ph"><div><h1>Månadsrapporter</h1><p>En rapport per kund och månad med tid, uppgifter, möten och publicitet. Ändra texten här och ladda ner som Word eller PDF.</p></div></div>`;
   if(!S.rindex) return `<div class="wrap">${head}<div class="rbar">${nav}</div>${S.rerr?`<div class="box">Kunde inte läsa rapporterna: ${esc(S.rerr)} <button class="btn sm" data-a="rretry">Försök igen</button></div>`:'<div class="load">Hämtar rapporter…</div>'}</div>`;
   const missing=cl.filter(c=>!rEntry(c,month)&&!S.reports[rKey(c,month)]);
   const rows=cl.map(c=>{const e=rEntry(c,month),r=S.reports[rKey(c,month)],f=r?.figures,h=`#c-${c.slug}-report-${month}`;
@@ -1710,8 +1714,8 @@ function vReports(){
     const when=r?.updated||e?.modified, who=r?.updatedBy||e?.by||'';
     return `<tr class="click" data-a="go" data-h="${h}"><td><span class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span></td><td>${st}</td><td class="num">${f&&f.hours!=null?esc(fH(f.hours)):'–'}</td><td class="num">${f?f.done:'–'}</td><td class="num">${f?f.meetings:'–'}</td><td class="num">${f?f.articles:'–'}</td><td>${when?`${esc(fD(new Date(when)))}${who?' · '+esc(who.split(' ')[0]):''}`:'<span class="hint">–</span>'}</td><td>${!e&&!r?`<button class="btn sm" data-a="rcreate" data-c="${esc(c.name)}" data-m="${month}">Skapa</button>`:`<a class="lnk" href="${h}">Öppna</a>`}</td></tr>`}).join('');
   return `<div class="wrap">${head}<div class="rbar">${nav}<span class="sp"></span>${missing.length?`<button class="btn pri" data-a="rall" data-m="${month}">${I.report} ${missing.length===cl.length?'Skapa alla':`Skapa ${missing.length} som saknas`}</button>`:''}</div>
-    <table class="tbl stack"><thead><tr><th>Kund</th><th>Status</th><th>Tid</th><th>Klara åtgärder</th><th>Möten</th><th>Artiklar</th><th>Senast ändrad</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="hint" style="margin-top:14px">Rapporterna för ${esc(label)} bygger på tiden i Fortnox, åtgärder som blev klara, kundmöten i kalendern och artiklarna i medietrackern. De sparas i SharePoint (${esc(CFG_DIR)}/rapporter), och när en rapport markeras som klar sparas den också som Word i kundens mapp ${esc(reportFolder())}.</p></div>`;
+    <table class="tbl stack"><thead><tr><th>Kund</th><th>Status</th><th>Tid</th><th>Klara uppgifter</th><th>Möten</th><th>Artiklar</th><th>Senast ändrad</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="hint" style="margin-top:14px">Rapporterna för ${esc(label)} bygger på tiden i Fortnox, uppgifter som blev klara, kundmöten i kalendern och artiklarna i medietrackern. De sparas i SharePoint (${esc(CFG_DIR)}/rapporter), och när en rapport markeras som klar sparas den också som Word i kundens mapp ${esc(reportFolder())}.</p></div>`;
 }
 /* ---------- Word ---------- */
 async function reportBlob(r){await loadScript('vendor/docx.umd.js');return window.docx.Packer.toBlob(reportDocx(window.docx,r))}
@@ -1769,7 +1773,7 @@ function reportDocx(X,r){
     flush(); return out};
   const figs=C.reportFigures(r.figures||{},r.sections), fw=figs.length?Math.floor(W/figs.length):W;
   const kids=[
-    new Paragraph({spacing:{after:0},children:[new TextRun({text:'LENNOX',font:'Georgia',size:22,characterSpacing:40}),new TextRun({text:'     Månadsrapport',color:'6B6560',size:18})]}),
+    new Paragraph({spacing:{after:0},children:[new TextRun({text:'LENNOX PR',font:'Georgia',size:22,characterSpacing:40}),new TextRun({text:'     Månadsrapport',color:'6B6560',size:18})]}),
     new Paragraph({heading:HeadingLevel.TITLE,spacing:{before:360,after:40},children:[new TextRun(r.client)]}),
     new Paragraph({spacing:{after:280},children:[new TextRun({text:cap(C.monthLabel(r.month)),color:'6B6560',size:28})]}),
   ];
@@ -1826,7 +1830,7 @@ function vMonday(){
       ${un.length?`<div class="grp">Inte kopplat till en kund<span class="n">${un.length}</span></div>${un.map(e=>`<div class="agr"><time>${esc(fD(e.start))} · ${fT(e.start)}</time><span class="t">${esc(e.subject)}</span><select data-a2="assign" data-key="${esc(e.key)}" aria-label="Kund för ${esc(e.subject)}"><option value="">Vilken kund?</option>${cl.map(c=>`<option>${esc(c.name)}</option>`).join('')}<option value="none">Inte ett kundmöte</option></select></div>`).join('')}`:''}
       ${!n?'<div class="empty">Inga möten den här veckan.</div>':''}
     </section>
-    <div class="sh"><h2>Veckouppdateringar</h2><span class="hint">Så här ser inläggen ut. De byggs från möten, åtgärder och externa händelser i kundernas kalendrar när jobbet körs, så ändra där om något ska se annorlunda ut.</span></div>
+    <div class="sh"><h2>Veckouppdateringar</h2><span class="hint">Så här ser inläggen ut. De byggs från möten, uppgifter och externa händelser i kundernas kalendrar när jobbet körs, så ändra där om något ska se annorlunda ut.</span></div>
     ${active.map(c=>updCard(c,m)).join('')||'<div class="empty">Ingen kundaktivitet den här veckan.</div>'}
   </div>`;
 }
@@ -1869,7 +1873,7 @@ function vSettings(){
         </ol>
         ${store.get('demo',false)&&CD.clientId?'<button class="btn pri" data-a="uselive">Tillbaka till mina data</button>':''}`}
     </section>
-    <section><h2>Team</h2><p class="lead">Personer som kan ansvara för åtgärder. Skriv <code class="code">@förnamn</code> när du lägger till en åtgärd.</p>
+    <section><h2>Team</h2><p class="lead">Personer som kan ansvara för uppgifter. Skriv <code class="code">@förnamn</code> när du lägger till en uppgift.</p>
       ${S.cfg.team.map((t,i)=>`<div class="tm"><input class="in" data-tm="name" data-i="${i}" value="${esc(t.name)}" placeholder="Namn" aria-label="Namn"><input class="in" data-tm="email" data-i="${i}" value="${esc(t.email)}" placeholder="namn@lennoxpr.se" aria-label="E-post"><button class="btn ghost" data-a="delmate" data-i="${i}" aria-label="Ta bort ${esc(t.name)}">${I.x}</button></div>`).join('')}
       <button class="btn sm" data-a="addmate">${I.plus} Lägg till person</button>
     </section>
@@ -1892,7 +1896,7 @@ function vSettings(){
           <div class="full"><label class="lbl">Kalenderflöden (iCal eller RSS) med nyckelord</label>
             ${calFeedRows(c)}
             <div class="pdfrow"><button class="btn sm" data-a="addcfeed" data-c="${esc(c.name)}">${I.plus} Lägg till kalenderflöde</button><span class="hint">Riksdagen: välj utskott och format Icalendar på data.riksdagen.se/kalender, klicka Visa och kopiera adressen.</span></div></div>
-          <div class="full hint">${c.listId?`Åtgärdslista: ${c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">${esc(listName(c))} ${I.ext}</a> <button class="btn sm ghost" data-a="copylist" data-c="${esc(c.name)}">${I.copy} Kopiera adressen</button> – lägg till den som flik i kanalen (+ › Lists).`:esc(listName(c))}`:'Åtgärdslistan skapas när kunden visas första gången.'}</div>
+          <div class="full hint">${c.listId?`Uppgiftslista: ${c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">Öppna i SharePoint ${I.ext}</a> <button class="btn sm ghost" data-a="copylist" data-c="${esc(c.name)}">${I.copy} Kopiera adressen</button> – lägg till den som flik i kanalen (+ › Lists).`:'kopplad'}`:'Uppgiftslistan skapas när kunden visas första gången.'}</div>
         </div></div>`).join('')||'<p class="hint">Inga kundmappar hittades.</p>'}
     </section>
     <datalist id="fxlist">${(S.tid?.customers||[]).map(x=>`<option value="${esc(x.number)}">${esc(x.number)} – ${esc(x.name)}</option>`).join('')}</datalist>
@@ -2034,15 +2038,15 @@ function previewAgenda(e){
     ${a.client?`<p class="kv"><span>Kund</span>${esc(a.client)}</p>`:''}<p class="kv"><span>När</span>${esc(a.when)}</p>${a.location?`<p class="kv"><span>Var</span>${esc(a.location)}</p>`:''}${a.join?`<p class="kv"><span>Online</span><u style="color:#2b579a">Anslut till mötet</u></p>`:''}${a.attendees?`<p class="kv"><span>Deltagare</span>${esc(a.attendees)}</p>`:''}
     <h2>Mål</h2><p>Det här vill vi ha med oss från mötet:</p><ul><li>&nbsp;</li></ul>
     <h2>Dagordning</h2><ol>${a.agenda.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
-    <h2>Öppna åtgärder</h2>${a.open.length?`<table><tr><th>Åtgärd</th><th>Ansvarig</th><th>Klart senast</th><th>Status</th></tr>${a.open.map(i=>`<tr><td>${esc(i.title)}</td><td>${esc(i.owner)}</td><td>${esc(i.due)}</td><td>${esc(i.status)}</td></tr>`).join('')}</table>`:'<p style="color:#6b6560">Inga öppna åtgärder.</p>'}
+    <h2>Öppna uppgifter</h2>${a.open.length?`<table><tr><th>Uppgift</th><th>Ansvarig</th><th>Klart senast</th><th>Status</th></tr>${a.open.map(i=>`<tr><td>${esc(i.title)}</td><td>${esc(i.owner)}</td><td>${esc(i.due)}</td><td>${esc(i.status)}</td></tr>`).join('')}</table>`:'<p style="color:#6b6560">Inga öppna uppgifter.</p>'}
     <h2>Anteckningar</h2><p>&nbsp;</p><p>&nbsp;</p>
-    <h2>Nya åtgärder</h2><table><tr><th>Åtgärd</th><th>Ansvarig</th><th>Klart senast</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>
+    <h2>Nya uppgifter</h2><table><tr><th>Uppgift</th><th>Ansvarig</th><th>Klart senast</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>
   </div>`;
   $('#modal').classList.add('open');
 }
 
 /* ============================================================
-   ÅTGÄRDER
+   UPPGIFTER
    ============================================================ */
 const DAYWORDS = {son:0,sun:0,man:1,mon:1,tis:2,tue:2,ons:3,wed:3,tor:4,thu:4,fre:5,fri:5,lor:6,sat:6};
 function parseQuick(s,client){
@@ -2061,7 +2065,7 @@ function parseQuick(s,client){
   return {title:s.replace(/\s+/g,' ').trim(),owner,due,activity};
 }
 async function createItem(i){
-  try{const n=await api.addItem(i);S.items.push(n);render();toast('Åtgärden är tillagd');return n}
+  try{const n=await api.addItem(i);S.items.push(n);render();toast('Uppgiften är tillagd');return n}
   catch(e){toast('Kunde inte lägga till: '+e.message,true)}
 }
 async function saveItem(i,patch){
@@ -2081,7 +2085,7 @@ const nextStatus = s=>STATUSES[(STATUSES.indexOf(s)+1)%3];
 function openDrawer(item,isNew){
   S.dr={item:{...item},isNew,orig:isNew?null:item};
   const i=S.dr.item, team=S.cfg.team, owners=team.some(t=>t.name===i.owner)||!i.owner?team:[...team,{name:i.owner,email:i.ownerEmail}];
-  $('#drawer').innerHTML=`<header>${isNew?'Ny åtgärd':esc(i.client)}<span class="sp"></span><button class="btn ghost" data-a="dclose" aria-label="Stäng">${I.x}</button></header>
+  $('#drawer').innerHTML=`<header>${isNew?'Ny uppgift':esc(i.client)}<span class="sp"></span><button class="btn ghost" data-a="dclose" aria-label="Stäng">${I.x}</button></header>
   <div class="db">
     <textarea id="d-title" class="in ttl" rows="2" placeholder="Vad behöver göras?" aria-label="Rubrik">${esc(i.title)}</textarea>
     <label class="lbl">Status</label><div class="seg" id="d-st">${STATUSES.map(s=>`<button data-a="dst" data-s="${s}" class="${i.status===s?'on':''}">${stIcon(s)} ${s}</button>`).join('')}</div>
@@ -2096,7 +2100,7 @@ function openDrawer(item,isNew){
     <label class="lbl" for="d-notes">Anteckningar</label><textarea id="d-notes" class="in" placeholder="Bakgrund, länkar, vem man frågar…">${esc(i.notes)}</textarea>
     ${i.status===DONE&&C.doneDate(i)?`<p class="hint">Klar ${esc(fD(pYmd(C.doneDate(i))))}</p>`:''}
   </div>
-  <footer>${isNew?`<button class="btn pri" data-a="dsave">Skapa åtgärd</button><button class="btn" data-a="dclose">Avbryt</button>`:`<button class="btn danger" data-a="ddel">Ta bort</button><span class="hint sp">Ändringar sparas automatiskt</span>`}</footer>`;
+  <footer>${isNew?`<button class="btn pri" data-a="dsave">Skapa uppgift</button><button class="btn" data-a="dclose">Avbryt</button>`:`<button class="btn danger" data-a="ddel">Ta bort</button><span class="hint sp">Ändringar sparas automatiskt</span>`}</footer>`;
   $('#drawer').classList.add('open'); $('#veil').classList.add('on');
   setTimeout(()=>{const t=$('#d-title');t.focus();if(!isNew)t.setSelectionRange(t.value.length,t.value.length)},60);
 }
@@ -2217,8 +2221,8 @@ let palSel=0;
 function palCmds(){
   const go=h=>()=>{location.hash=h};
   return [
-    {l:'Alla kunder',h:'Gå till',run:go('overview')},{l:'Mina åtgärder',h:'Gå till',run:go('mine')},{l:'Måndagsuppdatering',h:'Gå till',run:go('monday')},
-    {l:'Publicitet',h:'Gå till',run:go('media')},{l:'Månadsrapporter',h:'Gå till',run:go('reports')},{l:'Lägg till artikel',h:'',run:()=>newMedia()},{l:'Ny åtgärd',h:'C',run:()=>newItem()},{l:'Inställningar',h:'Gå till',run:go('settings')},{l:'Hämta om från Microsoft 365',h:'',run:refresh},
+    {l:'Alla kunder',h:'Gå till',run:go('overview')},{l:'Mina uppgifter',h:'Gå till',run:go('mine')},{l:'Måndagsuppdatering',h:'Gå till',run:go('monday')},
+    {l:'Publicitet',h:'Gå till',run:go('media')},{l:'Månadsrapporter',h:'Gå till',run:go('reports')},{l:'Lägg till artikel',h:'',run:()=>newMedia()},{l:'Ny uppgift',h:'C',run:()=>newItem()},{l:'Inställningar',h:'Gå till',run:go('settings')},{l:'Hämta om från Microsoft 365',h:'',run:refresh},
     ...vis().flatMap(c=>[{l:c.name,h:'Kund',dot:c.color,run:go('c-'+c.slug)},{l:`${c.name} · Filer`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-files`)},{l:`${c.name} · Publicitet`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-media`)},{l:`${c.name} · Veckouppdatering`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-update`)},{l:`${c.name} · Månadsrapport`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-report`)},{l:`${c.name} · Kalender`,h:'Kund',dot:c.color,run:go(`c-${c.slug}-cal`)}]),
     ...S.items.filter(i=>i.status!==DONE).map(i=>({l:i.title,h:i.client,run:()=>openDrawer(i)})),
   ];
@@ -2256,7 +2260,7 @@ document.addEventListener('click',async e=>{
     case 'st': {const i=S.items.find(x=>x.id===id);if(i)saveItem(i,{status:nextStatus(i.status)});break}
     case 'dclose': closeDrawer(); break;
     case 'dst': {const s=t.dataset.s;S.dr.item.status=s;$$('#d-st button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(!S.dr.isNew)saveItem(S.dr.orig,{status:s});break}
-    case 'dsave': {const i=S.dr.item;i.title=$('#d-title').value.trim();i.notes=$('#d-notes').value;i.activity=canonAct(i.client,$('#d-act')?.value);if(!i.title){$('#d-title').focus();toast('Ge åtgärden en rubrik',true);break}closeDrawer();await createItem(i);break}
+    case 'dsave': {const i=S.dr.item;i.title=$('#d-title').value.trim();i.notes=$('#d-notes').value;i.activity=canonAct(i.client,$('#d-act')?.value);if(!i.title){$('#d-title').focus();toast('Ge uppgiften en rubrik',true);break}closeDrawer();await createItem(i);break}
     case 'ddel': {if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klicka igen för att ta bort';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Ta bort'}},3500);break}
       const i=S.dr.orig;closeDrawer();S.items=S.items.filter(x=>x!==i);render();try{await api.delItem(i);toast('Borttagen')}catch(err){S.items.push(i);render();toast('Kunde inte ta bort: '+err.message,true)}break}
     case 'week': S.week=pYmd(t.dataset.w); render(); break;
@@ -2403,7 +2407,7 @@ document.addEventListener('submit',async e=>{
   const o=p.owner||{name:S.me.name,email:S.me.email}, idq=inp.id;
   inp.value='';
   await createItem({title:p.title,client:f.dataset.client,owner:o.name,ownerEmail:o.email,due:p.due,status:TODO,notes:'',completed:'',meeting:'',activity:p.activity||f.dataset.act||''});
-  if((p.activity||f.dataset.act)&&S.actCol[cByName(f.dataset.client)?.listId]===false) toast('Åtgärden sparades utan aktivitet – listan saknar kolumnen Aktivitet. Be en ägare av webbplatsen öppna Klientdesk en gång.',true);
+  if((p.activity||f.dataset.act)&&S.actCol[cByName(f.dataset.client)?.listId]===false) toast('Uppgiften sparades utan aktivitet – listan saknar kolumnen Aktivitet. Be en ägare av webbplatsen öppna Klientdesk en gång.',true);
   $('#'+idq)?.focus();
 });
 document.addEventListener('paste',e=>{

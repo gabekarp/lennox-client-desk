@@ -49,7 +49,7 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
   const tid = await readJson('tid.json').catch(() => null);
   log(`${clients.length} kunder, ${clients.filter(c => c.webhook).length} med webhook.`);
 
-  /* ---- åtgärder ---- */
+  /* ---- uppgifter ---- */
   const items = {};
   for (const c of clients) {
     // Listor som ännu inte har kolumnen Aktivitet (den läggs till när någon öppnar Klientdesk) läses utan den.

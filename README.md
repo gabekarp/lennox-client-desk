@@ -1,16 +1,16 @@
 # Klientdesk
 
-Projektdesk för Lennox kundarbete, byggd på Microsoft 365.
+Projektdesk för Lennox PR:s kundarbete, byggd på Microsoft 365.
 
-- **Alla kunder**: veckans möten, öppna och försenade åtgärder, nästa möte, kommentarer från Teams och om veckouppdateringen är postad.
-- **En sida per kund**: kommande möten, åtgärder, kundens SharePoint-mappar och senast ändrade filer, filsök, kommentarer från Teams och veckouppdateringen.
-- **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna åtgärder, sorterade per aktivitet.
+- **Alla kunder**: veckans möten, öppna och försenade uppgifter, nästa möte, kommentarer från Teams och om veckouppdateringen är postad.
+- **En sida per kund**: kommande möten, uppgifter, kundens SharePoint-mappar och senast ändrade filer, filsök, kommentarer från Teams och veckouppdateringen.
+- **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna uppgifter, sorterade per aktivitet.
 - **Tid från Fortnox**: tid kvar av månadens timmar per kund och hur mycket var och en har lagt. Siffrorna hämtas från Fortnox varje timme på vardagar och står också i måndagens veckouppdatering.
 - **Publicitet**: en medietracker per kund och en sammanställning för alla kunder, med medium, journalist, rubrik, datum, länk, webb/print, räckvidd, annonsvärde, PDF och kampanj. Går att sortera och filtrera på tid, kampanj och typ, och sortera på journalist. Nya artiklar hämtas från Retriever varje timme och aviseras i kundens Teams-kanal.
-- **Månadsrapport**: en rapport per kund och månad med tid per person från Fortnox, åtgärder som blev klara, möten och publicitet. Den går att redigera direkt i Klientdesk och laddas ner som Word eller PDF. När den markeras som klar sparas den som Word i kundens mapp.
-- **Aktiviteter**: en åtgärd kan märkas med den aktivitet den hör till, t.ex. Almedalen. Då kan du se allt som ska göras för en aktivitet, och måndagens uppdatering sorterar åtgärderna per aktivitet.
-- **Kalender per kund**: möten, åtgärder med datum, planerade aktiviteter ur årsplaner och workshops, kundens egna händelser och externa händelser att känna till eller nyhetshaka på, färgkodade per typ. Claude fyller på varje vecka, och du kan hämta in mer från kundens Claude-projekt.
-- **I Teams**: varje kanal har kundens åtgärdslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till åtgärder med ett klick.
+- **Månadsrapport**: en rapport per kund och månad med tid per person från Fortnox, uppgifter som blev klara, möten och publicitet. Den går att redigera direkt i Klientdesk och laddas ner som Word eller PDF. När den markeras som klar sparas den som Word i kundens mapp.
+- **Aktiviteter**: en uppgift kan märkas med den aktivitet den hör till, t.ex. Almedalen. Då kan du se allt som ska göras för en aktivitet, och måndagens uppdatering sorterar uppgifterna per aktivitet.
+- **Kalender per kund**: möten, uppgifter med datum, planerade aktiviteter ur årsplaner och workshops, kundens egna händelser och externa händelser att känna till eller nyhetshaka på, färgkodade per typ. Claude fyller på varje vecka, och du kan hämta in mer från kundens Claude-projekt.
+- **I Teams**: varje kanal har kundens uppgiftslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till uppgifter med ett klick.
 
 Adress: **https://gabekarp.github.io/lennox-client-desk/**
 
@@ -20,11 +20,11 @@ Adress: **https://gabekarp.github.io/lennox-client-desk/**
 |---|---|---|
 | Webbappen | GitHub Pages (`index.html`, `core.js`, `config.js`) | Du loggar in med ditt Microsoft-konto. Appen läser och skriver direkt i Microsoft 365 och sparar inget någon annanstans. |
 | Kundmappar och dagordningar | SharePoint, en mapp per kund | Dagordningarna hamnar i en undermapp, standard `Dagordningar`. |
-| Åtgärder | En SharePoint-lista per kund, ”Åtgärder – Kundnamn” | Skapas automatiskt. Läggs som flik i kundens Teams-kanal. |
+| Uppgifter | En SharePoint-lista per kund, ”Uppgifter – Kundnamn” | Skapas automatiskt. Läggs som flik i kundens Teams-kanal. Listor som skapades tidigare heter ”Åtgärder – Kundnamn” och fungerar som förut, se Bra att veta. |
 | Inställningar | `Kundmappen/_klientdesk/config.json` | Team, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
 | Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
 | Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. De senaste 13 månaderna sparas, så att månadsrapporterna har tiden. |
-| Kalender | SharePoint-listan ”Kalender – Kundnamn” + GitHub Actions (`.github/workflows/kalender.yml`, `automation/kalender.mjs`) | Möten och åtgärder visas direkt. Varje morgon läses kundernas kalenderflöden, och varje måndag läser Claude planeringsfiler och letar externa händelser. |
+| Kalender | SharePoint-listan ”Kalender – Kundnamn” + GitHub Actions (`.github/workflows/kalender.yml`, `automation/kalender.mjs`) | Möten och uppgifter visas direkt. Varje morgon läses kundernas kalenderflöden, och varje måndag läser Claude planeringsfiler och letar externa händelser. |
 | Månadsrapporter | `_klientdesk/rapporter`, en fil per kund och månad | Redigeras i appen. När en rapport markeras som klar sparas en Word-fil i kundens mapp, standard `Rapporter`. |
 | Publicitet | Retriever-flöden → GitHub Actions (`.github/workflows/media.yml`, `automation/media.mjs`) → SharePoint-listan ”Publicitet – Kundnamn” | Varje timme 06–22 läses kundernas flöden. Nya artiklar sparas och aviseras i kundens kanal. |
 | Postning i Teams | En Workflows-webhook per kanal | Microsoft tillåter inte att ett automatiskt jobb postar vanliga kanalmeddelanden direkt, så inlägget går via kanalens arbetsflöde och visas som ”Gabe Karp via Workflows”. |
@@ -54,7 +54,7 @@ I **entra.microsoft.com → Appregistreringar → Ny registrering**:
    | `User.Read` | Ditt namn och din e-post |
    | `Calendars.Read` | Veckans möten |
    | `Files.ReadWrite.All` | Kundmappar, dagordningar, inställningsfilen |
-   | `Sites.Manage.All` | Skapa och uppdatera kundernas åtgärdslistor |
+   | `Sites.Manage.All` | Skapa och uppdatera kundernas uppgiftslistor |
    | `Team.ReadBasic.All`, `Channel.ReadBasic.All` | Välja kanal per kund |
    | `ChannelMessage.Read.All` | Läsa svaren på veckouppdateringen |
    | `ChannelMessage.Send` | ”Posta nu” från appen |
@@ -112,9 +112,9 @@ Spara (”Commit changes”). Appen publiceras om automatiskt.
 
 ### 5. Första inloggningen
 
-Öppna appen och logga in. Klientdesk skapar en åtgärdslista per kund och sparar inställningarna i SharePoint. Under **Inställningar**:
+Öppna appen och logga in. Klientdesk skapar en uppgiftslista per kund och sparar inställningarna i SharePoint. Under **Inställningar**:
 
-1. **Team**: kollegorna som ansvarar för åtgärder.
+1. **Team**: kollegorna som ansvarar för uppgifter.
 2. **Kunder**: för varje kund anger du
    - **e-postdomäner**, t.ex. `kund.se`, så att möten kopplas till rätt kund automatiskt
    - **ord i mötesrubriker**, för interna möten om kunden
@@ -132,9 +132,9 @@ Spara (”Commit changes”). Appen publiceras om automatiskt.
 
 Adressen fungerar som en nyckel: den som har den kan posta i kanalen. Dela den inte.
 
-**Åtgärdslistan som flik**
+**Uppgiftslistan som flik**
 
-1. I Klientdesk → Inställningar, klicka **Kopiera adressen** vid kundens åtgärdslista.
+1. I Klientdesk → Inställningar, klicka **Kopiera adressen** vid kundens uppgiftslista.
 2. I kanalen: **+ → Lists → Lägg till en befintlig lista**, och klistra in adressen.
 3. Kontrollera att kanalens medlemmar har behörighet till kundwebbplatsen. Annars ser de inte listan.
 
@@ -197,10 +197,10 @@ Under **Månadsrapporter** i menyn ser du alla kunder för en månad, och varje 
 1. **Skapa rapport** (eller **Skapa alla** för månaden). Rapporten fylls i med:
    - **Sammanfattning**: en mening om månaden. Skriv gärna till några rader själv.
    - **Tid**: rapporterade timmar från Fortnox, per person, och hur det står mot månadens timmar.
-   - **Genomförda åtgärder**: åtgärder som markerades som klara under månaden.
+   - **Genomförda uppgifter**: uppgifter som markerades som klara under månaden.
    - **Möten**: kundens möten i kalendern under månaden.
    - **Publicitet**: antal artiklar, räckvidd och annonsvärde, per kampanj och per artikel med medium och journalist.
-   - **Nästa steg**: öppna åtgärder och möten som är inplanerade de närmaste 30 dagarna.
+   - **Nästa steg**: öppna uppgifter och möten som är inplanerade de närmaste 30 dagarna.
 2. **Redigera** genom att klicka i texten. Rubriker, tabeller och listor går att ändra, och verktygsraden har fet, kursiv, mellanrubrik och listor. Avsnitt kan döljas, och du kan lägga till egna avsnitt. Allt sparas automatiskt i SharePoint, så kollegor ser samma rapport.
 3. **Uppdatera siffror** hämtar om allt till de avsnitt du inte har ändrat. **Hämta om** på ett avsnitt bygger om just det avsnittet.
 4. **Word** laddar ner en .docx och **PDF** öppnar utskrift där du väljer *Spara som PDF*.
@@ -218,14 +218,14 @@ Varje kund har fliken **Kalender** med en månadsvy och en lista. Färgerna visa
 | Typ | Färg | Varifrån |
 |---|---|---|
 | Möte | Blå | Din kalender i Microsoft 365, automatiskt |
-| Åtgärd | Grå | Åtgärder med datum, automatiskt |
+| Uppgift | Grå | Uppgifter med datum, automatiskt |
 | Aktivitet | Lila | Pressutskick, utspel, event – ur årsplaner och workshops eller tillagt för hand |
 | Kampanj | Rosa | Kampanjperioder |
 | Planering | Grön | Workshops, årsplanering, strategimöten |
 | Kundens händelse | Olivgrön | Kundens egna rapportsläpp, stämmor, lanseringar |
 | Extern | Orange | Rapporter, beslut, temadagar och event att känna till eller nyhetshaka på |
 
-Klicka på typerna överst för att visa eller dölja dem. En händelse kan kopplas till en åtgärd, och **Skapa åtgärd** gör en åtgärd av den (”Nyhetshaka: …” tre dagar före). Det som Claude eller ett flöde har lagt in märks med **Ny** tills någon har öppnat det. Tar du bort en sådan händelse kommer den inte tillbaka.
+Klicka på typerna överst för att visa eller dölja dem. En händelse kan kopplas till en uppgift, och **Skapa uppgift** gör en uppgift av den (”Nyhetshaka: …” tre dagar före). Det som Claude eller ett flöde har lagt in märks med **Ny** tills någon har öppnat det. Tar du bort en sådan händelse kommer den inte tillbaka.
 
 Händelserna kommer in på fyra sätt:
 
@@ -251,48 +251,50 @@ Händelserna kommer in på fyra sätt:
 
 ## Aktiviteter
 
-En åtgärd kan höra till en aktivitet, t.ex. *Almedalen*, *Vårkampanjen* eller *Lansering av rapporten*. Det är valfritt: åtgärder utan aktivitet fungerar som förut.
+En uppgift kan höra till en aktivitet, t.ex. *Almedalen*, *Vårkampanjen* eller *Lansering av rapporten*. Det är valfritt: uppgifter utan aktivitet fungerar som förut.
 
-- **Sätta aktivitet**: skriv `#Almedalen` i snabbfältet, t.ex. `Medielista för Almedalen #Almedalen @Johan fre`. Har aktiviteten mellanslag räcker början av namnet om den redan finns (`#vindparken` blir *Vindparken Storberget*), annars skriv `#Ny_aktivitet` med understreck. Aktiviteten går också att sätta eller ändra i fältet **Aktivitet** när du öppnar en åtgärd. Där föreslås kundens befintliga aktiviteter, kalenderns aktiviteter och kampanjer och kampanjerna i Publicitet. Stor eller liten bokstav spelar ingen roll, så *almedalen* hamnar under *Almedalen*.
-- **Se allt för en aktivitet**: på kundens flik **Åtgärder**, välj aktiviteten i listan bredvid Status/Aktivitet. Du ser då hur många åtgärder som är öppna och klara och kan hoppa till aktiviteten i kalendern. Nya åtgärder du skriver i snabbfältet hamnar i den valda aktiviteten. Välj **Utan aktivitet** för att se det som inte är märkt.
-- **Gruppera**: knappen **Aktivitet** grupperar alla åtgärder per aktivitet, med den som har närmast datum först. Klicka på en rubrik för att se bara den aktiviteten.
-- **I kalendern**: öppnar du en aktivitet eller kampanj i kalendern visas åtgärderna med samma namn. **Skapa åtgärd** från en av kundens egna händelser i kalendern märker åtgärden med händelsens namn.
-- **I Teams**: aktiviteten är en kolumn i kundens åtgärdslista och kan ändras direkt i fliken. Syns den inte i fliken, välj **Visa/dölj kolumner** i listan och kryssa i *Aktivitet*.
-- **I måndagens uppdatering och månadsrapporten**: se *Varje vecka* nedan. I månadsrapporten får tabellen över klara åtgärder en kolumn för aktivitet.
+- **Sätta aktivitet**: skriv `#Almedalen` i snabbfältet, t.ex. `Medielista för Almedalen #Almedalen @Johan fre`. Har aktiviteten mellanslag räcker början av namnet om den redan finns (`#vindparken` blir *Vindparken Storberget*), annars skriv `#Ny_aktivitet` med understreck. Aktiviteten går också att sätta eller ändra i fältet **Aktivitet** när du öppnar en uppgift. Där föreslås kundens befintliga aktiviteter, kalenderns aktiviteter och kampanjer och kampanjerna i Publicitet. Stor eller liten bokstav spelar ingen roll, så *almedalen* hamnar under *Almedalen*.
+- **Se allt för en aktivitet**: på kundens flik **Uppgifter**, välj aktiviteten i listan bredvid Status/Aktivitet. Du ser då hur många uppgifter som är öppna och klara och kan hoppa till aktiviteten i kalendern. Nya uppgifter du skriver i snabbfältet hamnar i den valda aktiviteten. Välj **Utan aktivitet** för att se det som inte är märkt.
+- **Gruppera**: knappen **Aktivitet** grupperar alla uppgifter per aktivitet, med den som har närmast datum först. Klicka på en rubrik för att se bara den aktiviteten.
+- **I kalendern**: öppnar du en aktivitet eller kampanj i kalendern visas uppgifterna med samma namn. **Skapa uppgift** från en av kundens egna händelser i kalendern märker uppgiften med händelsens namn.
+- **I Teams**: aktiviteten är en kolumn i kundens uppgiftslista och kan ändras direkt i fliken. Syns den inte i fliken, välj **Visa/dölj kolumner** i listan och kryssa i *Aktivitet*.
+- **I måndagens uppdatering och månadsrapporten**: se *Varje vecka* nedan. I månadsrapporten får tabellen över klara uppgifter en kolumn för aktivitet.
 
-Kolumnen läggs till automatiskt i befintliga listor första gången någon som får ändra listan, t.ex. en ägare av kundwebbplatsen, öppnar kunden i Klientdesk. Tills dess står kundens åtgärder i måndagens inlägg i en enda lista.
+Kolumnen läggs till automatiskt i befintliga listor första gången någon som får ändra listan, t.ex. en ägare av kundwebbplatsen, öppnar kunden i Klientdesk. Tills dess står kundens uppgifter i måndagens inlägg i en enda lista.
 
 ## Varje vecka
 
 - **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
 - Om en körning misslyckas mejlar GitHub dig, och Klientdesk visar det under Måndagsuppdatering.
-- Inlägget innehåller veckans möten, öppna åtgärder sorterade per aktivitet, **På gång externt** (externa händelser i kundens kalender de närmaste två veckorna, med vinkel och källa), tiden i Fortnox och det som blev klart. Har en kund bara externa händelser på gång postas inlägget ändå.
-- Åtgärderna i inlägget står under en rubrik per aktivitet, med ansvarig och datum på varje rad. Det som inte hör till någon aktivitet står sist under **Övriga åtgärder**. Har ingen av kundens öppna åtgärder en aktivitet blir det en enda lista. Exempel:
+- Inlägget innehåller veckans möten, öppna uppgifter sorterade per aktivitet, **På gång externt** (externa händelser i kundens kalender de närmaste två veckorna, med vinkel och källa), tiden i Fortnox och det som blev klart. Har en kund bara externa händelser på gång postas inlägget ändå.
+- Uppgifterna i inlägget står under en rubrik per aktivitet, med ansvarig och datum på varje rad. Det som inte hör till någon aktivitet står sist under **Övriga uppgifter**. Har ingen av kundens öppna uppgifter en aktivitet blir det en enda lista. Exempel:
 
   > **Aktivitet: Almedalen**
   > • Skriv pressmeddelande – Elin Berg, senast fre 26 jun
   > • Medielista för Almedalen – Johan Lind, senast mån 29 jun
-  > **Övriga åtgärder**
+  > **Övriga uppgifter**
   > • Fakturaunderlag – Gabe Karp, senast tis 30 jun
-- Under **Måndagsuppdatering** i appen ser du hur varje inlägg kommer att se ut, och efteråt när det postades. Ändra åtgärderna eller kalendern om något ska se annorlunda ut, eftersom inlägget byggs från dem.
+- Under **Måndagsuppdatering** i appen ser du hur varje inlägg kommer att se ut, och efteråt när det postades. Ändra uppgifterna eller kalendern om något ska se annorlunda ut, eftersom inlägget byggs från dem.
 
 ## I Teams
 
-- **Status och aktivitet**: ändra direkt i fliken *Åtgärder – Kund*. Klientdesk läser samma lista, så ändringen syns direkt (tryck på ↻ eller ladda om).
-- **Kommentarer**: svara på veckouppdateringen i kanalen. Svaren visas under **Från Teams** på kundsidan och räknas på översikten. Med **Gör till åtgärd** blir en kommentar en åtgärd.
-- Knapparna i inlägget leder till åtgärdslistan, kundsidan i Klientdesk och kundmappen.
+- **Status och aktivitet**: ändra direkt i kundens uppgiftsflik. Klientdesk läser samma lista, så ändringen syns direkt (tryck på ↻ eller ladda om).
+- **Kommentarer**: svara på veckouppdateringen i kanalen. Svaren visas under **Från Teams** på kundsidan och räknas på översikten. Med **Gör till uppgift** blir en kommentar en uppgift.
+- Knapparna i inlägget leder till uppgiftslistan, kundsidan i Klientdesk och kundmappen.
 
 ## Snabbkommandon
 
-- **Ny åtgärd**: skriv på raden ”Lägg till en åtgärd…” och tryck Enter. `@namn` sätter ansvarig. Ett datumord sist sätter datum: `idag`, `imorgon`, en veckodag (`fre`), `nästa vecka`, `21/1` eller `2027-01-21`. `#aktivitet` sätter aktivitet (se Aktiviteter). Exempel: `Skicka medielista till Maria #Almedalen @Elin fre`.
-- Klicka på ringen för att byta status (Att göra → Pågår → Klar). Klicka på raden för att öppna åtgärden.
-- **⌘K / Ctrl+K** hoppar vart som helst. **C** skapar en åtgärd.
+- **Ny uppgift**: skriv på raden ”Lägg till en uppgift…” och tryck Enter. `@namn` sätter ansvarig. Ett datumord sist sätter datum: `idag`, `imorgon`, en veckodag (`fre`), `nästa vecka`, `21/1` eller `2027-01-21`. `#aktivitet` sätter aktivitet (se Aktiviteter). Exempel: `Skicka medielista till Maria #Almedalen @Elin fre`.
+- Klicka på ringen för att byta status (Att göra → Pågår → Klar). Klicka på raden för att öppna uppgiften.
+- **⌘K / Ctrl+K** hoppar vart som helst. **C** skapar en uppgift.
 
 ## Bra att veta
 
 - Kanalerna måste ligga i samma Microsoft 365-organisation som du loggar in i.
 - Inställda, avböjda och heldagshändelser tas inte med. Det gör inte heller möten utan andra deltagare.
 - Befintliga dagordningar skrivs aldrig över.
+- *Åtgärder* heter numera *uppgifter*. Nya listor heter ”Uppgifter – Kundnamn”. Listor som redan fanns heter fortfarande ”Åtgärder – Kundnamn” i SharePoint och fungerar som förut, eftersom Klientdesk hittar listan på dess id och inte på namnet. Vill du byta namn på en sådan lista gör du det i SharePoint (listans inställningar → Listnamn, beskrivning och navigering), och fliken i Teams döper du om med **Byt namn**.
+- Sparade månadsrapporter behåller rubriken *Genomförda åtgärder* tills du klickar på **Hämta om** eller **Uppdatera siffror**, eller skriver om rubriken själv.
 - Klienthemligheten slutar gälla efter högst 24 månader. Skapa en ny och byt `AZURE_CLIENT_SECRET` innan dess.
 - Jobbets logg innehåller bara antal, aldrig kundnamn eller mötesrubriker.
 
@@ -315,7 +317,7 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 | Kalender: *Ingen inloggning för Claude* i jobbets logg | Lägg in `CLAUDE_CODE_OAUTH_TOKEN` eller `ANTHROPIC_API_KEY` som GitHub-secret (se Kalender). |
 | Kalender: *Claude-delen misslyckades* | Om tokenen har gått ut: kör `claude setup-token` igen och byt secret. Med API-nyckel: kontrollera saldot och att webbsökning är påslagen i Console. Kör sedan Kalender för hand med **Kör Claude-delen nu**. |
 | Kalender: *ett kalenderflöde kunde inte läsas* | Kontrollera adressen. Status per flöde syns under Inställningar → Kunder. |
-| Åtgärder: fältet Aktivitet säger *Kolumnen saknas* | Listan saknar kolumnen och du fick inte lägga till den. Be någon med ägarbehörighet på kundwebbplatsen öppna kunden i Klientdesk en gång, eller lägg till en textkolumn med namnet `Activity` i listan. Ladda sedan om. |
+| Uppgifter: fältet Aktivitet säger *Kolumnen saknas* | Listan saknar kolumnen och du fick inte lägga till den. Be någon med ägarbehörighet på kundwebbplatsen öppna kunden i Klientdesk en gång, eller lägg till en textkolumn med namnet `Activity` i listan. Ladda sedan om. |
 | Jobbet: *webhooken svarade 4xx* | Flödet i kanalen är avstängt eller borttaget. Skapa ett nytt och klistra in den nya adressen. |
 
 ## Filer
