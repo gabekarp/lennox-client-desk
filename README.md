@@ -171,7 +171,7 @@ Retriever har inget öppet API för bevakningen, men levererar ett **RSS-flöde 
 
 1. **Be er kontakt på Retriever** om en RSS-adress (”RSS-flöde från Monitor”) för varje sökprofil ni har per kund.
 2. **Klistra in adresserna** i Klientdesk under **Inställningar → Kunder → Retriever-flöden**. Ange gärna en **kampanj/aktivitet** per flöde, till exempel en sökprofil per kampanj. Den sätts på artiklarna och kan ändras per artikel.
-3. **Fyll i räckvidd** under **Inställningar → Publicitet → Räckvidd per medium**. Det räcker en gång per medium, så används siffran för alla artiklar därifrån.
+3. **Fyll i räckvidd** under **Inställningar → Publicitet → Räckvidd per medium**. Räckvidden anges per medium och typ, eftersom till exempel Aftonbladet webb och Aftonbladet print har olika räckvidd. Det räcker en gång per rad, så används siffran för alla artiklar av den typen från mediet. En räckvidd som sparades innan typen fanns med gäller hela mediet och visas grå. Skriver du in en egen siffra för en typ ändras de artiklar av den typen som hade fått den gemensamma siffran, men inte artiklar där någon skrivit in en annan siffra för hand.
 4. **Notiser** går till kundens Teams-kanal via samma webhook som veckouppdateringen. De kan stängas av per kund.
 
 Så fungerar det:
@@ -180,7 +180,7 @@ Så fungerar det:
 |---|---|
 | Medium, rubrik, datum, länk, webb/print (och ingress) | Automatiskt från Retriever-flödet |
 | Journalist | Från flödet när det har skribentens namn, annars anges den per artikel. Fältet föreslår journalister som redan finns, de som skrivit i samma medium först. E-postadresser och fotografer tas bort, och flera namn skrivs med komma. |
-| Räckvidd | Från tabellen Räckvidd per medium, eller anges per artikel |
+| Räckvidd | Från tabellen Räckvidd per medium (per medium och typ), eller anges per artikel. Byter du typ på en artikel byts räckvidden till den typens. |
 | Annonsvärde | Anges per artikel (finns i Retriever Monitor) |
 | PDF | Laddas upp per artikel och sparas i kundens mapp under `Publicitet/år`. Spara bara PDF:er enligt ert avtal med Retriever. |
 | Kampanj/aktivitet | Från flödet, och kan ändras per artikel |

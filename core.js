@@ -450,6 +450,36 @@ Svara bara med underlaget.`;
 
   /* ---------- text ---------- */
   const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  /* Räckvidd per medium och typ, sparad i config.reach: { 'Aftonbladet': { Webb: 2300000, Print: 520000 }, 'Breakit': 95000 }.
+     Ett tal gäller alla typer, som det sparades förut. I ett objekt gäller '*' för typer som saknar eget värde. */
+  function reachEntry(table, outlet) {
+    const k = fold(outlet);
+    for (const n of Object.keys(table || {})) if (fold(n) === k) return n;
+    return null;
+  }
+  function reachLookup(table, outlet, type) {
+    if (!outlet) return 0;
+    const n = reachEntry(table, outlet); if (n == null) return 0;
+    const v = table[n];
+    if (v && typeof v === 'object') return +(v[type] != null && v[type] !== '' ? v[type] : v['*']) || 0;
+    return +v || 0;
+  }
+  /* Har typen ett eget värde (och inte bara det gemensamma)? */
+  function reachOwn(table, outlet, type) {
+    const n = reachEntry(table, outlet), v = n == null ? null : table[n];
+    return !!(v && typeof v === 'object' && +v[type] > 0);
+  }
+  function reachSet(table, outlet, type, val) {
+    const n = reachEntry(table, outlet), key = n == null ? outlet : n;
+    let e = n == null ? {} : table[n];
+    if (!e || typeof e !== 'object') e = +e > 0 ? { '*': +e } : {};
+    e = { ...e };
+    if (+val > 0) e[type || '*'] = +val; else delete e[type || '*'];
+    const keys = Object.keys(e);
+    if (!keys.length) delete table[key];
+    else table[key] = keys.length === 1 && keys[0] === '*' ? e['*'] : e;
+    return table;
+  }
   const slug = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kund';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const md = s => String(s ?? '').replace(/([\\*_\[\]`])/g, '\\$1');
@@ -624,7 +654,7 @@ Svara bara med underlaget.`;
     STATUSES, DAYS, DAYS_LONG, MONTHS, AGENDA_POINTS, DEFAULT_INTRO, DEFAULT_OUTRO,
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
     monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine, upcomingExternal,
-    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline, ownerNames, ownerEmails, ownerText, andList, setOwners,
+    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline, reachLookup, reachOwn, reachSet, ownerNames, ownerEmails, ownerText, andList, setOwners,
     CAL_KINDS, CAL_STORED, EXT_TYPES, CAL_STATUS, CAL_COLUMNS, CAL_SELECT, CAL_FORMAT, calListName, calKind, kindOf, extType, calKey, calSame, calFields, fromCalFields, calPrompt, briefPrompt, parseCalJson, parseIcs, feedMatch,
     REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,

@@ -2,7 +2,7 @@
 // Körs av GitHub Actions (.github/workflows/media.yml) varje timme 06–22.
 // För varje kund läses kundens Retriever-flöden (RSS, ett per sökprofil). Nya artiklar läggs i
 // SharePoint-listan ”Publicitet – Kund”, och kundens Teams-kanal får en notis via kanalens webhook.
-// Räckvidd fylls i från tabellen ”Räckvidd per medium” i Klientdesk om flödet inte har den.
+// Räckvidd fylls i från tabellen ”Räckvidd per medium” i Klientdesk (per medium och typ, t.ex. Aftonbladet print) om flödet inte har den.
 // Första gången ett flöde läses importeras det som redan finns i det, utan notis.
 // Loggen innehåller bara antal, aldrig kundnamn eller rubriker.
 
@@ -62,8 +62,6 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
 
   const state = (await sp.readJson('media-state.json').catch(() => null)) || { version: 1, feeds: {} };
   state.feeds ||= {};
-  const reachTable = {};
-  for (const [k, v] of Object.entries(cfg.reach || {})) if (+v > 0) reachTable[C.fold(k)] = +v;
 
   let lists = null;
   async function ensureList(c) {
@@ -92,7 +90,7 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
         if (seen.has(a.extId)) continue;
         a.campaign = f.campaign || '';
         a.origin = 'Retriever';
-        if (a.reach === '' && a.outlet && reachTable[C.fold(a.outlet)]) a.reach = reachTable[C.fold(a.outlet)];
+        if (a.reach === '' && a.outlet && C.reachLookup(cfg.reach, a.outlet, a.type)) a.reach = C.reachLookup(cfg.reach, a.outlet, a.type);
         fresh.push({ a, st, quiet: first });
       }
     }

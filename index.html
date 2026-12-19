@@ -321,7 +321,7 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
 :root[data-theme=dark] .ty.Print{background:#3a3226;color:#e3c48e}:root[data-theme=dark] .ty.Radio,:root[data-theme=dark] .ty.TV,:root[data-theme=dark] .ty.Podd{background:#1f3530;color:#8fd6c4}
 .feed{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
 .rch{display:grid;grid-template-columns:minmax(0,1fr) 70px 140px;gap:6px 12px;align-items:center;max-width:560px}
-.rch .in{height:32px}
+.rch .in{height:32px}.rch .in.inh{color:var(--ink3)}.rch .ty{margin-left:4px}
 .pdfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .scroll{overflow-x:auto}
 @media(max-width:600px){.stack tr.gh{display:block}.stack tr.gh td{padding:8px 0}.stack tr.gh td::before{content:none}.feed{grid-template-columns:minmax(0,1fr) auto}.feed .in:nth-child(2){grid-column:1}.mbar .sp{margin-left:0}}
@@ -875,7 +875,7 @@ function demoData(){
       'Fjällhus Hotell':{fortnox:['1002'],budget:20,domains:['fjallhus.example'],keywords:['fjällhus'],teamId:'t1',channelId:'c2',dest:'Lennox PR › Fjällhus Hotell',webhook:'https://exempel.invalid/webhook-2',listId:'l-Fjällhus Hotell'},
       'Brightwater Bank':{fortnox:['1003'],budget:30,domains:['brightwater.example'],keywords:['brightwater'],listId:'l-Brightwater Bank'},
       'Stadsodling':{keywords:['stadsodling'],listId:'l-Stadsodling'}},
-    reach:{'Dagens industri':280000,'Svenska Dagbladet':640000,'Dagens Nyheter':1100000,'Breakit':95000,'Ny Teknik':210000,'Resumé':55000,'Aftonbladet':2300000,'Göteborgs-Posten':390000,'Sveriges Radio Ekot':1000000,'Travel News':40000,'Fastighetsvärlden':60000}};
+    reach:{'Dagens industri':280000,'Svenska Dagbladet':640000,'Dagens Nyheter':{Webb:1100000,Print:560000},'Breakit':95000,'Ny Teknik':210000,'Resumé':55000,'Aftonbladet':{Webb:2300000,Print:520000},'Göteborgs-Posten':390000,'Sveriges Radio Ekot':1000000,'Travel News':40000,'Fastighetsvärlden':60000}};
   cfg.clients['Nordkap Energi'].feeds=[{url:'https://rss.retriever-info.com/exempel/nordkap-vindpark',campaign:'Vindparken Storberget'},{url:'https://rss.retriever-info.com/exempel/nordkap-varumarke',campaign:'Varumärke'}];
   cfg.clients['Fjällhus Hotell'].feeds=[{url:'https://rss.retriever-info.com/exempel/fjallhus',campaign:'Vårkampanj'}];
   cfg.clients['Brightwater Bank'].feeds=[{url:'https://rss.retriever-info.com/exempel/brightwater',campaign:'Räntekommentarer'}];
@@ -894,7 +894,7 @@ function demoData(){
     months:{[C.monthKey(today())]:{customers:{'1001':cu('Nordkap Energi AB',[['Elin Berg',14],['Johan Lind',9.5],['Gabe Karp',8]]),'1002':cu('Fjällhus Hotell AB',[['Sara Ek',15],['Gabe Karp',7]]),'1003':cu('Brightwater Bank AB',[['Johan Lind',10],['Sara Ek',6],['Gabe Karp',2]]),'1004':cu('Stadsodling i Stockholm AB',[['Gabe Karp',3]]),'1005':cu('Nya Pitchen AB',[['Elin Berg',4],['Gabe Karp',2]])},other:{hours:11}},
       [C.monthKey(pm)]:{customers:{'1001':fm('Nordkap Energi AB',[['Elin Berg',17],['Johan Lind',12.5],['Gabe Karp',8.5]]),'1002':fm('Fjällhus Hotell AB',[['Sara Ek',14],['Gabe Karp',7.5]]),'1003':fm('Brightwater Bank AB',[['Johan Lind',14],['Sara Ek',8],['Gabe Karp',5]]),'1004':fm('Stadsodling i Stockholm AB',[['Gabe Karp',4]])},other:{hours:19}},
       [C.monthKey(ppm)]:{customers:{'1001':fm('Nordkap Energi AB',[['Elin Berg',15],['Johan Lind',10],['Gabe Karp',9.5]]),'1002':fm('Fjällhus Hotell AB',[['Sara Ek',11],['Gabe Karp',5]]),'1003':fm('Brightwater Bank AB',[['Johan Lind',16],['Sara Ek',9],['Gabe Karp',6]])},other:{hours:14}}}};
-  const MD=(cl,days,outlet,type,title,campaign,value,pdf)=>({id:'m'+Math.random().toString(36).slice(2,9),listId:'ml-'+cl,client:cl,title,outlet,date:ymd(addD(today(),-days)),url:'https://exempel.invalid/artikel',type,reach:cfg.reach[outlet]||'',adValue:value||'',pdf:pdf?'demo-pdf':'',campaign,byline:'',teaser:'',origin:'Retriever',extId:'r'+days+outlet,created:''});
+  const MD=(cl,days,outlet,type,title,campaign,value,pdf)=>({id:'m'+Math.random().toString(36).slice(2,9),listId:'ml-'+cl,client:cl,title,outlet,date:ymd(addD(today(),-days)),url:'https://exempel.invalid/artikel',type,reach:C.reachLookup(cfg.reach,outlet,type)||'',adValue:value||'',pdf:pdf?'demo-pdf':'',campaign,byline:'',teaser:'',origin:'Retriever',extId:'r'+days+outlet,created:''});
   const media=[
     MD('Nordkap Energi',1,'Dagens industri','Print','Nordkap bygger Sveriges största vindpark','Vindparken Storberget',185000,1),
     MD('Nordkap Energi',1,'Ny Teknik','Webb','Så ska Storberget leverera el till 200 000 hushåll','Vindparken Storberget',42000),
@@ -1314,7 +1314,9 @@ const SORTS=[['new','Nyast först'],['old','Äldst först'],['reach','Störst r�
 function periodStart(p){const t=today();return p==='30'?addD(t,-30):p==='month'?new Date(t.getFullYear(),t.getMonth(),1):p==='quarter'?new Date(t.getFullYear(),Math.floor(t.getMonth()/3)*3,1):p==='year'?new Date(t.getFullYear(),0,1):null}
 const inPeriod = a=>{const from=periodStart(S.mf.period);return !from||(!!a.date&&pYmd(a.date)>=from)};
 const MSORT={new:(a,b)=>(b.date||'').localeCompare(a.date||''),old:(a,b)=>(a.date||'').localeCompare(b.date||''),reach:(a,b)=>(+b.reach||0)-(+a.reach||0),value:(a,b)=>(+b.adValue||0)-(+a.adValue||0),outlet:(a,b)=>(a.outlet||'').localeCompare(b.outlet||'','sv'),byline:(a,b)=>(!a.byline)-(!b.byline)||(a.byline||'').localeCompare(b.byline||'','sv')||(b.date||'').localeCompare(a.date||'')};
-const reachFor = o=>{if(!o)return 0;const k=fold(o);for(const [n,v] of Object.entries(S.cfg?.reach||{}))if(fold(n)===k)return +v||0;return 0};
+/* Räckvidd per medium och typ: Aftonbladet webb och Aftonbladet print har olika räckvidd. */
+const reachFor = (o,t)=>C.reachLookup(S.cfg?.reach,o,t);
+const typeLabel = t=>!t||t==='*'?'alla typer':t==='TV'?'TV':t.toLowerCase();
 function mediaFigs(list){
   const s=mediaSummary(list), t=MEDIA_TYPES.filter(k=>s.byType[k]).map(k=>`${s.byType[k]} ${k.toLowerCase()}`).join(' · ');
   return `<div class="figs">${fig(s.count,s.count===1?'artikel':'artiklar')}${fig(s.reach?fReach(s.reach):'–','total räckvidd')}${fig(s.adValue?fKr(s.adValue):'–','annonsvärde')}${t?`<div class="fig"><b style="font-size:22px;line-height:34px">${esc(t)}</b><span>fördelning</span></div>`:''}</div>`;
@@ -1914,7 +1916,7 @@ function vSettings(){
     <section><h2>Publicitet</h2><p class="lead">Varje timme 06–22 läser ett GitHub-jobb kundernas Retriever-flöden. Nya artiklar hamnar i kundens medietracker (SharePoint-listan ”Publicitet – Kund”), och kundens Teams-kanal får en notis. Be Retriever om en RSS-adress per sökprofil och lägg in den under kunden ovan. Kampanjen du anger på flödet sätts på artiklarna och kan ändras per artikel.</p>
       <div class="auto"><i class="${S.mstate?.updated?'':'off'}"></i><span><b>${S.mstate?.updated?'Hämtas automatiskt':'Har inte körts än'}</b></span>${S.mstate?.updated?`<span>Senast ${esc(fD(new Date(S.mstate.updated)))} ${fT(new Date(S.mstate.updated))}</span>`:''}<span>${vis().reduce((n,c)=>n+c.feeds.filter(f=>f.url).length,0)} flöden</span>${ghUrl()&&S.mode==='live'?`<a class="lnk sp" href="${esc(ghUrl('/actions/workflows/media.yml'))}" target="_blank" rel="noopener">Körningar i GitHub ${I.ext}</a>`:''}</div>
       <h3 style="font-size:19px;margin:20px 0 4px">Räckvidd per medium</h3>
-      <p class="hint" style="max-width:640px">Retrievers flöde har inte med räckvidd, så den tas härifrån. Ange räckvidden en gång per medium, så fylls den i på alla artiklar därifrån, även de som kommer senare. Annonsvärdet anges per artikel.</p>
+      <p class="hint" style="max-width:640px">Retrievers flöde har inte med räckvidd, så den tas härifrån. Ange räckvidden en gång per medium och typ, till exempel Aftonbladet webb och Aftonbladet print, så fylls den i på alla artiklar därifrån, även de som kommer senare. Grå siffror är en räckvidd som gäller hela mediet. Skriv in en egen siffra för typen så ändras de artiklar som fått den gemensamma. Annonsvärdet anges per artikel.</p>
       ${reachTable()}
     </section>
     ${calSettingsSection()}
@@ -1948,11 +1950,16 @@ function feedStatus(f){
 }
 function reachTable(){
   if(!S.mediaLoaded) return '<p class="hint">Hämtar medier…</p>';
-  const cnt={}; for(const a of S.media) if(a.outlet) cnt[a.outlet]=(cnt[a.outlet]||0)+1;
-  for(const k of Object.keys(S.cfg.reach||{})) if(!Object.keys(cnt).some(x=>fold(x)===fold(k))) cnt[k]=0;
-  const rows=Object.entries(cnt).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'sv')).slice(0,60);
-  if(!rows.length) return '<p class="hint">Medierna dyker upp här när de första artiklarna har kommit in.</p>';
-  return `<div class="rch">${rows.map(([o,n])=>`<span>${esc(o)}</span><span class="hint">${n} st</span><input class="in" data-reach="${esc(o)}" inputmode="numeric" value="${reachFor(o)?esc(fNum(reachFor(o))):''}" placeholder="Räckvidd" aria-label="Räckvidd för ${esc(o)}">`).join('')}</div>`;
+  const rows=new Map(), key=(o,t)=>fold(o)+'|'+t;
+  for(const a of S.media) if(a.outlet){const t=a.type||'Webb',k=key(a.outlet,t);const r=rows.get(k)||{o:a.outlet,t,n:0};r.n++;rows.set(k,r)}
+  for(const [o,v] of Object.entries(S.cfg.reach||{})){
+    const types=v&&typeof v==='object'?Object.keys(v):['*'];
+    for(const t of types){const has=[...rows.values()].some(r=>fold(r.o)===fold(o)&&(t==='*'||r.t===t));if(!has)rows.set(key(o,t),{o,t,n:0})}
+  }
+  const list=[...rows.values()].sort((a,b)=>a.o.localeCompare(b.o,'sv')||MEDIA_TYPES.indexOf(a.t)-MEDIA_TYPES.indexOf(b.t)).slice(0,80);
+  if(!list.length) return '<p class="hint">Medierna dyker upp här när de första artiklarna har kommit in.</p>';
+  const multi=o=>list.filter(r=>fold(r.o)===fold(o)).length>1;
+  return `<div class="rch">${list.map(({o,t,n})=>{const v=reachFor(o,t),own=t==='*'||!multi(o)||C.reachOwn(S.cfg.reach,o,t);return `<span>${esc(o)} ${t==='*'?'<span class="hint">alla typer</span>':`<span class="ty ${esc(t)}">${esc(t)}</span>`}</span><span class="hint">${n} st</span><input class="in${own?'':' inh'}" data-reach="${esc(o)}" data-rtype="${esc(t)}" inputmode="numeric" value="${v?esc(fNum(v)):''}" placeholder="Räckvidd" title="${own||!v?'':'Samma som tidigare sparad räckvidd för hela mediet. Ändra för att ge '+esc(typeLabel(t))+' en egen siffra.'}" aria-label="Räckvidd för ${esc(o)} ${esc(typeLabel(t))}">`}).join('')}</div>`;
 }
 function chanSelect(c){
   if(!S.teams) return `<select class="in" disabled aria-label="Teams-kanal"><option>${S.mode==='live'?'Hämtar kanaler…':'–'}</option></select>`;
@@ -2131,7 +2138,7 @@ function openDrawer(item,isNew){
 function openMedia(a,isNew){
   S.dr={kind:'media',item:{...a},isNew,orig:isNew?null:a};
   const i=S.dr.item, camps=[...new Set(S.media.filter(x=>x.client===i.client&&x.campaign).map(x=>x.campaign))].sort(), outlets=[...new Set([...S.media.map(x=>x.outlet),...Object.keys(S.cfg.reach||{})].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'sv'));
-  const def=reachFor(i.outlet);
+  const def=reachFor(i.outlet,i.type);
   $('#drawer').innerHTML=`<header>${isNew?'Ny artikel':esc(i.client)}${i.origin?` · ${esc(i.origin)}`:''}<span class="sp"></span><button class="btn ghost" data-a="dclose" aria-label="Stäng">${I.x}</button></header>
   <div class="db">
     <textarea id="m-title" class="in ttl" rows="2" placeholder="Rubrik" aria-label="Rubrik">${esc(i.title)}</textarea>
@@ -2142,7 +2149,7 @@ function openMedia(a,isNew){
       <div><label class="lbl" for="m-type">Webb eller print</label><select id="m-type" class="in">${MEDIA_TYPES.map(t=>`<option ${t===i.type?'selected':''}>${t}</option>`).join('')}</select></div></div>
     <label class="lbl" for="m-campaign">Kampanj/aktivitet</label><input id="m-campaign" class="in" list="m-camps" value="${esc(i.campaign)}" placeholder="t.ex. Vårkampanj"><datalist id="m-camps">${camps.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>
     <label class="lbl" for="m-url">Länk</label><input id="m-url" type="url" class="in" value="${esc(i.url)}" placeholder="https://…">
-    <div class="g2"><div><label class="lbl" for="m-reach">Räckvidd</label><input id="m-reach" class="in" inputmode="numeric" value="${i.reach===''?'':esc(fNum(i.reach))}" placeholder="${def?'Mediets räckvidd: '+esc(fNum(def)):'t.ex. 250 000'}"></div>
+    <div class="g2"><div><label class="lbl" for="m-reach">Räckvidd</label><input id="m-reach" class="in" inputmode="numeric" value="${i.reach===''?'':esc(fNum(i.reach))}" placeholder="${def?esc(i.outlet+' '+typeLabel(i.type)+': '+fNum(def)):'t.ex. 250 000'}"></div>
       <div><label class="lbl" for="m-value">Annonsvärde (kr)</label><input id="m-value" class="in" inputmode="numeric" value="${i.adValue===''?'':esc(fNum(i.adValue))}" placeholder="från Retriever"></div></div>
     <div id="m-rh">${reachHint(i)}</div>
     <label class="lbl">PDF</label><div class="pdfrow">${i.pdf?(i.pdf==='demo-pdf'?`<span class="posted">${I.check} PDF sparad</span>`:`<a class="lnk" href="${esc(i.pdf)}" target="_blank" rel="noopener">${I.doc} Öppna PDF ${I.ext}</a>`):''}<label class="btn sm">${I.up} ${i.pdf?'Byt PDF':'Ladda upp PDF'}<input id="m-file" type="file" accept="application/pdf,.pdf" hidden></label></div>
@@ -2155,14 +2162,18 @@ function openMedia(a,isNew){
 }
 /* Journalister som redan finns i publiciteten, de som skrivit i samma medium först. */
 const journalists = outlet=>{const k=fold(outlet||''),n={},same=new Set();for(const a of S.media)for(const j of (a.byline||'').split(/,\s*/).filter(Boolean)){n[j]=(n[j]||0)+1;if(k&&fold(a.outlet||'')===k)same.add(j)}return Object.keys(n).sort((x,y)=>same.has(y)-same.has(x)||n[y]-n[x]||x.localeCompare(y,'sv')).slice(0,60)};
-const reachHint = i=>i.outlet&&i.reach!==''&&+i.reach!==reachFor(i.outlet)?`<button class="btn sm ghost lnk" data-a="setreach">Använd ${esc(fNum(i.reach))} som räckvidd för alla artiklar i ${esc(i.outlet)}</button>`:'';
+const reachHint = i=>i.outlet&&i.reach!==''&&+i.reach!==reachFor(i.outlet,i.type)?`<button class="btn sm ghost lnk" data-a="setreach">Använd ${esc(fNum(i.reach))} som räckvidd för ${esc(i.outlet)} ${esc(typeLabel(i.type))}</button>`:'';
 const toNum = x=>{const t=String(x).replace(/[\s\u00a0]/g,'').replace(',','.');return t===''||!isFinite(+t)?'':Math.round(+t)};
 function mediaField(id){
   if(S.dr?.kind!=='media') return;
   const i=S.dr.item, v=$('#'+id).value;
   const p={'m-title':{title:v.trim()},'m-client':{client:v},'m-outlet':{outlet:v.trim()},'m-date':{date:v},'m-type':{type:v},'m-campaign':{campaign:v.trim()},'m-url':{url:v.trim()},'m-byline':{byline:v.replace(/\s+/g,' ').trim()},'m-reach':{reach:toNum(v)},'m-value':{adValue:toNum(v)}}[id];
   if(!p) return;
-  if(id==='m-outlet'&&i.reach===''&&reachFor(p.outlet)){p.reach=reachFor(p.outlet);$('#m-reach').value=fNum(p.reach)}
+  if(id==='m-outlet'||id==='m-type'){
+    const o=p.outlet??i.outlet, t=p.type??i.type, old=reachFor(i.outlet,i.type), nw=reachFor(o,t), r=$('#m-reach');
+    if(i.reach===''||(old&&+i.reach===old)){p.reach=nw||'';r.value=nw?fNum(nw):''}
+    r.placeholder=nw?`${o} ${typeLabel(t)}: ${fNum(nw)}`:'t.ex. 250 000';
+  }
   if(id==='m-outlet'&&$('#m-bylines')) $('#m-bylines').innerHTML=journalists(p.outlet).map(o=>`<option value="${esc(o)}"></option>`).join('');
   Object.assign(i,p);
   if($('#m-rh')) $('#m-rh').innerHTML=reachHint(i);
@@ -2172,12 +2183,15 @@ async function saveMedia(a,patch){
   const before={...a}; Object.assign(a,patch); render();
   try{await api.updMedia(a)}catch(e){Object.assign(a,before);render();toast('Kunde inte spara: '+e.message,true)}
 }
-async function applyReach(outlet,val){
-  S.cfg.reach||={}; for(const k of Object.keys(S.cfg.reach)) if(fold(k)===fold(outlet)) delete S.cfg.reach[k];
-  if(val) S.cfg.reach[outlet]=val; saveSoon();
-  if(!val) return 0;
-  const todo=S.media.filter(a=>fold(a.outlet)===fold(outlet)&&a.reach==='');
-  todo.forEach(a=>a.reach=val); render();
+/* Sparar räckvidden för ett medium och en typ ('*' = alla typer utan eget värde). Artiklar av den typen utan räckvidd,
+   eller med den räckvidd som tabellen gav dem innan (alltså ifylld automatiskt), får den nya siffran. */
+async function applyReach(outlet,type,val){
+  S.cfg.reach||={};
+  const hit=a=>fold(a.outlet)===fold(outlet)&&(type==='*'?!C.reachOwn(S.cfg.reach,outlet,a.type||'Webb'):(a.type||'Webb')===type);
+  const before=new Map(S.media.filter(hit).map(a=>[a,reachFor(a.outlet,a.type||'Webb')]));
+  C.reachSet(S.cfg.reach,outlet,type,val); saveSoon();
+  const todo=[...before].filter(([a,old])=>{const nw=reachFor(a.outlet,a.type||'Webb');return nw&&nw!==+a.reach&&(a.reach===''||(old&&+a.reach===old))}).map(([a])=>a);
+  todo.forEach(a=>a.reach=reachFor(a.outlet,a.type||'Webb')); render();
   for(const a of todo){try{await api.updMedia(a)}catch(e){console.warn(e)}}
   return todo.length;
 }
@@ -2313,7 +2327,7 @@ document.addEventListener('click',async e=>{
       try{const n=await api.addMedia(i);S.media.push(n);render();toast('Artikeln är tillagd')}catch(err){toast('Kunde inte lägga till: '+err.message,true)}break}
     case 'mdel': {if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klicka igen för att ta bort';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Ta bort'}},3500);break}
       const a=S.dr.orig;closeDrawer();S.media=S.media.filter(x=>x!==a);render();try{await api.delMedia(a);toast('Borttagen')}catch(err){S.media.push(a);render();toast('Kunde inte ta bort: '+err.message,true)}break}
-    case 'setreach': {const i=S.dr?.item;if(!i)break;const n=await applyReach(i.outlet,+i.reach);if($('#m-rh'))$('#m-rh').innerHTML='';toast(`Räckvidden gäller nu för ${i.outlet}${n?` och fylldes i på ${n} ${n===1?'artikel':'artiklar'}`:''}`);break}
+    case 'setreach': {const i=S.dr?.item;if(!i)break;const n=await applyReach(i.outlet,i.type||'Webb',+i.reach);if($('#m-rh'))$('#m-rh').innerHTML='';toast(`Räckvidden gäller nu för ${i.outlet} ${typeLabel(i.type)}${n?` och ändrades på ${n} ${n===1?'annan artikel':'andra artiklar'}`:''}`);break}
     case 'addfeed': cl.feeds.push({url:'',campaign:''}); render(); setTimeout(()=>$$(`[data-feed="url"][data-c="${CSS.escape(cl.name)}"]`).at(-1)?.focus(),30); break;
     case 'delfeed': cl.feeds.splice(+t.dataset.i,1); saveFeeds(cl); render(); break;
     case 'rretry': S.rerr=''; S.rload={}; render(); break;
@@ -2397,7 +2411,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.feed){const c=cByName(t.dataset.c),f=c.feeds[+t.dataset.i];if(!f)return;const v=t.value.trim();
     if(t.dataset.feed==='url'&&v&&!/^https?:\/\//i.test(v)){toast('Flödesadressen ska börja med https://',true);return}
     f[t.dataset.feed]=v;saveFeeds(c);hashFeeds();return}
-  if(t.dataset.reach!==undefined){const v=toNum(t.value);applyReach(t.dataset.reach,v||0).then(n=>{if(n)toast(`Räckvidden fylldes i på ${n} ${n===1?'artikel':'artiklar'}`)});return}
+  if(t.dataset.reach!==undefined){const v=toNum(t.value);applyReach(t.dataset.reach,t.dataset.rtype||'*',v||0).then(n=>{t.classList.remove('inh');t.title='';if(n)toast(`Räckvidden ändrades på ${n} ${n===1?'artikel':'artiklar'}`)});return}
   if(t.dataset.a2==='assign'&&t.value){S.cfg.meetingMap[t.dataset.key]=t.value;saveSoon();render();return}
   if(t.dataset.cs){const c=cByName(t.dataset.c),f=t.dataset.cs;
     if(f==='domains') setClientCfg(c,{domains:t.value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase().replace(/^@/,'')).filter(Boolean)});
