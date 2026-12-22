@@ -253,7 +253,10 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
 .ctbl input,.ctbl select{width:100%;height:32px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:0 8px;font-size:13px}
 .ctbl .cn{padding-top:6px}
 @media(max-width:600px){.ctbl td{padding:4px 0}.ctbl td::before{float:none;display:block;width:auto;margin:6px 0 4px}}
-.tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-bottom:8px;max-width:680px}
+.tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 150px auto;gap:4px 8px;margin-bottom:12px;max-width:760px}.tm .tsum{grid-column:1/-1;font-size:12.5px;margin:-1px 0 0 2px}
+.pg{display:grid;grid-template-columns:minmax(0,280px);gap:10px;margin:0 0 14px}.pg .pl{display:flex;align-items:center;gap:8px;min-height:36px}.och.ro{cursor:default}.demoas{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:13.5px}.demoas select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--bg);color:var(--ink)}
+.ch .pgb{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2)}
+@media(max-width:700px){.tm{grid-template-columns:minmax(0,1fr) auto}.tm [data-tm=email],.tm [data-tm=role]{grid-column:1/-1}.ch .pgb span{display:none}}
 .saved{font-size:13px;color:var(--ok);opacity:0;transition:opacity .2s}
 .saved.on{opacity:1}
 .signin{max-width:460px;margin:12vh auto 0;text-align:center}
@@ -489,7 +492,7 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
    KLIENTDESK — projektdesk för kundarbete på Microsoft 365.
    Inställningar för installationen finns i config.js.
    ============================================================ */
-const CD = Object.assign({clientId:'',tenantId:'',siteUrl:'',library:'',clientsFolder:'',calendarUser:'',mondayTime:'08:00',appUrl:'',repo:''}, window.CLIENT_DESK||{});
+const CD = Object.assign({clientId:'',tenantId:'',siteUrl:'',library:'',clientsFolder:'',calendarUser:'',mondayTime:'08:00',appUrl:'',repo:'',admins:[]}, window.CLIENT_DESK||{});
 const C = window.ClientDeskCore;
 const {fNum,fReach,fKr,mediaSummary,MEDIA_TYPES,fH,STATUSES,ymd,pYmd,today,addD,monday,isoWeek,weekKey,fD,fDM,fT,weekLabel,isLate,byDue,fold,slug,esc,agendaName,agendaModel,updateModel,updateHtml} = C;
 const SCOPES = ['User.Read','Calendars.Read','Files.ReadWrite.All','Sites.Manage.All','Team.ReadBasic.All','Channel.ReadBasic.All','ChannelMessage.Send','ChannelMessage.Read.All'];
@@ -586,6 +589,8 @@ let api, D, msalApp=null, account=null;
    ============================================================ */
 const loadScript = src=>new Promise((res,rej)=>{if((src.includes('msal')&&window.msal)||(src.includes('docx')&&window.docx))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Kunde inte ladda '+src));document.head.append(s)});
 const framed = (()=>{try{return window.self!==window.top}catch{return true}})();
+/* Exempeldata finns bara i förhandsvisningen i Claude och när sidan körs lokalt, aldrig på den publicerade sidan. */
+const demoOK = framed||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 async function initMsal(){
   if(!CD.clientId||!CD.tenantId) return false;
@@ -793,7 +798,7 @@ const live = {
 function demoData(){
   const m=monday(today()), at=(w,d,h,mi=0)=>{const x=addD(m,w*7+d);x.setHours(h,mi,0,0);return x};
   const L=n=>({name:n,email:fold(n).replace(' ','.')+'@lennox.example'});
-  const team=[{name:'Gabe Karp',email:'gabe@lennox.example'},L('Elin Berg'),L('Johan Lind'),L('Sara Ek')];
+  const team=[{name:'Gabe Karp',email:'gabe@lennox.example',role:'admin'},L('Elin Berg'),L('Johan Lind'),L('Sara Ek')];
   const clients=[{id:'f1',name:'Nordkap Energi'},{id:'f2',name:'Fjällhus Hotell'},{id:'f3',name:'Brightwater Bank'},{id:'f4',name:'Stadsodling'}];
   const ppl={f1:[['Maria Holm','maria.holm@nordkap.example'],['Per Nyström','per.nystrom@nordkap.example']],f2:[['Anders Fjäll','anders@fjallhus.example']],f3:[['Lisa Wong','lisa.wong@brightwater.example'],['Tom Reed','tom.reed@brightwater.example']],f4:[['Kim Ahl','kim@stadsodling.example']]};
   const A=(f,...extra)=>[...(ppl[f]||[]).map(([n,e])=>({name:n,email:e})),...extra.map(n=>team.find(t=>t.name===n))].filter(Boolean);
@@ -877,6 +882,9 @@ function demoData(){
       'Stadsodling':{keywords:['stadsodling'],listId:'l-Stadsodling'}},
     reach:{'Dagens industri':280000,'Svenska Dagbladet':640000,'Dagens Nyheter':{Webb:1100000,Print:560000},'Breakit':95000,'Ny Teknik':210000,'Resumé':55000,'Aftonbladet':{Webb:2300000,Print:520000},'Göteborgs-Posten':390000,'Sveriges Radio Ekot':1000000,'Travel News':40000,'Fastighetsvärlden':60000}};
   cfg.clients['Nordkap Energi'].feeds=[{url:'https://rss.retriever-info.com/exempel/nordkap-vindpark',campaign:'Vindparken Storberget'},{url:'https://rss.retriever-info.com/exempel/nordkap-varumarke',campaign:'Varumärke'}];
+  // Projektgrupper: vem som leder och är med i vilket projekt.
+  const EM=n=>team.find(t=>t.name===n).email, PG={'Nordkap Energi':['Elin Berg',['Gabe Karp','Johan Lind']],'Fjällhus Hotell':['Sara Ek',['Gabe Karp','Johan Lind']],'Brightwater Bank':['Gabe Karp',['Elin Berg']],'Stadsodling':['Johan Lind',[]]};
+  for(const [n,[lead,mem]] of Object.entries(PG)) Object.assign(cfg.clients[n],{lead:EM(lead),members:mem.map(EM)});
   cfg.clients['Fjällhus Hotell'].feeds=[{url:'https://rss.retriever-info.com/exempel/fjallhus',campaign:'Vårkampanj'}];
   cfg.clients['Brightwater Bank'].feeds=[{url:'https://rss.retriever-info.com/exempel/brightwater',campaign:'Räntekommentarer'}];
   cfg.planFolder='Planering';
@@ -946,7 +954,7 @@ function demoData(){
   return {cal,kstate,reports:{},media,mstate,tid,cfg,clients,tree,events:ev,items,agendas:{},comments,state,teams:[{id:'t1',name:'Lennox PR',channels:[{id:'c0',name:'Allmänt'},{id:'c1',name:'Nordkap Energi'},{id:'c2',name:'Fjällhus Hotell'},{id:'c3',name:'Brightwater Bank'}]}]};
 }
 const demo = {
-  async me(){return {name:'Gabe Karp',email:'gabe@lennox.example'}},
+  async me(){const u=D.cfg.team.find(t=>t.email===store.get('demoAs',''));return u?{name:u.name,email:u.email}:{name:'Gabe Karp',email:'gabe@lennox.example'}},
   async site(){return {id:'demo',name:'Kunder',webUrl:'#',driveId:'d',driveName:'Dokument',rootId:'root',rootUrl:'#'}},
   async loadCfg(){return D.cfg}, async saveCfg(){}, async loadState(){return D.state}, async loadTid(){return D.tid}, async loadFortnox(){return {tenantId:'exempel'}},
   async children(id){await sleep(120);return (D.tree[id]||[]).map(x=>({...x}))},
@@ -984,15 +992,72 @@ const demo = {
    INSTÄLLNINGAR OCH KUNDER
    ============================================================ */
 let saveTimer;
-async function saveCfg(){try{await api.saveCfg(S.cfg);flashSaved()}catch(e){toast('Inställningarna sparades inte: '+e.message,true)}}
+/* Flera kan ändra inställningarna samtidigt (t.ex. en projektledare och en administratör). Innan vi sparar läser vi
+   om config.json och lägger bara på det vi själva har ändrat sedan vi läste den, så att andras ändringar inte skrivs över. */
+const clone = o=>JSON.parse(JSON.stringify(o??null));
+const plain = o=>o&&typeof o==='object'&&!Array.isArray(o);
+function merge3(base,local,remote){
+  const out={...(remote||{})};
+  for(const k of new Set([...Object.keys(local||{}),...Object.keys(base||{})])){
+    const b=base?.[k], l=local?.[k], r=remote?.[k];
+    if(JSON.stringify(l)===JSON.stringify(b)) continue;
+    if(plain(l)&&plain(b)&&plain(r)) out[k]=merge3(b,l,r);
+    else if(l===undefined) delete out[k];
+    else out[k]=clone(l);
+  }
+  return out;
+}
+async function saveCfg(){
+  try{
+    let out=S.cfg, changed=false;
+    if(S.mode==='live'&&S.cfgBase){
+      const remote=(await api.loadCfg())||{};
+      out=merge3(S.cfgBase,S.cfg,remote); changed=JSON.stringify(remote)!==JSON.stringify(S.cfgBase);
+    }
+    await api.saveCfg(out);
+    if(out!==S.cfg){S.cfg=out;normalizeCfg()}
+    S.cfgBase=clone(S.cfg);
+    if(changed&&S.folders){mergeClients(S.folders);render()}
+    flashSaved();
+  }catch(e){toast('Inställningarna sparades inte: '+e.message,true)}
+}
+
+/* ---------- Inloggning, användare och projekt ----------
+   Användarna är listan team i config.json, var och en med roll 'admin' eller 'user'. Varje kund är ett projekt med en
+   projektledare (lead) och medlemmar (members), sparade som e-postadresser under kunden i config.json.
+   Administratörer ser alla kunder och hanterar användare och projekt. Övriga ser bara kunder där de är projektledare
+   eller medlemmar, och en projektledare kan lägga till och ta bort medlemmar i sina projekt.
+   Det här styr vad Klientdesk visar. Vem som kan läsa själva SharePoint-listorna och filerna styrs i SharePoint. */
+const lc = s=>String(s||'').trim().toLowerCase();
+const cfgAdmins = ()=>(Array.isArray(CD.admins)?CD.admins:[]).map(lc).filter(Boolean);
+const userOf = e=>!e?null:(S.cfg?.team||[]).find(t=>t.email&&lc(t.email)===lc(e))||null;
+const noAdminYet = ()=>!cfgAdmins().length&&!(S.cfg?.team||[]).some(t=>t.role==='admin'&&t.email);
+const isAdmin = (e=S.me.email)=>!!e&&(cfgAdmins().includes(lc(e))||userOf(e)?.role==='admin'||noAdminYet());
+const hasAccess = ()=>!!S.me.email&&(isAdmin()||!!userOf(S.me.email));
+const proj = n=>S.cfg?.clients?.[n]||{};
+const leadOf = n=>lc(proj(n).lead);
+const membersOf = n=>[...new Set((proj(n).members||[]).map(lc).filter(Boolean))].filter(e=>e!==leadOf(n));
+const peopleOf = n=>[leadOf(n),...membersOf(n)].filter(Boolean);
+const inProject = (n,e=S.me.email)=>!!e&&peopleOf(n).includes(lc(e));
+const canSee = n=>isAdmin()||inProject(n);
+const isLead = (n,e=S.me.email)=>!!e&&!!leadOf(n)&&leadOf(n)===lc(e);
+const canManage = n=>isAdmin()||isLead(n);
+const nameOf = e=>userOf(e)?.name||e;
+const gated = ()=>S.mode==='signin'||S.mode==='setup'||!!S.denied;
+const adminCount = ()=>new Set([...cfgAdmins(),...(S.cfg?.team||[]).filter(t=>t.role==='admin'&&t.email).map(t=>lc(t.email))]).size;
 const saveSoon = ()=>{clearTimeout(saveTimer);saveTimer=setTimeout(saveCfg,700)};
 function flashSaved(){const s=$('#saved');if(!s)return;s.classList.add('on');setTimeout(()=>s.classList.remove('on'),1400)}
 function normalizeCfg(){
   const c=S.cfg; c.version=2; c.clients||={}; c.meetingMap||={}; c.team||=[]; c.agendaFolder||='Dagordningar'; c.reportFolder||='Rapporter'; c.planFolder||='Planering';
   c.intro??=C.DEFAULT_INTRO; c.outro??=C.DEFAULT_OUTRO;
-  if(S.me.email&&!c.team.some(t=>t.email===S.me.email)) c.team.unshift({name:S.me.name,email:S.me.email});
+  c.team=c.team.map(t=>({...t,email:lc(t.email),role:t.role==='admin'?'admin':'user'}));
+  for(const p of Object.values(c.clients)){if(p.lead)p.lead=lc(p.lead);if(Array.isArray(p.members))p.members=[...new Set(p.members.map(lc).filter(Boolean))]}
+  // Bara innan någon administratör är vald läggs den som loggar in till automatiskt, så att hen kan göra sig själv till administratör.
+  if(noAdminYet()&&S.me.email&&!userOf(S.me.email)) c.team.unshift({name:S.me.name,email:lc(S.me.email),role:'user'});
 }
-function mergeClients(folders){
+/* Alla kundmappar blir S.allClients; S.clients är de kunder den inloggade får se. */
+function mergeClients(folders){S.folders=folders;buildClients(folders);S.allClients=S.clients;S.clients=S.allClients.filter(c=>canSee(c.name))}
+function buildClients(folders){
   const seen={};
   folders=folders.slice().sort((a,b)=>a.name.localeCompare(b.name,'sv'));
   S.clients=folders.map((f,ix)=>{const c=S.cfg.clients[f.name]||{};let s=slug(f.name);if(seen[s])s+='-'+(++seen[s]);else seen[s]=1;
@@ -1042,7 +1107,8 @@ async function loadAll(){
     if(S.mode==='live'&&!CD.siteUrl){S.loading=false;S.cfg={};normalizeCfg();S.needConfig=true;if(S.route.v!=='settings')location.hash='settings';render();return}
     S.site=await api.site();
     S.cfg=(await api.loadCfg())||{};
-    normalizeCfg();
+    normalizeCfg(); S.cfgBase=clone(S.cfg);
+    if(!hasAccess()){S.denied=true;S.loading=false;render();return}
     mergeClients(await api.clientFolders());
     for(const c of vis()) if(!c.listId) await api.ensureList(c).catch(e=>console.warn('Lista',c.name,e));
     S.items=(await Promise.all(vis().map(c=>api.items(c).catch(e=>{console.warn(e);return []})))).flat();
@@ -1079,6 +1145,8 @@ function render(){
   syncReport(); renderSide(); renderTop(); renderBanner();
   const v=$('#view');
   if(S.mode==='signin'){v.innerHTML=vSignin();return}
+  if(S.mode==='setup'){v.innerHTML=vSetup();return}
+  if(S.denied){v.innerHTML=vDenied();return}
   if(S.loading&&!S.cfg){v.innerHTML='<div class="wrap load">Hämtar dina kunder…</div>';return}
   const r=S.route; let h='';
   if(r.v==='settings') h=vSettings();
@@ -1094,6 +1162,7 @@ function render(){
   afterRender();
 }
 function renderSide(){
+  if(gated()){$('#side').innerHTML=`<div class="brand"><span class="wm">Lennox PR</span><span class="prod">Klientdesk</span></div>`;return}
   const open=S.items.filter(i=>i.status!==DONE), r=S.route;
   const on=k=>r.v===k?' class="on"':'';
   const mine=open.filter(isMine).length;
@@ -1111,7 +1180,7 @@ function renderSide(){
     <nav class="nav">${vis().map(c=>{const o=open.filter(i=>i.client===c.name),l=o.filter(i=>isLate(i)).length;return `<a href="#c-${c.slug}"${r.v==='client'&&r.slug===c.slug?' class="on"':''}><i class="dot" style="--c:${c.color}"></i><span>${esc(c.name)}</span><span class="n${l?' late':''}">${o.length||''}</span></a>`}).join('')||'<span class="hint" style="padding:0 10px">Inga kunder än</span>'}</nav>
     <div class="foot">
       <nav class="nav"><a href="#settings"${on('settings')}>${I.cog}<span>Inställningar</span></a></nav>
-      <div class="conn${S.mode==='live'?' live':''}"><i></i>${S.mode==='live'?esc(S.me.email||'Ansluten'):'Exempeldata'}</div>
+      <div class="conn${S.mode==='live'?' live':''}"><i></i>${S.mode==='live'?esc(S.me.email||'Ansluten'):'Exempeldata'}${isAdmin()?' · admin':''}</div>
     </div>`;
 }
 function crumbs(){
@@ -1122,11 +1191,13 @@ function crumbs(){
 function renderTop(){
   const c=S.route.v==='client'?S.clients.find(x=>x.slug===S.route.slug):null;
   $('#top').innerHTML=`<button class="btn ghost menu" data-a="menu" aria-label="Öppna menyn">${I.menu}</button>
-    <div class="crumbs">${S.mode==='signin'?'':crumbs()}</div>
-    <div class="act">${S.mode==='signin'||S.route.v==='settings'?'':`<button class="btn ghost" data-a="refresh" title="Hämta om från Microsoft 365" aria-label="Uppdatera">${I.refresh}</button><button class="btn" data-a="new"${c?` data-client="${esc(c.name)}"`:''}>${I.plus}<span>Ny uppgift</span></button>`}</div>`;
+    <div class="crumbs">${gated()?'':crumbs()}</div>
+    <div class="act">${gated()||S.route.v==='settings'?'':`<button class="btn ghost" data-a="refresh" title="Hämta om från Microsoft 365" aria-label="Uppdatera">${I.refresh}</button><button class="btn" data-a="new"${c?` data-client="${esc(c.name)}"`:''}>${I.plus}<span>Ny uppgift</span></button>`}</div>`;
 }
 function renderBanner(){
-  $('#banner').innerHTML=S.mode==='demo'?`<div class="demo"><span><b>Exempeldata.</b> Kunder, möten och personer här är påhittade så att du kan prova desken.</span><a href="#settings">Anslut Microsoft 365 →</a></div>`:'';
+  if(gated()){$('#banner').innerHTML='';return}
+  if(S.mode==='demo'){const as=S.me.email;$('#banner').innerHTML=`<div class="demo"><span><b>Exempeldata.</b> Kunder, möten och personer här är påhittade så att du kan prova desken.</span><label class="demoas">Visa som <select data-demoas aria-label="Visa som">${(D?.cfg?.team||[]).map(t=>`<option value="${esc(t.email)}"${t.email===as?' selected':''}>${esc(t.name)}${t.role==='admin'?' (admin)':''}</option>`).join('')}</select></label></div>`;return}
+  $('#banner').innerHTML=S.cfg&&noAdminYet()?`<div class="demo"><span><b>Ingen administratör är vald</b>, så alla som loggar in ser alla kunder.</span><a href="#settings">Välj administratör →</a></div>`:'';
 }
 
 /* ---------- delade delar ---------- */
@@ -1177,7 +1248,7 @@ const comCount = c=>{const x=S.comments[c.name];return x&&typeof x==='object'?x.
 function vOverview(){
   const m=monday(today()), ev=weekEv(m), cl=vis(), names=new Set(cl.map(c=>c.name));
   const open=S.items.filter(i=>i.status!==DONE&&names.has(i.client)), late=open.filter(i=>isLate(i));
-  if(!cl.length) return `<div class="wrap"><div class="ph"><div><h1>Alla kunder</h1></div></div><div class="box">Hittar inga kundmappar. <a class="lnk" href="#settings">Kontrollera inställningarna</a>.</div></div>`;
+  if(!cl.length) return `<div class="wrap"><div class="ph"><div><h1>Alla kunder</h1></div></div><div class="box">${S.allClients?.length&&!isAdmin()?'Du är inte med i något projekt än. Be en projektledare eller administratör lägga till dig.':'Hittar inga kundmappar. <a class="lnk" href="#settings">Kontrollera inställningarna</a>.'}</div></div>`;
   const list=(S.filter==='mine'?open.filter(isMine):S.filter==='late'?late:open);
   const now=new Date(), up=[...ev,...weekEv(addD(m,7))].filter(e=>e.end>now);
   return `<div class="wrap">
@@ -1207,7 +1278,7 @@ function vMine(){
 /* ---------- Kundsida ---------- */
 function vClient(){
   const c=S.clients.find(x=>x.slug===S.route.slug);
-  if(!c) return `<div class="wrap"><div class="box">Den kunden finns inte i kundmappen. <a class="lnk" href="#overview">Tillbaka till alla kunder</a></div></div>`;
+  if(!c) return `<div class="wrap"><div class="box">${S.allClients?.some(x=>x.slug===S.route.slug)?'Du är inte med i projektgruppen för den här kunden. Be projektledaren eller en administratör lägga till dig.':'Den kunden finns inte i kundmappen.'} <a class="lnk" href="#overview">Tillbaka till alla kunder</a></div></div>`;
   const tab=S.route.tab, items=S.items.filter(i=>i.client===c.name), open=items.filter(i=>i.status!==DONE);
   const tabs=[['overview','Översikt'],['items',`Uppgifter <span class="n">${open.length||''}</span>`],['files','Filer'],['meetings','Möten'],['cal','Kalender'],['media','Publicitet'],['update','Veckouppdatering'],['report','Månadsrapport']];
   let body='';
@@ -1222,7 +1293,7 @@ function vClient(){
   const live=S.mode==='live';
   return `<div class="wrap">
     <div class="ch"><i class="dot big" style="--c:${c.color}"></i><div><h1>${esc(c.name)}</h1>
-      <div class="meta"><span class="dest">${I.teams} ${c.teamId?esc(c.dest||'Teams-kanal'):'Ingen Teams-kanal vald'}</span>${c.domains.length?`<span>${esc(c.domains.join(', '))}</span>`:''}${live&&c.webUrl?`<a class="lnk" href="${esc(c.webUrl)}" target="_blank" rel="noopener">Mappen i SharePoint ${I.ext}</a>`:''}${live&&c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">Uppgiftslistan ${I.ext}</a>`:''}</div></div></div>
+      <div class="meta"><span class="dest">${I.teams} ${c.teamId?esc(c.dest||'Teams-kanal'):'Ingen Teams-kanal vald'}</span>${c.domains.length?`<span>${esc(c.domains.join(', '))}</span>`:''}${live&&c.webUrl?`<a class="lnk" href="${esc(c.webUrl)}" target="_blank" rel="noopener">Mappen i SharePoint ${I.ext}</a>`:''}${live&&c.listUrl?`<a class="lnk" href="${esc(c.listUrl)}" target="_blank" rel="noopener">Uppgiftslistan ${I.ext}</a>`:''}</div></div>${(()=>{const pp=peopleOf(c.name);return `<button class="btn ghost pgb" data-a="projopen" title="Projektgrupp">${pp.length?avs({owner:pp.map(nameOf).join(', ')}):av('')}<span>${pp.length?(pp.length===1?'1 i projektet':pp.length+' i projektet'):'Ingen projektgrupp'}</span></button>`})()}</div>
     <nav class="tabs">${tabs.map(([k,l])=>`<a href="#c-${c.slug}${k==='overview'?'':'-'+k}" class="${tab===k?'on':''}">${l}</a>`).join('')}</nav>
     ${body}</div>`;
 }
@@ -1861,11 +1932,61 @@ function updCard(c,m){
 }
 
 /* ---------- Inloggning ---------- */
-const vSignin = ()=>`<div class="signin"><h1>Klientdesk</h1><p>Logga in med ditt Microsoft-jobbkonto för att se kunder, möten och filer.</p><button class="btn pri" data-a="signin">Logga in med Microsoft</button><p style="margin-top:18px"><button class="btn ghost" data-a="usedemo">Titta runt med exempeldata</button></p>${S.err?`<p class="late">${esc(S.err)}</p>`:''}</div>`;
+const vSetup = ()=>`<div class="signin"><h1>Klientdesk</h1><p>Klientdesk är inte inställd än. Den som installerar fyller i appregistreringen från Microsoft Entra i <code class="code">config.js</code>, och sedan loggar alla in med sitt Microsoft-jobbkonto.</p>${ghUrl()?`<p><a class="lnk" href="${esc(ghUrl('#readme'))}" target="_blank" rel="noopener">Så installerar du (README)</a></p>`:''}${S.err?`<p class="late">${esc(S.err)}</p>`:''}</div>`;
+const vDenied = ()=>{const a=[...new Set([...(S.cfg?.team||[]).filter(t=>t.role==='admin'&&t.email).map(t=>t.name||t.email),...cfgAdmins()])];
+  return `<div class="signin"><h1>Klientdesk</h1><p>Du är inloggad som <b>${esc(S.me.email)}</b> men har inte tillgång till Klientdesk än.</p><p>Be en administratör lägga till dig under Inställningar → Användare${a.length?`: ${esc(C.andList(a))}`:''}.</p>${S.mode==='live'?'<button class="btn" data-a="signout">Logga ut</button>':''}</div>`};
+const vSignin = ()=>`<div class="signin"><h1>Klientdesk</h1><p>Logga in med ditt Microsoft-jobbkonto för att se kunder, möten och filer.</p><button class="btn pri" data-a="signin">Logga in med Microsoft</button>${demoOK?'<p style="margin-top:18px"><button class="btn ghost" data-a="usedemo">Titta runt med exempeldata</button></p>':''}${S.err?`<p class="late">${esc(S.err)}</p>`:''}</div>`;
+
+/* ---------- Projektgrupp ---------- */
+function projGroup(c){
+  const n=c.name, lead=leadOf(n), mem=new Set(membersOf(n)), users=(S.cfg.team||[]).filter(t=>t.email), uname=u=>u.name||u.email;
+  const leadCtl=isAdmin()?`<select class="in" data-plead="${esc(n)}" aria-label="Projektledare för ${esc(n)}"><option value="">Ingen projektledare</option>${users.map(u=>`<option value="${esc(u.email)}"${u.email===lead?' selected':''}>${esc(uname(u))}</option>`).join('')}${lead&&!userOf(lead)?`<option value="${esc(lead)}" selected>${esc(lead)} (inte användare)</option>`:''}</select>`
+    :`<div class="pl">${lead?`${av(nameOf(lead))}<span>${esc(nameOf(lead))}</span>`:'<span class="hint">Ingen projektledare</span>'}</div>`;
+  const chips=canManage(n)
+    ?users.filter(u=>u.email!==lead).map(u=>`<button type="button" class="och${mem.has(u.email)?' on':''}" data-a="pmem" data-c="${esc(n)}" data-e="${esc(u.email)}" aria-pressed="${mem.has(u.email)}">${av(uname(u))}${esc(uname(u))}</button>`).join('')+[...mem].filter(e=>!userOf(e)).map(e=>`<button type="button" class="och on" data-a="pmem" data-c="${esc(n)}" data-e="${esc(e)}" aria-pressed="true" title="Finns inte bland användarna">${av(e)}${esc(e)}</button>`).join('')
+    :[...mem].map(e=>`<span class="och on ro">${av(nameOf(e))}${esc(nameOf(e))}</span>`).join('')||'<span class="hint">Inga medlemmar</span>';
+  return `<div class="pg"><div><label class="lbl">Projektledare</label>${leadCtl}</div><div class="full"><label class="lbl">Medlemmar</label><div class="owners">${chips||'<span class="hint">Lägg till användare under Inställningar först.</span>'}</div></div></div>`;
+}
+function openProj(c){
+  S.dr={kind:'proj',client:c.name};
+  $('#drawer').innerHTML=`<header>Projektgrupp · ${esc(c.name)}<span class="sp"></span><button class="btn ghost" data-a="dclose" aria-label="Stäng">${I.x}</button></header>
+  <div class="db">${projGroup(c)}
+    <p class="hint" style="margin-top:14px">Bara projektgruppen och administratörer ser ${esc(c.name)} i Klientdesk. ${canManage(c.name)?(isAdmin()?'Du är administratör och kan ändra både projektledare och medlemmar.':'Du är projektledare och kan lägga till och ta bort medlemmar.'):'Projektledaren eller en administratör kan ändra gruppen.'}</p></div>`;
+  $('#drawer').classList.add('open'); $('#veil').classList.add('on');
+}
+function refreshProj(){
+  if(S.folders) mergeClients(S.folders);
+  render(); if(S.dr?.kind==='proj'){const c=S.allClients?.find(x=>x.name===S.dr.client);if(c)openProj(c)}
+}
+function toggleMember(n,e){
+  if(!canManage(n)) return;
+  const p=S.cfg.clients[n]||={}, m=new Set(membersOf(n)); e=lc(e);
+  m.has(e)?m.delete(e):m.add(e); p.members=[...m]; saveSoon(); refreshProj();
+}
+function setLead(n,e){
+  if(!isAdmin()) return;
+  const p=S.cfg.clients[n]||={}, old=leadOf(n), m=new Set(membersOf(n)); e=lc(e);
+  m.delete(e); if(old&&old!==e) m.add(old);   // den tidigare projektledaren blir kvar som medlem
+  p.lead=e; p.members=[...m]; saveSoon(); refreshProj();
+}
+const projSummary = e=>{const lead=[],mem=[];for(const c of S.allClients||[]){if(leadOf(c.name)===e)lead.push(c.name);else if(membersOf(c.name).includes(e))mem.push(c.name)}
+  return [lead.length?`leder ${lead.join(', ')}`:'',mem.length?`med i ${mem.length===1?mem[0]:mem.length+' projekt'}`:''].filter(Boolean).join(' · ')||'inte med i något projekt'};
+
+/* Inställningar för den som inte är administratör: kontot och de egna projekten. */
+function vSettingsUser(){
+  const live=S.mode==='live';
+  return `<div class="wrap set">
+    <div class="ph"><div><h1>Inställningar</h1><p>Ändringar sparas automatiskt <span class="saved" id="saved">· Sparat</span></p></div></div>
+    <section><h2>Konto</h2><p class="lead">Inloggad som <b>${esc(S.me.name)}</b> (${esc(S.me.email)}). Kunderna och kopplingarna till Microsoft 365, Fortnox och Retriever ställs in av en administratör.</p>${live?'<button class="btn" data-a="signout">Logga ut</button>':''}</section>
+    <section><h2>Mina projekt</h2><p class="lead">${S.clients.some(c=>isLead(c.name))?'I projekt där du är projektledare kan du lägga till och ta bort medlemmar.':'Projektledaren eller en administratör bestämmer vem som är med i ett projekt.'}</p>
+      ${S.clients.map(c=>`<div class="cset"><div class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}${isLead(c.name)?'<span class="hint" style="margin-left:8px">Du är projektledare</span>':''}</div>${projGroup(c)}</div>`).join('')||'<div class="empty">Du är inte med i något projekt än.</div>'}
+    </section></div>`;
+}
 
 /* ---------- Inställningar ---------- */
 function vSettings(){
   if(!S.cfg) return '<div class="wrap load">Laddar…</div>';
+  if(!isAdmin()) return vSettingsUser();
   const live=S.mode==='live', redirect=location.origin+location.pathname, edit=ghUrl('/edit/main/config.js');
   const kv=(k,v)=>`<dt>${k}</dt><dd>${v?esc(v):'<span class="late">saknas</span>'}</dd>`;
   return `<div class="wrap set">
@@ -1874,7 +1995,7 @@ function vSettings(){
       ${live?`<p class="lead">Inloggad som <b>${esc(S.me.name)}</b> (${esc(S.me.email)}). De här värdena kommer från <code class="code">config.js</code>${edit?` – <a class="lnk" href="${esc(edit)}" target="_blank" rel="noopener">ändra i GitHub ${I.ext}</a>`:''}.</p>
         <dl class="kv">${kv('SharePoint-webbplats',CD.siteUrl)}${kv('Bibliotek',S.site?.driveName||CD.library||'standard')}${kv('Kundmapp',CD.clientsFolder||'(roten)')}${kv('Kalender för måndagsjobbet',CD.calendarUser)}${kv('Måndag kl.',CD.mondayTime)}${kv('Adress',CD.appUrl)}</dl>
         ${S.needConfig?'<div class="box acc">Fyll i <b>siteUrl</b> och <b>clientsFolder</b> i config.js och ladda om sidan.</div>':''}
-        <button class="btn" data-a="signout">Logga ut</button> <button class="btn ghost" data-a="usedemo">Byt till exempeldata</button>`
+        <button class="btn" data-a="signout">Logga ut</button>${demoOK?' <button class="btn ghost" data-a="usedemo">Byt till exempeldata</button>':''}`
       :`<p class="lead">Du tittar på exempeldata.${framed?' <b>Det här är en förhandsvisning i Claude</b>, där inloggning inte fungerar; använd kopian på GitHub Pages.':''} För att ansluta: registrera appen i Microsoft Entra och fyll i <code class="code">config.js</code> i GitHub. README.md i repot har alla steg.</p>
         <ol class="steps">
           <li>Registrera <b>Klientdesk</b> i Microsoft Entra som <b>Ensidesprogram (SPA)</b> med omdirigerings-URI <code>${esc(CD.appUrl||redirect)}</code></li>
@@ -1883,12 +2004,14 @@ function vSettings(){
         </ol>
         ${store.get('demo',false)&&CD.clientId?'<button class="btn pri" data-a="uselive">Tillbaka till mina data</button>':''}`}
     </section>
-    <section><h2>Team</h2><p class="lead">Personer som kan ansvara för uppgifter. Skriv <code class="code">@förnamn</code> när du lägger till en uppgift.</p>
-      ${S.cfg.team.map((t,i)=>`<div class="tm"><input class="in" data-tm="name" data-i="${i}" value="${esc(t.name)}" placeholder="Namn" aria-label="Namn"><input class="in" data-tm="email" data-i="${i}" value="${esc(t.email)}" placeholder="namn@lennoxpr.se" aria-label="E-post"><button class="btn ghost" data-a="delmate" data-i="${i}" aria-label="Ta bort ${esc(t.name)}">${I.x}</button></div>`).join('')}
-      <button class="btn sm" data-a="addmate">${I.plus} Lägg till person</button>
+    <section><h2>Användare</h2><p class="lead">Alla som ska kunna logga in i Klientdesk, med samma e-post som deras Microsoft-konto. <b>Administratörer</b> ser alla kunder och hanterar användare och projekt. <b>Användare</b> ser de kunder där de är projektledare eller medlemmar. Alla här kan vara ansvariga för uppgifter; skriv <code class="code">@förnamn</code> när du lägger till en uppgift.</p>
+      ${noAdminYet()?'<div class="box acc" style="margin-bottom:12px"><b>Ingen administratör är vald än</b>, så alla som loggar in ser allt. Välj Administratör för dig själv nedan.</div>':''}
+      ${S.cfg.team.map((t,i)=>{const fixed=cfgAdmins().includes(t.email);return `<div class="tm"><input class="in" data-tm="name" data-i="${i}" value="${esc(t.name)}" placeholder="Namn" aria-label="Namn"><input class="in" data-tm="email" data-i="${i}" value="${esc(t.email)}" placeholder="namn@lennoxpr.se" aria-label="E-post"><select class="in" data-tm="role" data-i="${i}" aria-label="Roll för ${esc(t.name)}"${fixed?' disabled title="Administratör enligt config.js"':''}><option value="user"${!fixed&&t.role!=='admin'?' selected':''}>Användare</option><option value="admin"${fixed||t.role==='admin'?' selected':''}>Administratör</option></select><button class="btn ghost" data-a="delmate" data-i="${i}" aria-label="Ta bort ${esc(t.name)}">${I.x}</button><span class="hint tsum">${t.email?esc(projSummary(t.email)):'<span class="late">Saknar e-post och kan inte logga in</span>'}${t.email===lc(S.me.email)?' · du':''}</span></div>`}).join('')}
+      <button class="btn sm" data-a="addmate">${I.plus} Lägg till användare</button>
     </section>
     <section><h2>Kunder</h2><p class="lead">E-postdomäner kopplar möten till kunden (alla med <code class="code">@kund.se</code> i inbjudan). Ord i mötesrubriker fångar interna möten om kunden. Kanalen är där veckouppdateringen hamnar, och webhooken låter måndagsjobbet posta där.</p>
       ${S.clients.map(c=>`<div class="cset"><div class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}<span class="sp"></span><label class="chk"><input type="checkbox" data-cs="show" data-c="${esc(c.name)}" ${c.hidden?'':'checked'}> Visa</label></div>
+        ${projGroup(c)}
         <div class="frm">
           <div><label class="lbl">E-postdomäner</label><input class="in" data-cs="domains" data-c="${esc(c.name)}" value="${esc(c.domains.join(', '))}" placeholder="kund.se" aria-label="E-postdomäner för ${esc(c.name)}"></div>
           <div><label class="lbl">Ord i mötesrubriker</label><input class="in" data-cs="keywords" data-c="${esc(c.name)}" value="${esc(c.keywords.join(', '))}" placeholder="${esc(c.name.split(' ')[0].toLowerCase())}" aria-label="Ord i mötesrubriker för ${esc(c.name)}"></div>
@@ -2064,11 +2187,13 @@ function previewAgenda(e){
    UPPGIFTER
    ============================================================ */
 const DAYWORDS = {son:0,sun:0,man:1,mon:1,tis:2,tue:2,ons:3,wed:3,tor:4,thu:4,fre:5,fri:5,lor:6,sat:6};
+/* Användarna med kundens projektgrupp först, så att @Elin hittar Elin i projektet före en annan Elin. */
+const teamFor = client=>{const pp=peopleOf(client),all=S.cfg.team.filter(t=>t.name);return [...all.filter(t=>pp.includes(lc(t.email))),...all.filter(t=>!pp.includes(lc(t.email)))]};
 function parseQuick(s,client){
   let owner=null, owners=[], none=false, due='', activity='';
   const k0=x=>fold(x).replace(/[\s_\-]+/g,'');
   s=s.replace(/(^|\s)#([\p{L}\p{N}_\-]+)/gu,(m,sp,n)=>{const k=k0(n),known=activitiesFor(client).filter(a=>k0(a).startsWith(k));activity=known.find(a=>k0(a)===k)||(known.length===1?known[0]:'')||n.replace(/_/g,' ');return sp});
-  s=s.replace(/(^|\s)@(\S+)/g,(m,sp,n)=>{const k=fold(n);if(k==='ingen'||k==='none'){none=true;return sp}const t=S.cfg.team.find(x=>fold(x.name).split(/\s+/).some(w=>w.startsWith(k))||fold(x.email).startsWith(k));if(t){if(!owners.includes(t))owners.push(t);owner=t;return sp}return m});
+  s=s.replace(/(^|\s)@(\S+)/g,(m,sp,n)=>{const k=fold(n);if(k==='ingen'||k==='none'){none=true;return sp}const t=teamFor(client).find(x=>fold(x.name).split(/\s+/).some(w=>w.startsWith(k))||fold(x.email).startsWith(k));if(t){if(!owners.includes(t))owners.push(t);owner=t;return sp}return m});
   const t=today();
   s=s.replace(/\s+(idag|today|imorgon|i morgon|tomorrow|nästa vecka|next week|(?:mån|tis|ons|tors?|fre|lör|sön)(?:dag)?|mon|tue|wed|thu|fri|sat|sun|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2})\s*$/i,(m,w)=>{
     const f=fold(w);let d=null;
@@ -2099,7 +2224,8 @@ const nextStatus = s=>STATUSES[(STATUSES.indexOf(s)+1)%3];
 /* ---------- panel ---------- */
 /* Ansvariga: alla i teamet som knappar, plus namn på uppgiften som inte finns i teamet. Ingen vald = ingen ansvarig. */
 function ownerPool(i){
-  const pool=S.cfg.team.map(t=>({name:t.name,email:(t.email||'').toLowerCase()})), em=C.ownerEmails(i);
+  const pp=peopleOf(i.client), all=S.cfg.team.filter(t=>t.name), base=pp.length?all.filter(t=>pp.includes(lc(t.email))):all;
+  const pool=base.map(t=>({name:t.name,email:(t.email||'').toLowerCase()})), em=C.ownerEmails(i);
   C.ownerNames(i).forEach((n,k)=>{if(!pool.some(t=>t.name===n))pool.push({name:n,email:em[k]||''})});
   return pool;
 }
@@ -2318,8 +2444,15 @@ document.addEventListener('click',async e=>{
     case 'signout': msalApp.logoutRedirect({account}); break;
     case 'usedemo': store.set('demo',true); location.hash=''; location.reload(); break;
     case 'uselive': store.set('demo',false); location.hash=''; location.reload(); break;
-    case 'addmate': S.cfg.team.push({name:'',email:''}); render(); setTimeout(()=>$$('[data-tm="name"]').at(-1)?.focus(),30); break;
-    case 'delmate': S.cfg.team.splice(+t.dataset.i,1); saveSoon(); render(); break;
+    case 'addmate': S.cfg.team.push({name:'',email:'',role:'user'}); render(); setTimeout(()=>$$('[data-tm="name"]').at(-1)?.focus(),30); break;
+    case 'delmate': {const u=S.cfg.team[+t.dataset.i];if(!u)break;
+      if(u.role==='admin'&&u.email&&adminCount()<=1&&!cfgAdmins().length){toast('Det måste finnas minst en administratör. Gör någon annan till administratör först.',true);break}
+      if(u.email&&!confirm(`Ta bort ${u.name||u.email}? Hen kan inte längre logga in i Klientdesk och tas bort från sina projekt.`))break;
+      S.cfg.team.splice(+t.dataset.i,1);
+      if(u.email)for(const p of Object.values(S.cfg.clients)){if(lc(p.lead)===u.email)p.lead='';if(Array.isArray(p.members))p.members=p.members.filter(e=>lc(e)!==u.email)}
+      saveSoon(); if(S.folders)mergeClients(S.folders); render(); break}
+    case 'projopen': {const c=S.clients.find(x=>x.slug===S.route.slug);if(c)openProj(c);break}
+    case 'pmem': toggleMember(t.dataset.c,t.dataset.e); break;
     case 'mopen': {if(e.target.closest('a'))break;const a=S.media.find(x=>x.id===id);if(a)openMedia(a);break}
     case 'newmedia': newMedia(t.dataset.c); break;
     case 'mf': S.mf[t.dataset.k]=t.dataset.v; render(); break;
@@ -2398,6 +2531,12 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset?.tm==='role'){const t=e.target,u=S.cfg.team[+t.dataset.i];if(!u)return;
+    if(t.value==='user'&&u.role==='admin'&&u.email&&adminCount()<=1&&!cfgAdmins().length){t.value='admin';toast('Det måste finnas minst en administratör. Gör någon annan till administratör först.',true);return}
+    if(t.value==='user'&&u.email===lc(S.me.email)&&!confirm('Vill du ta bort din egen administratörsroll? Du ser då bara dina egna projekt.')){t.value='admin';return}
+    u.role=t.value==='admin'?'admin':'user'; saveSoon(); if(S.folders)mergeClients(S.folders); render(); return}
+  if(e.target.dataset?.plead!==undefined){setLead(e.target.dataset.plead,e.target.value);return}
+  if(e.target.dataset?.demoas!==undefined){store.set('demoAs',e.target.value);location.reload();return}
   const t=e.target;
   if(t.id==='m-file') return uploadPdf(t.files?.[0]);
   if(t.id&&t.id.startsWith('m-')) return mediaField(t.id);
@@ -2427,7 +2566,10 @@ document.addEventListener('change',e=>{
     if(f==='chan'){const [tid,cid]=t.value.split('|'),tm=S.teams.find(x=>x.id===tid),ch=tm?.channels.find(x=>x.id===cid);setClientCfg(c,{teamId:tid||'',channelId:cid||'',dest:tm?`${tm.name} › ${ch?.name||''}`:''});delete S.comments[c.name]}
     renderSide(); return;
   }
-  if(t.dataset.tm){S.cfg.team[+t.dataset.i][t.dataset.tm]=t.value.trim();saveSoon();return}
+  if(t.dataset.tm==='email'){const u=S.cfg.team[+t.dataset.i],old=lc(u.email),nw=lc(t.value);u.email=nw;
+    if(old&&nw&&old!==nw)for(const p of Object.values(S.cfg.clients)){if(lc(p.lead)===old)p.lead=nw;if(Array.isArray(p.members))p.members=p.members.map(e=>lc(e)===old?nw:e)}
+    saveSoon();return}
+  if(t.dataset.tm&&t.dataset.tm!=='role'){S.cfg.team[+t.dataset.i][t.dataset.tm]=t.value.trim();saveSoon();return}
   if(t.dataset.g){S.cfg[t.dataset.g]=t.value.trim();saveSoon();return}
 });
 document.addEventListener('input',e=>{
@@ -2446,6 +2588,8 @@ document.addEventListener('submit',async e=>{
   const o=C.setOwners(p.none?[]:p.owners.length?p.owners:[{name:S.me.name,email:S.me.email}]), idq=inp.id;
   inp.value='';
   await createItem({title:p.title,client:f.dataset.client,owner:o.owner,ownerEmail:o.ownerEmail,due:p.due,status:TODO,notes:'',completed:'',meeting:'',activity:p.activity||f.dataset.act||''});
+  {const pp=peopleOf(f.dataset.client),out=p.owners.filter(o=>pp.length&&!pp.includes(lc(o.email))&&!isAdmin(o.email));
+   if(out.length) toast(`${C.andList(out.map(o=>o.name))} är inte med i projektgruppen och ser inte uppgiften. ${canManage(f.dataset.client)?'Lägg till via Projektgrupp på kundsidan.':'Be projektledaren lägga till.'}`,true)}
   if((p.activity||f.dataset.act)&&S.actCol[cByName(f.dataset.client)?.listId]===false) toast('Uppgiften sparades utan aktivitet – listan saknar kolumnen Aktivitet. Be en ägare av webbplatsen öppna Klientdesk en gång.',true);
   $('#'+idq)?.focus();
 });
@@ -2484,15 +2628,16 @@ function route(){
 }
 (async()=>{
   let ready=false;
-  try{ready=!store.get('demo',false)&&!framed&&await initMsal()}catch(e){console.error(e);S.err=e.message}
+  try{ready=!(demoOK&&store.get('demo',false))&&!framed&&await initMsal()}catch(e){console.error(e);S.err=e.message}
   if(ready&&account){api=live;S.mode='live'}
   else if(ready){S.mode='signin'}
-  else{api=demo;S.mode='demo';D=demoData()}
+  else if(demoOK){api=demo;S.mode='demo';D=demoData()}
+  else{S.mode='setup'}
   if(/^#(code|error|state)=/.test(location.hash)) history.replaceState(null,'',location.pathname);
   try{document.execCommand('defaultParagraphSeparator',false,'p')}catch{}
   S.route=route();
   addEventListener('hashchange',()=>{S.route=route();closeSide();closeDrawer();$('#view').scrollTop=0;render()});
-  if(S.mode==='signin'){S.loading=false;render();return}
+  if(S.mode==='signin'||S.mode==='setup'){S.loading=false;render();return}
   await loadAll();
 })();
 }

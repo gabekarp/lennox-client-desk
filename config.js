@@ -7,6 +7,10 @@ window.CLIENT_DESK = {
   clientId: '',          // Program-ID (klient), t.ex. '0a1b2c3d-…'
   tenantId: '',          // Katalog-ID (klientorganisation)
 
+  // Administratörer som alltid har full åtkomst, med e-posten de loggar in med, t.ex. ['gabe@lennoxpr.se'].
+  // Valfritt: fler administratörer och alla användare läggs till under Inställningar → Användare.
+  admins: [],
+
   // SharePoint: webbplatsen och mappen som har en mapp per kund
   siteUrl: '',           // t.ex. 'https://lennox.sharepoint.com/sites/Kunder'
   library: '',           // dokumentbibliotekets namn; tomt = standardbiblioteket

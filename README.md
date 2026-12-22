@@ -2,6 +2,8 @@
 
 Projektdesk för Lennox PR:s kundarbete, byggd på Microsoft 365.
 
+- **Inloggning med Microsoft**: alla loggar in med sitt Lennox-konto. Varje kund är ett projekt med en projektledare och medlemmar, och var och en ser bara sina projekt. Administratörer ser allt och hanterar användarna.
+
 - **Alla kunder**: veckans möten, öppna och försenade uppgifter, nästa möte, kommentarer från Teams och om veckouppdateringen är postad.
 - **En sida per kund**: kommande möten, uppgifter, kundens SharePoint-mappar och senast ändrade filer, filsök, kommentarer från Teams och veckouppdateringen.
 - **Varje måndag kl. 08:00, automatiskt**: en Word-dagordning per kundmöte sparas i kundens mapp, och en veckouppdatering postas i varje kunds Teams-kanal med veckans möten, länkar till dagordningarna och alla öppna uppgifter, sorterade per aktivitet.
@@ -21,7 +23,7 @@ Adress: **https://gabekarp.github.io/lennox-client-desk/**
 | Webbappen | GitHub Pages (`index.html`, `core.js`, `config.js`) | Du loggar in med ditt Microsoft-konto. Appen läser och skriver direkt i Microsoft 365 och sparar inget någon annanstans. |
 | Kundmappar och dagordningar | SharePoint, en mapp per kund | Dagordningarna hamnar i en undermapp, standard `Dagordningar`. |
 | Uppgifter | En SharePoint-lista per kund, ”Uppgifter – Kundnamn” | Skapas automatiskt. Läggs som flik i kundens Teams-kanal. Listor som skapades tidigare heter ”Åtgärder – Kundnamn” och fungerar som förut, se Bra att veta. |
-| Inställningar | `Kundmappen/_klientdesk/config.json` | Team, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
+| Inställningar | `Kundmappen/_klientdesk/config.json` | Användare och roller, projektgrupper, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
 | Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
 | Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. De senaste 13 månaderna sparas, så att månadsrapporterna har tiden. |
 | Kalender | SharePoint-listan ”Kalender – Kundnamn” + GitHub Actions (`.github/workflows/kalender.yml`, `automation/kalender.mjs`) | Möten och uppgifter visas direkt. Varje morgon läses kundernas kalenderflöden, och varje måndag läser Claude planeringsfiler och letar externa händelser. |
@@ -37,7 +39,7 @@ Räkna med ungefär en timme första gången. Steg 2 och 3 kräver en administra
 
 1. Repot är privat, och då kräver GitHub Pages **GitHub Pro** (eller ett Team-konto). Uppgradera under *Settings → Billing and plans* om det behövs.
 2. I repot: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Under **Actions** kör du **Publicera Klientdesk** (eller gör en ändring i `config.js`). Efter en minut finns appen på adressen ovan, med exempeldata tills steg 4 är klart.
+3. Under **Actions** kör du **Publicera Klientdesk** (eller gör en ändring i `config.js`). Efter en minut finns appen på adressen ovan. Tills steg 4 är klart visar den bara att den inte är inställd än.
 
 Själva sidan går att nå för alla som har adressen, men den innehåller ingen kunddata. Allt hämtas först efter inloggning med ett Lennox-konto.
 
@@ -106,6 +108,7 @@ library:       '',                                          // tomt = standardbi
 clientsFolder: 'Kunder',                                    // mappen med en mapp per kund
 calendarUser:  'gabe@lennoxpr.se',
 mondayTime:    '08:00',
+admins:        ['gabe@lennoxpr.se'],                         // valfritt, se Inloggning, användare och projekt
 ```
 
 Spara (”Commit changes”). Appen publiceras om automatiskt.
@@ -114,8 +117,8 @@ Spara (”Commit changes”). Appen publiceras om automatiskt.
 
 Öppna appen och logga in. Klientdesk skapar en uppgiftslista per kund och sparar inställningarna i SharePoint. Under **Inställningar**:
 
-1. **Team**: kollegorna som ansvarar för uppgifter.
-2. **Kunder**: för varje kund anger du
+1. **Användare**: välj **Administratör** för dig själv och lägg till kollegorna. Se *Inloggning, användare och projekt* nedan.
+2. **Kunder**: för varje kund väljer du **projektledare** och **medlemmar** och anger
    - **e-postdomäner**, t.ex. `kund.se`, så att möten kopplas till rätt kund automatiskt
    - **ord i mötesrubriker**, för interna möten om kunden
    - **Teams-kanal**
@@ -189,6 +192,31 @@ Så fungerar det:
 - En artikel som finns i flera sökprofiler sparas en gång.
 - Retrievers dokumenterade flöde innehåller inte räckvidd, annonsvärde eller PDF. Fråga gärna Retriever om de kan lägga till räckvidd och annonsvärde i flödet eller har ett API för ert konto. Jobbet läser redan in räckvidd och annonsvärde om de finns i flödet.
 - Artiklar som inte kommer från Retriever lägger du till med **Lägg till artikel**.
+
+## Inloggning, användare och projekt
+
+**Inloggning.** Sidan visar ingenting förrän man loggat in med ett Microsoft-konto i Lennox organisation. Den publicerade sidan har inga exempeldata; de finns bara i förhandsvisningen i Claude. Själva sidans kod går att ladda ner för den som har adressen, men den innehåller inga kunduppgifter eller hemligheter. Allt innehåll hämtas från Microsoft 365 efter inloggningen.
+
+**Användare.** Under **Inställningar → Användare** lägger en administratör till alla som ska kunna använda Klientdesk, med samma e-post som de loggar in med. Den som loggar in utan att finnas i listan får beskedet att be en administratör om tillgång. Varje användare har en roll:
+
+| Roll | Ser | Kan ändra |
+|---|---|---|
+| **Administratör** | Alla kunder | Användare och roller, alla inställningar och alla projektgrupper |
+| **Användare** | Kunder där de är projektledare eller medlemmar | Uppgifter, möten, publicitet, rapporter och kalender i sina projekt. Som **projektledare** även vilka medlemmar projektet har |
+
+E-postadresser i `admins` i `config.js` är alltid administratörer och kan inte tas bort i appen. Det är valfritt. Innan någon administratör är vald ser alla som loggar in allt, och en rad överst påminner om att välja en. Det går inte att ta bort eller nedgradera den sista administratören.
+
+**Projekt.** Varje kund är ett projekt med en **projektledare** och **medlemmar**. Ändra gruppen under **Projektgrupp** uppe till höger på kundsidan eller under **Inställningar → Kunder**. Administratörer väljer projektledare; projektledaren och administratörer lägger till och tar bort medlemmar. Byter en administratör projektledare blir den förra kvar som medlem.
+
+- Ansvariga för en uppgift väljs bland projektgruppen. Skriver du `@namn` på någon utanför gruppen varnar Klientdesk att hen inte ser uppgiften.
+- En kund utan projektgrupp syns bara för administratörer.
+- Måndagsinlägget, notiserna och kalenderjobbet går som förut till kundens Teams-kanal, oavsett projektgrupp.
+
+**Vad det skyddar.** Projektgrupperna styr vad Klientdesk visar och hämtar. Själva SharePoint-listorna och kundmapparna styrs av SharePoint: den som har åtkomst till webbplatsen kan fortfarande öppna dem direkt i SharePoint eller Teams. Ska en kund vara helt stängd för andra behöver dess filer och listor egna behörigheter i SharePoint.
+
+**Valfritt: stäng inloggningen i Entra.** Vill du att bara utvalda personer ens ska kunna logga in: Microsoft Entra → *Enterprise applications* → **Klientdesk** → *Properties* → **Assignment required?** = *Yes*, och lägg sedan till personerna eller en grupp under *Users and groups*. Andra i organisationen stoppas då redan vid inloggningen.
+
+**Samtidiga ändringar.** Klientdesk läser om inställningarna precis innan den sparar och lägger bara på det du själv ändrat, så att en projektledare och en administratör inte skriver över varandra.
 
 ## Månadsrapporter
 
