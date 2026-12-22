@@ -39,7 +39,7 @@ Räkna med ungefär en timme första gången. Steg 2 och 3 kräver en administra
 
 1. Repot är privat, och då kräver GitHub Pages **GitHub Pro** (eller ett Team-konto). Uppgradera under *Settings → Billing and plans* om det behövs.
 2. I repot: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Under **Actions** kör du **Publicera Klientdesk** (eller gör en ändring i `config.js`). Efter en minut finns appen på adressen ovan. Tills steg 4 är klart visar den bara att den inte är inställd än.
+3. Under **Actions** kör du **Publicera Klientdesk** (eller gör en ändring i `config.js`). Efter en minut finns appen på adressen ovan. Tills steg 4 är klart visar den Kom igång-sidan.
 
 Själva sidan går att nå för alla som har adressen, men den innehåller ingen kunddata. Allt hämtas först efter inloggning med ett Lennox-konto.
 
@@ -62,7 +62,9 @@ I **entra.microsoft.com → Appregistreringar → Ny registrering**:
    | `ChannelMessage.Send` | ”Posta nu” från appen |
 
 4. Klicka **Bevilja administratörsmedgivande**.
-5. Kopiera **Program-ID (klient)** och **Katalog-ID (klientorganisation)** till `config.js` (steg 4).
+5. Notera **Program-ID (klient)** och **Katalog-ID (klientorganisation)**. De fylls i på Kom igång-sidan i steg 4.
+
+Lägg gärna till `https://gabekarp.github.io/lennox-client-desk/index.html` som en andra omdirigerings-URI, ifall någon öppnar sidan med den adressen.
 
 Appen agerar bara som den som är inloggad och kommer inte åt något den personen inte redan kan öppna.
 
@@ -72,11 +74,9 @@ Jobbet körs utan att någon är inloggad, så det behöver en egen registrering
 
 1. **Ny registrering**: `Klientdesk – måndagsjobb`, endast den här organisationskatalogen, ingen omdirigerings-URI.
 2. **Certifikat och hemligheter → Ny klienthemlighet**. Välj 24 månader och notera slutdatumet. Kopiera *värdet* direkt, det visas bara en gång.
-3. **API-behörigheter → Microsoft Graph → Programbehörigheter**:
-   - `Calendars.Read`: läsa kalendern i `calendarUser`.
-   - `Sites.Selected`: ger ingen åtkomst förrän den beviljas för en enskild webbplats (nästa punkt).
+3. **API-behörigheter → Microsoft Graph → Programbehörigheter**: lägg bara till `Sites.Selected`. Den ger ingen åtkomst förrän den beviljas för en enskild webbplats (nästa punkt). Klicka **Bevilja administratörsmedgivande**.
 
-   Klicka **Bevilja administratörsmedgivande**.
+   Lägg **inte** till `Calendars.Read` här. Den skulle gälla alla brevlådor i organisationen. Kalenderåtkomsten ges i punkt 5, begränsad till en brevlåda.
 4. **Ge jobbet skrivbehörighet till kundwebbplatsen, och bara den.** En administratör gör det i [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer):
    - `GET https://graph.microsoft.com/v1.0/sites/lennox.sharepoint.com:/sites/Kunder`. Kopiera `id`.
    - `POST https://graph.microsoft.com/v1.0/sites/{id}/permissions` med:
@@ -84,7 +84,15 @@ Jobbet körs utan att någon är inloggad, så det behöver en egen registrering
      { "roles": ["write"],
        "grantedToIdentities": [{ "application": { "id": "<måndagsjobbets program-ID>", "displayName": "Klientdesk – måndagsjobb" } }] }
      ```
-5. **Rekommenderat:** begränsa kalenderbehörigheten till din brevlåda. `Calendars.Read` som programbehörighet gäller annars alla brevlådor i organisationen. Exchange-administratören kan begränsa den med *RBAC for Applications* eller `New-ApplicationAccessPolicy -AppId <program-ID> -PolicyScopeGroupId gabe@lennoxpr.se -AccessRight RestrictAccess`.
+   Den som gör det behöver vara SharePoint-administratör (eller mer) och medlem på webbplatsen, och godkänner `Sites.FullControl.All` för sig själv i Graph Explorer.
+5. **Ge jobbet läsrätt till en kalender, den som måndagsjobbet läser.** Exchange-administratören gör det med *RBAC for Applications* i Exchange Online PowerShell (`Connect-ExchangeOnline`). Objekt-ID:t finns under *Enterprise applications*, inte under Appregistreringar:
+   ```powershell
+   New-ServicePrincipal -AppId <jobbappens program-ID> -ObjectId <objekt-ID under Enterprise applications> -DisplayName "Klientdesk – måndagsjobb"
+   New-ManagementScope -Name "Klientdesk calendar" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'gabe@lennoxpr.se'"
+   New-ManagementRoleAssignment -App <jobbappens program-ID> -Role "Application Calendars.Read" -CustomResourceScope "Klientdesk calendar"
+   Test-ServicePrincipalAuthorization -Identity <jobbappens program-ID> -Resource gabe@lennoxpr.se | Format-Table
+   ```
+   Byter du kalender i Klientdesk (Inställningar → Måndagsjobbet) ändrar IT filtret till den nya brevlådan.
 
 Lägg sedan in tre hemligheter i GitHub under **Settings → Secrets and variables → Actions → New repository secret**:
 
@@ -96,29 +104,34 @@ Lägg sedan in tre hemligheter i GitHub under **Settings → Secrets and variabl
 
 Hemligheten läggs aldrig i en fil i repot.
 
-### 4. Fyll i `config.js`
+### 4. Kom igång-sidan (fyller i `config.js` åt dig)
 
-Öppna `config.js` i GitHub, klicka på pennan och fyll i:
+Öppna appens adress. Så länge `config.js` saknar uppgifterna visar den **Kom igång**:
+
+1. Fyll i **Program-ID** och **Katalog-ID** från steg 2, och adressen till mappen med en mapp per kund. Öppna mappen i SharePoint i webbläsaren och kopiera adressen; vanliga mappadresser och delningslänkar fungerar.
+2. Klicka **Logga in och testa**. Sidan loggar in med uppgifterna och kontrollerar inloggningen, kundmappen, kalendern, Teams och SharePoint-listorna, med förklaringar om något saknas.
+3. Kopiera den färdiga `config.js`, klicka **Öppna config.js i GitHub**, klicka på pennan, markera allt, klistra in och klicka **Commit changes**. Du blir administratör i filen.
+
+Appen publiceras om automatiskt. Ladda om efter en minut och logga in. Uppgifterna ligger bara i webbläsarfliken tills dess. Den som vill kan fylla i `config.js` för hand i stället:
 
 ```js
 clientId:      '…',                                         // från steg 2
 tenantId:      '…',
+admins:        ['gabe@lennoxpr.se'],                         // valfritt, se Inloggning, användare och projekt
 siteUrl:       'https://lennox.sharepoint.com/sites/Kunder', // webbplatsen med kundmapparna
 library:       '',                                          // tomt = standardbiblioteket
 clientsFolder: 'Kunder',                                    // mappen med en mapp per kund
-calendarUser:  'gabe@lennoxpr.se',
-mondayTime:    '08:00',
-admins:        ['gabe@lennoxpr.se'],                         // valfritt, se Inloggning, användare och projekt
 ```
 
-Spara (”Commit changes”). Appen publiceras om automatiskt.
+Vems kalender måndagsjobbet läser, när det postar och Fortnox Client-ID ställs in i appen under **Inställningar**. Värden för `calendarUser`, `mondayTime` och `fortnoxClientId` i en äldre `config.js` gäller tills de ändras där.
 
 ### 5. Första inloggningen
 
 Öppna appen och logga in. Klientdesk skapar en uppgiftslista per kund och sparar inställningarna i SharePoint. Under **Inställningar**:
 
-1. **Användare**: välj **Administratör** för dig själv och lägg till kollegorna. Se *Inloggning, användare och projekt* nedan.
-2. **Kunder**: för varje kund väljer du **projektledare** och **medlemmar** och anger
+1. **Användare**: du är administratör om `config.js` kom från Kom igång-sidan. Lägg till kollegorna. Se *Inloggning, användare och projekt* nedan.
+2. **Måndagsjobbet**: välj vems kalender som läses (samma brevlåda som IT gav jobbet åtkomst till) och tid, 07:00–10:00.
+3. **Kunder**: för varje kund väljer du **projektledare** och **medlemmar** och anger
    - **e-postdomäner**, t.ex. `kund.se`, så att möten kopplas till rätt kund automatiskt
    - **ord i mötesrubriker**, för interna möten om kunden
    - **Teams-kanal**
@@ -156,7 +169,7 @@ Kräver att Lennox Fortnox har licens för tidredovisning och en integrationslic
    - Omdirigerings-URI: `https://gabekarp.github.io/lennox-client-desk/fortnox.html`
    - Slå på **servicekonto**, alltså att bara en administratör kan aktivera.
    - Kopiera **Client-ID** och **Client-Secret**.
-2. Lägg in Client-ID som `fortnoxClientId` i `config.js`. Det är inte hemligt.
+2. Lägg in Client-ID i Klientdesk under **Inställningar → Fortnox**. Det är inte hemligt.
 3. Lägg in två GitHub-hemligheter: `FORTNOX_CLIENT_ID` och `FORTNOX_CLIENT_SECRET`.
 4. **Anslut.** En systemadministratör i Lennox Fortnox öppnar Klientdesk och klickar på **Inställningar → Fortnox → Anslut Fortnox**, och godkänner sedan. Fortnox skickar personen till en sida med en engångskod. Inom 10 minuter: **Actions → Fortnox-tid → Run workflow**, klistra in koden och kör.
    Därefter loggar jobbet in med Fortnox servicekonto (Client Credentials). Det finns inga lösenord eller refresh-tokens som behöver förnyas.
@@ -333,7 +346,9 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 |---|---|
 | *AADSTS50011 … redirect URI* vid inloggning | Adressen i webbläsaren måste vara exakt `https://gabekarp.github.io/lennox-client-desk/`, med snedstreck sist. |
 | *Kräver administratörsgodkännande* | En administratör behöver bevilja medgivande i appregistreringen. |
-| Inga kunder | Kontrollera `siteUrl`, `library` och `clientsFolder` i `config.js`. |
+| Inga kunder | Kontrollera `siteUrl`, `library` och `clientsFolder` i `config.js`, eller töm dem och använd Kom igång-sidan igen. |
+| Måndagsjobbet: *Ingen kalender vald* | Välj kalender under Inställningar → Måndagsjobbet. |
+| Måndagsjobbet: kalendern ger *Access denied* | Jobbets kalenderåtkomst gäller en annan brevlåda. Be IT ändra filtret i steg 3.5. |
 | ”Kunde inte läsa kanalen” | Du måste vara medlem i kanalen, och `ChannelMessage.Read.All` måste vara godkänd. |
 | Jobbet: *Inloggningen mot Microsoft misslyckades* | Kontrollera de tre GitHub-hemligheterna och att hemligheten inte har gått ut. |
 | Jobbet: *Access denied* mot SharePoint | Steg 3.4, behörigheten `write` på kundwebbplatsen, saknas. |

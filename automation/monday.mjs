@@ -1,6 +1,6 @@
 // Klientdesk – måndagsjobbet.
 // Körs av GitHub Actions (.github/workflows/monday.yml) varje måndag:
-//   1. läser veckans möten i kalendern (calendarUser i config.js)
+//   1. läser veckans möten i kalendern som valts i Klientdesk › Inställningar › Måndagsjobbet
 //   2. skapar en Word-dagordning per kundmöte i kundens SharePoint-mapp
 //   3. postar veckouppdateringen i varje kunds Teams-kanal via kanalens Workflows-webhook,
 //      med månadens tid från Fortnox (_klientdesk/tid.json) om den finns
@@ -19,16 +19,8 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
   const CD = readConfig(env.CONFIG_FILE || undefined);
   const force = env.FORCE === 'true', manual = env.MANUAL === 'true', dry = env.DRY_RUN === 'true';
   if (!env.AZURE_CLIENT_ID || !env.AZURE_CLIENT_SECRET || !CD.siteUrl) { log('Microsoft 365 är inte uppsatt än (GitHub-secrets eller siteUrl i config.js saknas) – hoppar över.'); return { skipped: 'not-configured' }; }
-  const need = ['siteUrl', 'calendarUser'].filter(k => !CD[k]);
-  if (need.length) throw new Error(`config.js saknar ${need.join(', ')}`);
-
-  /* ---- rätt tid? (GitHub kör jobbet varje timme på måndagsmorgonen; bara en körning gör jobbet) ---- */
-  const [hh, mm] = String(CD.mondayTime || '08:00').split(':').map(Number);
-  const start = now(), target = new Date(start); target.setHours(hh, mm || 0, 0, 0);
-  if (!manual && !force) {
-    if (start.getDay() !== 1) { log('Inte måndag – inget att göra.'); return { skipped: 'not-monday' }; }
-    if (target - start > 25 * 60e3) { log(`För tidigt (${C.fT(start)}) – en senare körning tar det.`); return { skipped: 'early' }; }
-  }
+  const start = now();
+  if (!manual && !force && start.getDay() !== 1) { log('Inte måndag – inget att göra.'); return { skipped: 'not-monday' }; }
 
   /* ---- Microsoft 365 (appens egen behörighet) ---- */
   const { g, gAll, enc, open } = graphClient({ env, fetch, sleep, CD });
@@ -36,12 +28,20 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
 
   const cfg = (await readJson('config.json')) || {};
   if (!cfg.clients) { log('Inga kundinställningar än – öppna Klientdesk och spara inställningarna först.'); return { skipped: 'no-config' }; }
+  // Kalendern och tiden ställs in i Klientdesk › Inställningar › Måndagsjobbet; config.js gäller om inget är valt där.
+  const calendarUser = String(cfg.calendarUser || CD.calendarUser || '').trim(), mondayTime = String(cfg.mondayTime || CD.mondayTime || '08:00');
+  if (!calendarUser) throw new Error('Ingen kalender vald – välj den i Klientdesk › Inställningar › Måndagsjobbet.');
+
+  /* ---- rätt tid? (GitHub kör jobbet varje timme på måndagsmorgonen; bara en körning gör jobbet) ---- */
+  const [hh, mm] = mondayTime.split(':').map(Number);
+  const target = new Date(start); target.setHours(hh, mm || 0, 0, 0);
+  if (!manual && !force && target - start > 25 * 60e3) { log(`För tidigt (${C.fT(start)}) – en senare körning tar det.`); return { skipped: 'early' }; }
   const state = (await readJson('state.json')) || { version: 1, runs: {} };
   state.runs ||= {};
   const week = C.monday(start), wk = C.weekKey(week), day = new Date(start); day.setHours(0, 0, 0, 0);
   if (state.runs[wk] && !force) { log(`Vecka ${C.isoWeek(week)} är redan klar – inget att göra.`); return { skipped: 'done' }; }
 
-  if (!manual && !force) { const wait = target - now(); if (wait > 0) { log(`Väntar ${Math.ceil(wait / 60e3)} min till kl. ${CD.mondayTime}.`); await sleep(wait); } }
+  if (!manual && !force) { const wait = target - now(); if (wait > 0) { log(`Väntar ${Math.ceil(wait / 60e3)} min till kl. ${mondayTime}.`); await sleep(wait); } }
 
   /* ---- kunder (samma ordning och kortnamn som appen) ---- */
   const folders = await gAll(`/drives/${drive.id}/items/${root.id}/children?$top=200&$select=id,name,folder,webUrl`);
@@ -71,7 +71,7 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
 
   /* ---- veckans möten ---- */
   const sel = 'id,subject,start,end,isAllDay,isCancelled,attendees,organizer,location,onlineMeeting,seriesMasterId,responseStatus';
-  const raw = await gAll(`/users/${encodeURIComponent(CD.calendarUser)}/calendarView?startDateTime=${week.toISOString()}&endDateTime=${C.addD(week, 7).toISOString()}&$top=200&$select=${sel}&$orderby=start/dateTime`);
+  const raw = await gAll(`/users/${encodeURIComponent(calendarUser)}/calendarView?startDateTime=${week.toISOString()}&endDateTime=${C.addD(week, 7).toISOString()}&$top=200&$select=${sel}&$orderby=start/dateTime`);
   const events = raw.filter(e => !e.isCancelled && !e.isAllDay && e.responseStatus?.response !== 'declined').map(e => ({
     id: e.id, key: e.seriesMasterId || e.id, subject: e.subject || '(Utan rubrik)',
     start: new Date(e.start.dateTime.slice(0, 19) + 'Z'), end: new Date(e.end.dateTime.slice(0, 19) + 'Z'),

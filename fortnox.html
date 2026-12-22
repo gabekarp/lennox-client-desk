@@ -29,14 +29,14 @@ a{color:var(--acc);font-weight:500}
 </style>
 </head>
 <body>
-<main id="m"><div class="wm">Lennox<span>Klientdesk</span></div><h1>Anslut Fortnox</h1><p>Läser svaret från Fortnox…</p></main>
+<main id="m"><div class="wm">Lennox PR<span>Klientdesk</span></div><h1>Anslut Fortnox</h1><p>Läser svaret från Fortnox…</p></main>
 <script src="config.js"></script>
 <script>
 {
   const CD = window.CLIENT_DESK || {}, q = new URLSearchParams(location.search), m = document.getElementById('m');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wf = CD.repo ? `https://github.com/${CD.repo}/actions/workflows/fortnox.yml` : '';
-  const head = '<div class="wm">Lennox<span>Klientdesk</span></div>';
+  const head = '<div class="wm">Lennox PR<span>Klientdesk</span></div>';
   const code = q.get('code'), err = q.get('error');
   if (code || err) history.replaceState(null, '', location.pathname);
   if (err) {

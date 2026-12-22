@@ -263,6 +263,13 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
 .signin h1{font-size:40px;margin-bottom:10px}
 .signin p{color:var(--ink2);margin:0 0 24px}
 .signin .btn{height:42px;padding:0 18px}
+.signin.setup{max-width:640px;margin-top:7vh;text-align:left}.signin.setup h1{text-align:center}.setup .sub{text-align:center;font-size:20px;margin:-4px 0 18px;color:var(--ink2)}
+.setup h2:not(.sub){font-size:22px;margin:22px 0 8px}.sufrm{display:grid;gap:4px;margin:0 0 14px}.sufrm .lbl{margin-top:10px}.sufrm .hint{font-size:12.5px}
+.setup .box.bad{border-color:#e7b3b3;background:#fbeeee;color:#8a1f1f;margin:0 0 14px}
+.suchk{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:8px}.suchk li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.suchk i{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;flex:none}.suchk .ok i{background:#e3f3ea;color:#1f7a4a}.suchk .no i{background:#fbeeee;color:#b42318}.suchk .run i{background:var(--side);color:var(--ink3)}
+.suchk div{display:grid;gap:2px}.suchk span{color:var(--ink2);font-size:13.5px}.setup textarea.sucfg{width:100%;height:340px;min-height:340px;max-height:none;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;resize:vertical}
+.setup .steps{padding-left:20px;line-height:1.6}.setup .sumore{margin-top:18px}
 </style>
 <style>
 .cm{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
@@ -527,7 +534,7 @@ const cap = s=>s?s[0].toUpperCase()+s.slice(1):'';
 const noonIso = s=>{const d=pYmd(s);d.setHours(12);return d.toISOString()};
 const htmlText = h=>{const d=new DOMParser().parseFromString(String(h||''),'text/html');d.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));d.querySelectorAll('p,div').forEach(p=>p.append('\n'));return (d.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim()};
 const defaultWeek = ()=>{const t=today(),w=t.getDay();return (w===6||w===0)?addD(monday(t),7):monday(t)};
-const nextRun = ()=>{const [h,m]=(CD.mondayTime||'08:00').split(':').map(Number),n=new Date(),d=monday(n);d.setHours(h,m||0,0,0);return d>n?d:addD(d,7)};
+const nextRun = ()=>{const [h,m]=mondayTime().split(':').map(Number),n=new Date(),d=monday(n);d.setHours(h,m||0,0,0);return d>n?d:addD(d,7)};
 const deskLink = c=>CD.appUrl?CD.appUrl.replace(/#.*$/,'')+'#c-'+c.slug:'';
 const ghUrl = p=>CD.repo?`https://github.com/${CD.repo}${p||''}`:'';
 
@@ -590,6 +597,12 @@ let api, D, msalApp=null, account=null;
 const loadScript = src=>new Promise((res,rej)=>{if((src.includes('msal')&&window.msal)||(src.includes('docx')&&window.docx))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Kunde inte ladda '+src));document.head.append(s)});
 const framed = (()=>{try{return window.self!==window.top}catch{return true}})();
 /* Exempeldata finns bara i förhandsvisningen i Claude och när sidan körs lokalt, aldrig på den publicerade sidan. */
+/* Vems kalender måndagsjobbet läser, när det postar och Fortnox-appens Client-ID ställs in under Inställningar
+   (config.json i SharePoint). Värden i config.js gäller tills de ändras där. */
+const mondayTime = ()=>S.cfg?.mondayTime||CD.mondayTime||'08:00';
+const calUser = ()=>S.cfg?.calendarUser||CD.calendarUser||'';
+const fxClientId = ()=>S.cfg?.fortnoxClientId||CD.fortnoxClientId||'';
+const MONDAY_TIMES = ['07:00','07:30','08:00','08:30','09:00','09:30','10:00'];
 const demoOK = framed||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 async function initMsal(){
@@ -875,7 +888,7 @@ function demoData(){
     'Fjällhus Hotell':{post:{id:'p2',at:postAt,webUrl:'',week:String(isoWeek(m))},replies:[
       {id:'r3',author:'Sara Ek',at:new Date(+postAt+2*36e5),text:'Anders skickar detaljerna om vårpaketet på onsdag.',webUrl:''}]},
   };
-  const cfg={version:2,agendaFolder:'Mötesanteckningar/Dagordningar',team,meetingMap:{},intro:C.DEFAULT_INTRO,outro:C.DEFAULT_OUTRO,
+  const cfg={version:2,agendaFolder:'Mötesanteckningar/Dagordningar',calendarUser:'gabe@lennox.example',mondayTime:'08:00',team,meetingMap:{},intro:C.DEFAULT_INTRO,outro:C.DEFAULT_OUTRO,
     clients:{'Nordkap Energi':{fortnox:['1001'],budget:40,domains:['nordkap.example'],keywords:['nordkap'],teamId:'t1',channelId:'c1',dest:'Lennox PR › Nordkap Energi',webhook:'https://exempel.invalid/webhook-1',listId:'l-Nordkap Energi',listUrl:''},
       'Fjällhus Hotell':{fortnox:['1002'],budget:20,domains:['fjallhus.example'],keywords:['fjällhus'],teamId:'t1',channelId:'c2',dest:'Lennox PR › Fjällhus Hotell',webhook:'https://exempel.invalid/webhook-2',listId:'l-Fjällhus Hotell'},
       'Brightwater Bank':{fortnox:['1003'],budget:30,domains:['brightwater.example'],keywords:['brightwater'],listId:'l-Brightwater Bank'},
@@ -1043,7 +1056,7 @@ const canSee = n=>isAdmin()||inProject(n);
 const isLead = (n,e=S.me.email)=>!!e&&!!leadOf(n)&&leadOf(n)===lc(e);
 const canManage = n=>isAdmin()||isLead(n);
 const nameOf = e=>userOf(e)?.name||e;
-const gated = ()=>S.mode==='signin'||S.mode==='setup'||!!S.denied;
+const gated = ()=>S.mode==='signin'||S.mode==='setup'||!!S.denied||!!S.needConfig;
 const adminCount = ()=>new Set([...cfgAdmins(),...(S.cfg?.team||[]).filter(t=>t.role==='admin'&&t.email).map(t=>lc(t.email))]).size;
 const saveSoon = ()=>{clearTimeout(saveTimer);saveTimer=setTimeout(saveCfg,700)};
 function flashSaved(){const s=$('#saved');if(!s)return;s.classList.add('on');setTimeout(()=>s.classList.remove('on'),1400)}
@@ -1073,7 +1086,7 @@ const clientOf = m=>C.clientOf(m,S.clients,S.cfg.meetingMap);
 const run = m=>S.state?.runs?.[weekKey(m)]||null;
 const fxNums = c=>C.fortnoxNumbers(c,S.tid);
 const tm = (c,at)=>S.tid?C.timeSummary(S.tid,fxNums(c).numbers,c.budget,at):null;
-const fortnoxAuthUrl = ()=>{const base=(CD.appUrl||location.origin+location.pathname).replace(/#.*$/,'').replace(/[^/]*$/,'');return `https://apps.fortnox.se/oauth-v1/auth?client_id=${encodeURIComponent(CD.fortnoxClientId)}&redirect_uri=${encodeURIComponent(base+'fortnox.html')}&scope=${encodeURIComponent('timereporting companyinformation')}&state=klientdesk&access_type=offline&response_type=code&account_type=service`};
+const fortnoxAuthUrl = ()=>{const base=(CD.appUrl||location.origin+location.pathname).replace(/#.*$/,'').replace(/[^/]*$/,'');return `https://apps.fortnox.se/oauth-v1/auth?client_id=${encodeURIComponent(fxClientId())}&redirect_uri=${encodeURIComponent(base+'fortnox.html')}&scope=${encodeURIComponent('timereporting companyinformation')}&state=klientdesk&access_type=offline&response_type=code&account_type=service`};
 const pct = (a,b)=>Math.max(0,Math.min(100,b?a/b*100:0)).toFixed(1)+'%';
 function timeCell(c){
   if(!S.tid) return '<span class="hint">–</span>';
@@ -1104,7 +1117,7 @@ async function loadAll(){
   S.loading=true; S.err=''; render();
   try{
     S.me=await api.me();
-    if(S.mode==='live'&&!CD.siteUrl){S.loading=false;S.cfg={};normalizeCfg();S.needConfig=true;if(S.route.v!=='settings')location.hash='settings';render();return}
+    if(S.mode==='live'&&!CD.siteUrl){S.loading=false;S.needConfig=true;S.su={clientId:CD.clientId,tenantId:CD.tenantId,folder:setupSaved()?.folder||'',checks:[]};render();return}
     S.site=await api.site();
     S.cfg=(await api.loadCfg())||{};
     normalizeCfg(); S.cfgBase=clone(S.cfg);
@@ -1145,7 +1158,7 @@ function render(){
   syncReport(); renderSide(); renderTop(); renderBanner();
   const v=$('#view');
   if(S.mode==='signin'){v.innerHTML=vSignin();return}
-  if(S.mode==='setup'){v.innerHTML=vSetup();return}
+  if(S.mode==='setup'||S.needConfig){v.innerHTML=vSetup();return}
   if(S.denied){v.innerHTML=vDenied();return}
   if(S.loading&&!S.cfg){v.innerHTML='<div class="wrap load">Hämtar dina kunder…</div>';return}
   const r=S.route; let h='';
@@ -1258,7 +1271,7 @@ function vOverview(){
     <div class="sh"><h2>Kunder</h2></div>
     <table class="tbl stack"><thead><tr><th>Kund</th><th>Möten i veckan</th><th>Öppna</th><th>Försenade</th><th>Tid i ${C.monthName(new Date())}</th><th>Kommentarer i Teams</th><th>Veckouppdatering</th></tr></thead><tbody>
     ${cl.map(c=>{const o=open.filter(i=>i.client===c.name),l=o.filter(i=>isLate(i)).length,mc=ev.filter(e=>clientOf(e)===c).length,cc=comCount(c),r=run(m)?.clients?.[c.name];
-      return `<tr class="click" data-a="go" data-h="#c-${c.slug}"><td><span class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span></td><td class="num">${mc}</td><td class="num">${o.length}</td><td class="num${l?' late':''}">${l||'–'}</td><td>${timeCell(c)}</td><td class="num">${!c.teamId?'<span class="hint">Ingen kanal</span>':cc==null?'<span class="hint">…</span>':cc}</td><td>${r?.posted?`<span class="pill on">${I.check} ${esc(fD(new Date(r.at)))}</span>`:c.webhook?`<span class="hint">${esc(fD(nextRun()))} ${CD.mondayTime}</span>`:'<span class="hint">Inte kopplad</span>'}</td></tr>`}).join('')}
+      return `<tr class="click" data-a="go" data-h="#c-${c.slug}"><td><span class="cn"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}</span></td><td class="num">${mc}</td><td class="num">${o.length}</td><td class="num${l?' late':''}">${l||'–'}</td><td>${timeCell(c)}</td><td class="num">${!c.teamId?'<span class="hint">Ingen kanal</span>':cc==null?'<span class="hint">…</span>':cc}</td><td>${r?.posted?`<span class="pill on">${I.check} ${esc(fD(new Date(r.at)))}</span>`:c.webhook?`<span class="hint">${esc(fD(nextRun()))} ${esc(mondayTime())}</span>`:'<span class="hint">Inte kopplad</span>'}</td></tr>`}).join('')}
     </tbody></table>
     <div class="sh"><h2>Öppna uppgifter</h2><div class="sp seg" role="tablist">${[['all','Alla',open.length],['mine','Mina',open.filter(isMine).length],['late','Försenade',late.length]].map(([k,l,n])=>`<button data-a="filter" data-f="${k}" class="${S.filter===k?'on':''}">${l} <span class="n">${n}</span></button>`).join('')}</div></div>
     <div class="list">${cl.map(c=>{const l=list.filter(i=>i.client===c.name).sort(byDue);return l.length?`<div class="grp"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}<span class="n">${l.length}</span></div>${l.map(i=>itemRow(i)).join('')}`:''}).join('')||'<div class="empty">Inget här. Snyggt.</div>'}</div>
@@ -1890,7 +1903,7 @@ function weekSeg(){
 }
 function autoBar(m){
   const r=run(m), hooked=vis().filter(c=>c.webhook).length, last=Object.values(S.state?.runs||{}).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
-  return `<div class="auto"><i class="${hooked?'':'off'}"></i><span><b>${hooked?`Postas automatiskt måndag kl. ${esc(CD.mondayTime)}`:'Automatisk postning är inte kopplad'}</b> ${hooked?`i ${hooked} ${hooked===1?'kanal':'kanaler'}`:'– lägg in en Workflows-webhook per kund i Inställningar'}</span>
+  return `<div class="auto"><i class="${hooked?'':'off'}"></i><span><b>${hooked?`Postas automatiskt måndag kl. ${esc(mondayTime())}`:'Automatisk postning är inte kopplad'}</b> ${hooked?`i ${hooked} ${hooked===1?'kanal':'kanaler'}`:'– lägg in en Workflows-webhook per kund i Inställningar'}</span>
     <span>${r?`Vecka ${isoWeek(m)}: postad ${esc(fD(new Date(r.at)))} ${fT(new Date(r.at))}${r.errors?` · <span class="late">${r.errors} fel</span>`:''}`:`Nästa körning: ${esc(fD(nextRun()))} ${fT(nextRun())}`}</span>
     ${last?`<span>Senaste körning: ${esc(fD(new Date(last.at)))} ${fT(new Date(last.at))}</span>`:''}
     ${ghUrl()&&S.mode==='live'?`<a class="lnk sp" href="${esc(ghUrl('/actions'))}" target="_blank" rel="noopener">Körningar i GitHub ${I.ext}</a>`:''}</div>`;
@@ -1932,7 +1945,124 @@ function updCard(c,m){
 }
 
 /* ---------- Inloggning ---------- */
-const vSetup = ()=>`<div class="signin"><h1>Klientdesk</h1><p>Klientdesk är inte inställd än. Den som installerar fyller i appregistreringen från Microsoft Entra i <code class="code">config.js</code>, och sedan loggar alla in med sitt Microsoft-jobbkonto.</p>${ghUrl()?`<p><a class="lnk" href="${esc(ghUrl('#readme'))}" target="_blank" rel="noopener">Så installerar du (README)</a></p>`:''}${S.err?`<p class="late">${esc(S.err)}</p>`:''}</div>`;
+/* ---------- Kom igång: hjälp att fylla i config.js ----------
+   Den som installerar klistrar in de två ID:na från IT och adressen till kundmappen. Sidan loggar in med dem,
+   kontrollerar mappen och behörigheterna och ger en färdig config.js att klistra in i GitHub.
+   Uppgifterna ligger bara i den här flikens sessionStorage tills config.js är på plats. */
+const SETUP_KEY='kd.setup', GUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const setupSaved = ()=>{try{return JSON.parse(sessionStorage.getItem(SETUP_KEY)||'null')}catch{return null}};
+const setupHint = m=>{m=String(m||'');return /AADSTS50011/.test(m)?`Adressen till den här sidan saknas i appregistreringen. IT lägger till ${location.origin+location.pathname} som Single-page application under Authentication.`
+  :/AADSTS700016/.test(m)?'Program-ID:t finns inte i den katalogen. Kontrollera båda ID:na med IT.'
+  :/AADSTS90002|AADSTS900023|AADSTS90013/.test(m)?'Katalog-ID:t hittades inte. Kontrollera det med IT.'
+  :/AADSTS65001|AADSTS90094|consent/i.test(m)?'Behörigheterna är inte godkända än. IT klickar på Grant admin consent för appen Klientdesk.'
+  :/AADSTS50105/.test(m)?'Ditt konto är inte tilldelat appen. IT lägger till dig under Enterprise applications › Klientdesk › Users and groups.'
+  :/\b40[13]\b|Access ?denied|Forbidden|Authorization_RequestDenied/i.test(m)?'Saknar behörighet. Kontrollera att IT har lagt till behörigheterna för Klientdesk och godkänt dem, och att du har åtkomst till webbplatsen.':''};
+const permNote = e=>{const h=setupHint(e?.message);return h||e?.message||'Fungerar inte'};
+const jsq = s=>`'${String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}'`;
+function configText(v){
+  return `/* Klientdesk – inställningar för den här installationen.
+   Ändra direkt i GitHub: öppna filen och klicka på pennan uppe till höger.
+   Inget här är hemligt (ingen nyckel eller lösenord). Hemligheterna för jobben
+   ligger som GitHub-secrets, aldrig i den här filen.
+   Kalender och tid för måndagsjobbet och Fortnox Client-ID ställs in i Klientdesk › Inställningar. */
+window.CLIENT_DESK = {
+  // Appregistreringen "Klientdesk" i Microsoft Entra (översiktssidan)
+  clientId: ${jsq(v.clientId)},          // Application (client) ID
+  tenantId: ${jsq(v.tenantId)},          // Directory (tenant) ID
+
+  // Administratörer som alltid har full åtkomst, med e-posten de loggar in med.
+  // Fler administratörer och alla användare läggs till under Inställningar › Användare.
+  admins: [${(v.admins||[]).map(jsq).join(', ')}],
+
+  // SharePoint: webbplatsen och mappen som har en mapp per kund
+  siteUrl: ${jsq(v.siteUrl)},
+  library: ${jsq(v.library)},            // dokumentbibliotekets namn; tomt = standardbiblioteket
+  clientsFolder: ${jsq(v.clientsFolder)},
+
+  // Länkar
+  appUrl: ${jsq(v.appUrl)},
+  repo: ${jsq(v.repo)}
+};
+`;
+}
+/* Adressen till kundmappen → webbplats, bibliotek och mapp. Klarar vanliga mappadresser, AllItems.aspx?id=… och delningslänkar. */
+async function resolveFolder(raw){
+  let u; try{u=new URL(String(raw||'').trim())}catch{throw new Error('Det ser inte ut som en webbadress.')}
+  if(!/\.sharepoint\.com$/i.test(u.hostname)) throw new Error('Adressen ska gå till SharePoint (…sharepoint.com).');
+  if(/^\/:[a-z]:\//i.test(u.pathname)){
+    const b=btoa(unescape(encodeURIComponent(u.href))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+    const it=await g(`/shares/u!${b}/driveItem?$select=id,name,webUrl,folder`); u=new URL(it.webUrl);
+  }
+  const id=u.searchParams.get('id')||u.searchParams.get('RootFolder');
+  const path=(id||decodeURIComponent(u.pathname)).replace(/\/Forms\/[^/]+\.aspx$/i,'').replace(/\/[^/]+\.aspx$/i,'').replace(/\/+$/,'');
+  const m=path.match(/^\/(sites|teams)\/[^/]+/i); if(!m) throw new Error('Hittar ingen webbplats (/sites/… eller /teams/…) i adressen.');
+  const sitePath=m[0], site=await g(`/sites/${u.hostname}:${encodeURI(sitePath)}?$select=id,displayName,webUrl`);
+  const drives=(await g(`/sites/${site.id}/drives?$select=id,name,webUrl`)).value, def=await g(`/sites/${site.id}/drive?$select=id`);
+  const rel=x=>decodeURIComponent(new URL(x.webUrl).pathname).replace(/\/+$/,'');
+  const d=drives.filter(x=>{const r=rel(x);return path===r||path.startsWith(r+'/')}).sort((a,b)=>rel(b).length-rel(a).length)[0];
+  if(!d) throw new Error(`Hittar inget dokumentbibliotek för adressen på ${site.displayName}. Öppna mappen i SharePoint och kopiera adressen igen.`);
+  const folder=path.slice(rel(d).length).replace(/^\/+/,'');
+  const root=folder?await g(`/drives/${d.id}/root:/${enc(folder)}?$select=id,folder`,{ok404:true}):await g(`/drives/${d.id}/root?$select=id`);
+  if(!root) throw new Error(`Hittar inte mappen ”${folder}” i ${d.name}.`);
+  const kids=(await gAll(`/drives/${d.id}/items/${root.id}/children?$top=200&$select=name,folder`)).filter(x=>x.folder&&!/^[_.]/.test(x.name));
+  return {siteId:site.id,siteName:site.displayName,siteUrl:`https://${u.hostname}${sitePath}`,driveName:d.name,library:d.id===def.id?'':d.name,folder,count:kids.length,names:kids.map(x=>x.name)};
+}
+async function runSetupChecks(){
+  const su=S.su; su.checks=[]; su.config=''; su.running=true; su.err=''; render();
+  const add=(ok,label,detail='')=>{su.checks.push({ok,label,detail});render()};
+  const stop=()=>{su.running=false;render()};
+  try{const me=await g('/me?$select=displayName,mail,userPrincipalName');su.me={name:me.displayName||'',email:(me.mail||me.userPrincipalName||'').toLowerCase()};add(true,'Inloggning',`${su.me.name} (${su.me.email})`)}
+  catch(e){add(false,'Inloggning',permNote(e));return stop()}
+  let loc; try{loc=await resolveFolder(su.folder);add(true,'Kundmappen',`${loc.siteName} › ${loc.driveName}${loc.folder?' › '+loc.folder:''}. ${loc.count} ${loc.count===1?'kundmapp':'kundmappar'}${loc.count?': '+loc.names.slice(0,6).join(', ')+(loc.count>6?' …':''):' – kontrollera att det är rätt mapp'}`)}
+  catch(e){add(false,'Kundmappen',permNote(e));return stop()}
+  try{const n=new Date();await g(`/me/calendarView?startDateTime=${n.toISOString()}&endDateTime=${addD(n,7).toISOString()}&$top=1&$select=id`);add(true,'Kalender','Klientdesk kan läsa din kalender')}catch(e){add(false,'Kalender',permNote(e))}
+  try{await g('/me/joinedTeams?$select=id');add(true,'Teams','Klientdesk kan läsa dina team och kanaler')}catch(e){add(false,'Teams',permNote(e))}
+  try{await g(`/sites/${loc.siteId}/lists?$top=1&$select=id`);add(true,'SharePoint-listor','Klientdesk kan läsa och skapa listor på webbplatsen')}catch(e){add(false,'SharePoint-listor',permNote(e))}
+  su.config=configText({clientId:su.clientId,tenantId:su.tenantId,admins:su.me.email?[su.me.email]:[],siteUrl:loc.siteUrl,library:loc.library,clientsFolder:loc.folder,appUrl:CD.appUrl||location.origin+location.pathname,repo:CD.repo||''});
+  stop();
+}
+async function setupTest(){
+  const su=S.su; su.err='';
+  if(!GUID.test(su.clientId||'')) su.err='Program-ID:t ska se ut som 0a1b2c3d-1234-5678-9abc-def012345678.';
+  else if(!(GUID.test(su.tenantId||'')||/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(su.tenantId||''))) su.err='Katalog-ID:t ska se ut som ett ID (0a1b2c3d-…) eller en domän som lennoxpr.se.';
+  else if(!/^https:\/\/[^/]+\.sharepoint\.com\//i.test(su.folder||'')) su.err='Klistra in adressen till kundmappen. Den börjar med https:// och innehåller sharepoint.com.';
+  if(su.err) return render();
+  try{sessionStorage.setItem(SETUP_KEY,JSON.stringify({clientId:su.clientId,tenantId:su.tenantId,folder:su.folder}))}catch{}
+  if(account&&msalApp&&su.clientId===CD.clientId&&su.tenantId===CD.tenantId) return runSetupChecks();
+  try{sessionStorage.setItem('kd.setupGo','1')}catch{}
+  location.reload();
+}
+function vSetup(){
+  const su=S.su||{}, fixed=!!(CD.clientId&&CD.tenantId&&!S.setupTest), done=su.checks?.length&&!su.running;
+  const ok=done&&su.config&&su.checks.every(c=>c.ok), hard=done&&!su.config, secrets=ghUrl('/settings/secrets/actions'), edit=ghUrl('/edit/main/config.js');
+  const field=(k,label,ph,hint='',dis=false)=>`<label class="lbl" for="su-${k}">${label}</label><input class="in" id="su-${k}" data-su="${k}" value="${esc(su[k]||'')}" placeholder="${ph}" autocomplete="off" spellcheck="false"${dis?' disabled':''}>${hint?`<span class="hint">${hint}</span>`:''}`;
+  const err=su.err||(S.err?(setupHint(S.err)||S.err):'');
+  const form=`<p>${fixed?'Inloggningen fungerar, men Klientdesk vet inte var kundmapparna finns än.':'Klientdesk är inte inställd än.'} Fyll i uppgifterna och testa. Sidan loggar in, kontrollerar kundmappen och behörigheterna och ger dig en färdig <code class="code">config.js</code> att lägga in i GitHub.</p>
+    <div class="sufrm">
+      ${field('clientId','Program-ID (klient) för appen Klientdesk','0a1b2c3d-…','Från IT: Application (client) ID på appregistreringen Klientdesk.',fixed)}
+      ${field('tenantId','Katalog-ID (klientorganisation)','0a1b2c3d-…','Från IT: Directory (tenant) ID.',fixed)}
+      ${field('folder','Adress till mappen med en mapp per kund','https://lennox.sharepoint.com/sites/…','Öppna mappen i SharePoint i webbläsaren och kopiera adressen.')}
+    </div>
+    ${err?`<div class="box bad">${esc(err)}</div>`:''}
+    <p><button class="btn pri" data-a="sutest">${fixed?'Testa mappen':'Logga in och testa'}</button></p>
+    ${fixed?'':`<p class="hint">IT ska ha registrerat den här adressen som Single-page application: <code class="code">${esc(location.origin+location.pathname)}</code></p>`}`;
+  const list=`<ul class="suchk">${su.checks.map(c=>`<li class="${c.ok?'ok':'no'}"><i>${c.ok?'✓':'✕'}</i><div><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></div></li>`).join('')}${su.running?'<li class="run"><i>…</i><div><b>Kontrollerar…</b></div></li>':''}</ul>`;
+  const result=!done?'':su.config?`
+    <h2>${ok?'Allt fungerar.':'Nästan klart.'} Lägg in config.js i GitHub</h2>
+    ${ok?'':'<p class="hint">Något ovan fungerar inte än. Du kan lägga in filen ändå och be IT rätta det som saknas, eller testa igen efteråt.</p>'}
+    <textarea class="in sucfg" readonly id="su-cfg" aria-label="Färdig config.js">${esc(su.config)}</textarea>
+    <p><button class="btn pri" data-a="sucopy">Kopiera config.js</button>${edit?` <a class="btn" href="${esc(edit)}" target="_blank" rel="noopener">Öppna config.js i GitHub ${I.ext}</a>`:''}</p>
+    <ol class="steps">
+      <li>I GitHub: klicka på pennan, markera allt i filen och klistra in. Klicka på <b>Commit changes</b>.</li>
+      <li>Lägg in hemligheterna för de automatiska jobben${secrets?` under <a class="lnk" href="${esc(secrets)}" target="_blank" rel="noopener">Settings › Secrets and variables › Actions</a>`:''}: <code class="code">AZURE_TENANT_ID</code> (katalog-ID:t ovan), <code class="code">AZURE_CLIENT_ID</code> och <code class="code">AZURE_CLIENT_SECRET</code> från IT (jobbappen).</li>
+      <li>Vänta en minut, ladda om den här sidan och logga in. Du är administratör${su.me?.email?` (${esc(su.me.email)})`:''}.</li>
+      <li>Under Inställningar: lägg till användare, välj projektgrupp per kund och vems kalender måndagsjobbet läser.</li>
+    </ol>`:`<p>Rätta det som är markerat och testa igen.</p>`;
+  return `<div class="signin setup"><h1>Klientdesk</h1><h2 class="sub">Kom igång</h2>
+    ${done||su.running?list:''}${done||su.running?'':form}${result}
+    ${done?`<p class="sumore"><button class="btn ghost" data-a="suedit">Ändra uppgifterna</button> <button class="btn ghost" data-a="sureset">Börja om</button></p>`:''}
+    ${ghUrl()?`<p class="hint">Hela installationen steg för steg finns i <a class="lnk" href="${esc(ghUrl('#readme'))}" target="_blank" rel="noopener">README</a>.</p>`:''}</div>`;
+}
 const vDenied = ()=>{const a=[...new Set([...(S.cfg?.team||[]).filter(t=>t.role==='admin'&&t.email).map(t=>t.name||t.email),...cfgAdmins()])];
   return `<div class="signin"><h1>Klientdesk</h1><p>Du är inloggad som <b>${esc(S.me.email)}</b> men har inte tillgång till Klientdesk än.</p><p>Be en administratör lägga till dig under Inställningar → Användare${a.length?`: ${esc(C.andList(a))}`:''}.</p>${S.mode==='live'?'<button class="btn" data-a="signout">Logga ut</button>':''}</div>`};
 const vSignin = ()=>`<div class="signin"><h1>Klientdesk</h1><p>Logga in med ditt Microsoft-jobbkonto för att se kunder, möten och filer.</p><button class="btn pri" data-a="signin">Logga in med Microsoft</button>${demoOK?'<p style="margin-top:18px"><button class="btn ghost" data-a="usedemo">Titta runt med exempeldata</button></p>':''}${S.err?`<p class="late">${esc(S.err)}</p>`:''}</div>`;
@@ -1993,7 +2123,7 @@ function vSettings(){
     <div class="ph"><div><h1>Inställningar</h1><p>Ändringar sparas automatiskt <span class="saved" id="saved">· Sparat</span></p></div></div>
     <section><h2>Anslutning</h2>
       ${live?`<p class="lead">Inloggad som <b>${esc(S.me.name)}</b> (${esc(S.me.email)}). De här värdena kommer från <code class="code">config.js</code>${edit?` – <a class="lnk" href="${esc(edit)}" target="_blank" rel="noopener">ändra i GitHub ${I.ext}</a>`:''}.</p>
-        <dl class="kv">${kv('SharePoint-webbplats',CD.siteUrl)}${kv('Bibliotek',S.site?.driveName||CD.library||'standard')}${kv('Kundmapp',CD.clientsFolder||'(roten)')}${kv('Kalender för måndagsjobbet',CD.calendarUser)}${kv('Måndag kl.',CD.mondayTime)}${kv('Adress',CD.appUrl)}</dl>
+        <dl class="kv">${kv('SharePoint-webbplats',CD.siteUrl)}${kv('Bibliotek',S.site?.driveName||CD.library||'standard')}${kv('Kundmapp',CD.clientsFolder||'(roten)')}${kv('Adress',CD.appUrl)}</dl>
         ${S.needConfig?'<div class="box acc">Fyll i <b>siteUrl</b> och <b>clientsFolder</b> i config.js och ladda om sidan.</div>':''}
         <button class="btn" data-a="signout">Logga ut</button>${demoOK?' <button class="btn ghost" data-a="usedemo">Byt till exempeldata</button>':''}`
       :`<p class="lead">Du tittar på exempeldata.${framed?' <b>Det här är en förhandsvisning i Claude</b>, där inloggning inte fungerar; använd kopian på GitHub Pages.':''} För att ansluta: registrera appen i Microsoft Entra och fyll i <code class="code">config.js</code> i GitHub. README.md i repot har alla steg.</p>
@@ -2035,6 +2165,7 @@ function vSettings(){
     <datalist id="fxlist">${(S.tid?.customers||[]).map(x=>`<option value="${esc(x.number)}">${esc(x.number)} – ${esc(x.name)}</option>`).join('')}</datalist>
     <section><h2>Fortnox</h2><p class="lead">Rapporterad tid hämtas från Fortnox varje timme på vardagar och precis före måndagsuppdateringen. Klientdesk visar tid kvar av månadens timmar per kund och hur mycket var och en har lagt, och samma siffror står i veckouppdateringen.</p>
       ${fxStatus()}
+      <div class="frm" style="margin-top:12px"><div><label class="lbl" for="s-fxid">Fortnox Client-ID</label><input class="in" id="s-fxid" data-g="fortnoxClientId" value="${esc(S.cfg.fortnoxClientId||CD.fortnoxClientId||'')}" placeholder="från Fortnox utvecklarportal" autocomplete="off"><span class="hint">Inte hemligt. Client-Secret läggs bara i GitHub.</span></div></div>
     </section>
     <section><h2>Publicitet</h2><p class="lead">Varje timme 06–22 läser ett GitHub-jobb kundernas Retriever-flöden. Nya artiklar hamnar i kundens medietracker (SharePoint-listan ”Publicitet – Kund”), och kundens Teams-kanal får en notis. Be Retriever om en RSS-adress per sökprofil och lägg in den under kunden ovan. Kampanjen du anger på flödet sätts på artiklarna och kan ändras per artikel.</p>
       <div class="auto"><i class="${S.mstate?.updated?'':'off'}"></i><span><b>${S.mstate?.updated?'Hämtas automatiskt':'Har inte körts än'}</b></span>${S.mstate?.updated?`<span>Senast ${esc(fD(new Date(S.mstate.updated)))} ${fT(new Date(S.mstate.updated))}</span>`:''}<span>${vis().reduce((n,c)=>n+c.feeds.filter(f=>f.url).length,0)} flöden</span>${ghUrl()&&S.mode==='live'?`<a class="lnk sp" href="${esc(ghUrl('/actions/workflows/media.yml'))}" target="_blank" rel="noopener">Körningar i GitHub ${I.ext}</a>`:''}</div>
@@ -2051,7 +2182,12 @@ function vSettings(){
         <div class="full"><label class="lbl" for="s-out">Sista raden</label><input class="in" id="s-out" data-g="outro" value="${esc(S.cfg.outro)}"></div>
       </div>
     </section>
-    <section><h2>Måndagsjobbet</h2><p class="lead">Varje måndag kl. ${esc(CD.mondayTime)} skapar ett GitHub-jobb dagordningar för veckans kundmöten och postar veckouppdateringen i varje kunds kanal via dess webhook.${ghUrl()?` <a class="lnk" href="${esc(ghUrl('/actions'))}" target="_blank" rel="noopener">Se körningarna i GitHub ${I.ext}</a>`:''}</p>${autoBar(monday(today()))}</section>
+    <section><h2>Måndagsjobbet</h2><p class="lead">Varje måndag kl. ${esc(mondayTime())} skapar ett GitHub-jobb dagordningar för veckans kundmöten och postar veckouppdateringen i varje kunds kanal via dess webhook. Mötena hämtas från en kalender, den du väljer här.${ghUrl()?` <a class="lnk" href="${esc(ghUrl('/actions'))}" target="_blank" rel="noopener">Se körningarna i GitHub ${I.ext}</a>`:''}</p>${autoBar(monday(today()))}
+      ${calUser()?'':'<div class="box acc" style="margin:12px 0"><b>Ingen kalender vald.</b> Välj vems kalender måndagsjobbet läser, annars postas ingen veckouppdatering.</div>'}
+      <div class="frm" style="margin-top:12px">
+        <div><label class="lbl" for="s-cal">Kalender som läses</label><input class="in" id="s-cal" type="email" data-g="calendarUser" list="s-cals" value="${esc(S.cfg.calendarUser||CD.calendarUser||'')}" placeholder="namn@lennoxpr.se"><datalist id="s-cals">${(S.cfg.team||[]).filter(t=>t.email).map(t=>`<option value="${esc(t.email)}">${esc(t.name)}</option>`).join('')}</datalist><span class="hint">IT begränsar jobbets kalenderåtkomst till den här brevlådan. Byter du, be IT ändra det också.</span></div>
+        <div><label class="lbl" for="s-time">Tid på måndagar</label><select class="in" id="s-time" data-g="mondayTime">${[...new Set([...MONDAY_TIMES,mondayTime()])].sort().map(t=>`<option${t===mondayTime()?' selected':''}>${t}</option>`).join('')}</select></div>
+      </div></section>
   </div>`;
 }
 function fxStatus(){
@@ -2060,9 +2196,9 @@ function fxStatus(){
   const linked=new Set(vis().flatMap(c=>fxNums(c).numbers));
   const loose=mon?Object.entries(mon.customers).filter(([n,x])=>!linked.has(n)&&x.hours>0).sort((a,b)=>b[1].hours-a[1].hours):[];
   let h=`<div class="auto"><i class="${connected?'':'off'}"></i><span><b>${connected?'Anslutet till Fortnox':'Inte anslutet än'}</b></span>${upd?`<span>Senast hämtat ${esc(fD(upd))} ${fT(upd)}</span><span>${S.tid.customers.length} kunder med tid</span>`:''}${ghUrl()&&S.mode==='live'?`<a class="lnk sp" href="${esc(ghUrl('/actions/workflows/fortnox.yml'))}" target="_blank" rel="noopener">Körningar i GitHub ${I.ext}</a>`:''}</div>`;
-  if(!connected) h+=CD.fortnoxClientId
+  if(!connected) h+=fxClientId()
     ?`<p><a class="btn pri" href="${esc(fortnoxAuthUrl())}">Anslut Fortnox</a></p><p class="hint">Måste göras av en systemadministratör i Fortnox. Efteråt kommer du till en sida med en engångskod och nästa steg.</p>`
-    :`<p class="hint">Registrera Klientdesk i Fortnox utvecklarportal och lägg in appens Client-ID som <code class="code">fortnoxClientId</code> i config.js. README.md har stegen.</p>`;
+    :`<p class="hint">Registrera Klientdesk i Fortnox utvecklarportal och fyll i appens Client-ID nedan. README.md har stegen.</p>`;
   if(loose.length) h+=`<p class="hint">Tid i ${C.monthName(new Date())} på Fortnox-kunder som inte är kopplade till någon kund här: ${loose.slice(0,8).map(([n,x])=>`${esc(n)} ${esc(x.name)} (${fH(x.hours)})`).join(', ')}${loose.length>8?' …':''}.</p>`;
   return h;
 }
@@ -2453,6 +2589,10 @@ document.addEventListener('click',async e=>{
       saveSoon(); if(S.folders)mergeClients(S.folders); render(); break}
     case 'projopen': {const c=S.clients.find(x=>x.slug===S.route.slug);if(c)openProj(c);break}
     case 'pmem': toggleMember(t.dataset.c,t.dataset.e); break;
+    case 'sutest': setupTest(); break;
+    case 'suedit': S.su.checks=[]; S.su.config=''; render(); break;
+    case 'sureset': try{sessionStorage.removeItem(SETUP_KEY)}catch{} S.su={clientId:'',tenantId:'',folder:'',checks:[]}; location.reload(); break;
+    case 'sucopy': {const ta=$('#su-cfg');ta.select();try{await navigator.clipboard.writeText(ta.value);toast('config.js är kopierad')}catch{toast('Markerad – kopiera med ⌘C eller Ctrl+C')}break}
     case 'mopen': {if(e.target.closest('a'))break;const a=S.media.find(x=>x.id===id);if(a)openMedia(a);break}
     case 'newmedia': newMedia(t.dataset.c); break;
     case 'mf': S.mf[t.dataset.k]=t.dataset.v; render(); break;
@@ -2537,6 +2677,7 @@ document.addEventListener('change',e=>{
     u.role=t.value==='admin'?'admin':'user'; saveSoon(); if(S.folders)mergeClients(S.folders); render(); return}
   if(e.target.dataset?.plead!==undefined){setLead(e.target.dataset.plead,e.target.value);return}
   if(e.target.dataset?.demoas!==undefined){store.set('demoAs',e.target.value);location.reload();return}
+  if(['mondayTime','calendarUser','fortnoxClientId'].includes(e.target.dataset?.g)){S.cfg[e.target.dataset.g]=e.target.value.trim();saveSoon();render();return}
   const t=e.target;
   if(t.id==='m-file') return uploadPdf(t.files?.[0]);
   if(t.id&&t.id.startsWith('m-')) return mediaField(t.id);
@@ -2570,6 +2711,7 @@ document.addEventListener('change',e=>{
     if(old&&nw&&old!==nw)for(const p of Object.values(S.cfg.clients)){if(lc(p.lead)===old)p.lead=nw;if(Array.isArray(p.members))p.members=p.members.map(e=>lc(e)===old?nw:e)}
     saveSoon();return}
   if(t.dataset.tm&&t.dataset.tm!=='role'){S.cfg.team[+t.dataset.i][t.dataset.tm]=t.value.trim();saveSoon();return}
+  if(t.dataset.su){S.su[t.dataset.su]=t.value.trim();return}
   if(t.dataset.g){S.cfg[t.dataset.g]=t.value.trim();saveSoon();return}
 });
 document.addEventListener('input',e=>{
@@ -2628,7 +2770,19 @@ function route(){
 }
 (async()=>{
   let ready=false;
-  try{ready=!(demoOK&&store.get('demo',false))&&!framed&&await initMsal()}catch(e){console.error(e);S.err=e.message}
+  const needsIds=!CD.clientId||!CD.tenantId, su=setupSaved();
+  if(!needsIds&&CD.siteUrl) try{sessionStorage.removeItem(SETUP_KEY)}catch{}
+  const setupFlow=needsIds&&!framed&&(!demoOK||!!su||location.hash==='#setup');
+  if(setupFlow&&su?.clientId&&su?.tenantId){CD.clientId=su.clientId;CD.tenantId=su.tenantId;S.setupTest=true}
+  S.su={clientId:su?.clientId||'',tenantId:su?.tenantId||'',folder:su?.folder||'',checks:[]};
+  try{ready=!(demoOK&&store.get('demo',false)&&!setupFlow)&&!framed&&await initMsal()}catch(e){console.error(e);S.err=e.message}
+  if(setupFlow){
+    S.mode='setup'; S.route=route(); S.loading=false;
+    let go=false; try{go=sessionStorage.getItem('kd.setupGo')==='1';sessionStorage.removeItem('kd.setupGo')}catch{}
+    if(ready&&account){api=live;render();runSetupChecks();return}
+    if(ready&&go){msalApp.loginRedirect({scopes:SCOPES});return}
+    render(); return;
+  }
   if(ready&&account){api=live;S.mode='live'}
   else if(ready){S.mode='signin'}
   else if(demoOK){api=demo;S.mode='demo';D=demoData()}
