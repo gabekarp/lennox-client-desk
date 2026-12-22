@@ -487,6 +487,12 @@ Svara bara med underlaget.`;
   const fill = (s, client, week) => String(s || '').replace(/\{(kund|client)\}/g, client).replace(/\{(vecka|week)\}/g, week);
 
   /* ---------- möten → kund ---------- */
+  /* Ett möte kan ha lästs från flera kalendrar (en kopia per deltagare). m.keys har varje kopias nyckel, så att en
+     koppling som någon gjort i Klientdesk utifrån sin egen kalender gäller oavsett vems kopia jobbet använder. */
+  function clientOfAny(m, clients, map) {
+    for (const k of m.keys || [m.key]) { const o = (map || {})[k]; if (o !== undefined) return o === 'none' ? null : clients.find(c => c.name === o) || null; }
+    return clientOf({ ...m, key: undefined }, clients, map);
+  }
   function clientOf(m, clients, map) {
     const o = (map || {})[m.key];
     if (o !== undefined) return o === 'none' ? null : clients.find(c => c.name === o) || null;
@@ -654,7 +660,7 @@ Svara bara med underlaget.`;
     STATUSES, DAYS, DAYS_LONG, MONTHS, AGENDA_POINTS, DEFAULT_INTRO, DEFAULT_OUTRO,
     pad, ymd, pYmd, today, addD, monday, isoWeek, weekKey, fD, fDM, fT, fLong, range, weekLabel, dueText, isLate, doneDate, byDue,
     monthKey, monthName, fH, workdayShare, fortnoxNumbers, timeSummary, timeLine, upcomingExternal,
-    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline, reachLookup, reachOwn, reachSet, ownerNames, ownerEmails, ownerText, andList, setOwners,
+    MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline, clientOfAny, reachLookup, reachOwn, reachSet, ownerNames, ownerEmails, ownerText, andList, setOwners,
     CAL_KINDS, CAL_STORED, EXT_TYPES, CAL_STATUS, CAL_COLUMNS, CAL_SELECT, CAL_FORMAT, calListName, calKind, kindOf, extType, calKey, calSame, calFields, fromCalFields, calPrompt, briefPrompt, parseCalJson, parseIcs, feedMatch,
     REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
     fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,

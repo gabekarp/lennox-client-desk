@@ -1,6 +1,6 @@
 // Klientdesk – måndagsjobbet.
 // Körs av GitHub Actions (.github/workflows/monday.yml) varje måndag:
-//   1. läser veckans möten i kalendern som valts i Klientdesk › Inställningar › Måndagsjobbet
+//   1. läser veckans möten i kalendrarna för alla i varje kunds projektgrupp
 //   2. skapar en Word-dagordning per kundmöte i kundens SharePoint-mapp
 //   3. postar veckouppdateringen i varje kunds Teams-kanal via kanalens Workflows-webhook,
 //      med månadens tid från Fortnox (_klientdesk/tid.json) om den finns
@@ -28,9 +28,8 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
 
   const cfg = (await readJson('config.json')) || {};
   if (!cfg.clients) { log('Inga kundinställningar än – öppna Klientdesk och spara inställningarna först.'); return { skipped: 'no-config' }; }
-  // Kalendern och tiden ställs in i Klientdesk › Inställningar › Måndagsjobbet; config.js gäller om inget är valt där.
-  const calendarUser = String(cfg.calendarUser || CD.calendarUser || '').trim(), mondayTime = String(cfg.mondayTime || CD.mondayTime || '08:00');
-  if (!calendarUser) throw new Error('Ingen kalender vald – välj den i Klientdesk › Inställningar › Måndagsjobbet.');
+  // Tiden ställs in i Klientdesk › Inställningar › Måndagsjobbet; config.js gäller om inget är valt där.
+  const mondayTime = String(cfg.mondayTime || CD.mondayTime || '08:00');
 
   /* ---- rätt tid? (GitHub kör jobbet varje timme på måndagsmorgonen; bara en körning gör jobbet) ---- */
   const [hh, mm] = mondayTime.split(':').map(Number);
@@ -69,18 +68,41 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     cal[c.name] = !l ? [] : (await gAll(`/sites/${site.id}/lists/${l.id}/items?$select=id&$expand=fields($select=${C.CAL_SELECT})&$top=500`).catch(() => [])).map(x => C.fromCalFields(x, c));
   }
 
-  /* ---- veckans möten ---- */
-  const sel = 'id,subject,start,end,isAllDay,isCancelled,attendees,organizer,location,onlineMeeting,seriesMasterId,responseStatus';
-  const raw = await gAll(`/users/${encodeURIComponent(calendarUser)}/calendarView?startDateTime=${week.toISOString()}&endDateTime=${C.addD(week, 7).toISOString()}&$top=200&$select=${sel}&$orderby=start/dateTime`);
-  const events = raw.filter(e => !e.isCancelled && !e.isAllDay && e.responseStatus?.response !== 'declined').map(e => ({
-    id: e.id, key: e.seriesMasterId || e.id, subject: e.subject || '(Utan rubrik)',
+  /* ---- veckans möten: kalendrarna för alla i kundens projektgrupp ----
+     Varje kund får mötena i kalendrarna hos projektledaren och medlemmarna, plus en extra kalender om en sådan är vald
+     under Inställningar › Måndagsjobbet. Samma möte i flera kalendrar räknas en gång (iCalUId). Privata möten och
+     möten som inte går att koppla till kunden används inte. Loggen visar bara antal. */
+  const sel = 'id,iCalUId,subject,start,end,isAllDay,isCancelled,sensitivity,attendees,organizer,location,onlineMeeting,seriesMasterId,responseStatus';
+  const lower = x => String(x || '').trim().toLowerCase();
+  const extra = lower(cfg.calendarUser || CD.calendarUser);
+  const peopleOf = n => { const p = cfg.clients?.[n] || {}; return [...new Set([p.lead, ...(Array.isArray(p.members) ? p.members : []), extra].map(lower).filter(Boolean))]; };
+  const mailboxes = [...new Set(clients.flatMap(c => peopleOf(c.name)))];
+  const toEvent = e => ({
+    id: e.id, key: e.seriesMasterId || e.id, uid: e.iCalUId || `${e.subject}|${e.start?.dateTime}`, subject: e.subject || '(Utan rubrik)',
     start: new Date(e.start.dateTime.slice(0, 19) + 'Z'), end: new Date(e.end.dateTime.slice(0, 19) + 'Z'),
     attendees: (e.attendees || []).map(a => ({ name: a.emailAddress?.name || a.emailAddress?.address || '', email: (a.emailAddress?.address || '').toLowerCase() })),
     location: e.location?.displayName || '', join: e.onlineMeeting?.joinUrl || '',
-  })).filter(e => e.attendees.length > 0);
+  });
+  const byMailbox = new Map(); let calFail = 0;
+  for (const mb of mailboxes) {
+    try {
+      const raw = await gAll(`/users/${encodeURIComponent(mb)}/calendarView?startDateTime=${week.toISOString()}&endDateTime=${C.addD(week, 7).toISOString()}&$top=200&$select=${sel}&$orderby=start/dateTime`);
+      byMailbox.set(mb, raw.filter(e => !e.isCancelled && !e.isAllDay && e.sensitivity !== 'private' && e.responseStatus?.response !== 'declined').map(toEvent).filter(e => e.attendees.length > 0));
+    } catch (err) { calFail++; byMailbox.set(mb, []); }
+  }
   const byClient = new Map(clients.map(c => [c.name, []]));
-  for (const e of events) { const c = C.clientOf(e, clients, cfg.meetingMap); if (c) byClient.get(c.name).push(e); }
-  log(`${events.length} möten i veckan, ${[...byClient.values()].flat().length} kopplade till kunder.`);
+  let noCal = 0;
+  for (const c of clients) {
+    const people = peopleOf(c.name); if (!people.length) noCal++;
+    const seen = new Map();
+    for (const mb of people) for (const e of byMailbox.get(mb) || []) {
+      const s = seen.get(e.uid);
+      if (s) { if (!s.keys.includes(e.key)) s.keys.push(e.key); continue; }
+      seen.set(e.uid, { ...e, keys: [e.key] });
+    }
+    byClient.set(c.name, [...seen.values()].filter(e => C.clientOfAny(e, clients, cfg.meetingMap) === c).sort((a, b) => a.start - b.start));
+  }
+  log(`${mailboxes.length} kalendrar lästa${calFail ? `, ${calFail} gick inte att läsa (be IT ge jobbet åtkomst till dem, se README)` : ''}. ${[...byClient.values()].flat().length} möten kopplade till kunder${noCal ? `, ${noCal} kunder utan projektgrupp` : ''}.`);
 
   /* ---- dagordningar ---- */
   const agendas = {}; let created = 0, errors = 0;

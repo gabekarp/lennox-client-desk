@@ -24,7 +24,7 @@ Adress: **https://gabekarp.github.io/lennox-client-desk/**
 | Kundmappar och dagordningar | SharePoint, en mapp per kund | Dagordningarna hamnar i en undermapp, standard `Dagordningar`. |
 | Uppgifter | En SharePoint-lista per kund, ”Uppgifter – Kundnamn” | Skapas automatiskt. Läggs som flik i kundens Teams-kanal. Listor som skapades tidigare heter ”Åtgärder – Kundnamn” och fungerar som förut, se Bra att veta. |
 | Inställningar | `Kundmappen/_klientdesk/config.json` | Användare och roller, projektgrupper, domäner, kanaler och webhooks. Ändras i appen under Inställningar. |
-| Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendern, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
+| Måndagsjobbet | GitHub Actions (`.github/workflows/monday.yml`, `automation/monday.mjs`) | Läser kalendrarna för alla i kundernas projektgrupper, skapar dagordningar, postar uppdateringarna och skriver resultatet i `_klientdesk/state.json`. |
 | Tid | Fortnox → GitHub Actions (`.github/workflows/fortnox.yml`, `automation/fortnox.mjs`) → `_klientdesk/tid.json` | Varje timme på vardagar summeras rapporterad tid per kund och person för förra och den här månaden. De senaste 13 månaderna sparas, så att månadsrapporterna har tiden. |
 | Kalender | SharePoint-listan ”Kalender – Kundnamn” + GitHub Actions (`.github/workflows/kalender.yml`, `automation/kalender.mjs`) | Möten och uppgifter visas direkt. Varje morgon läses kundernas kalenderflöden, och varje måndag läser Claude planeringsfiler och letar externa händelser. |
 | Månadsrapporter | `_klientdesk/rapporter`, en fil per kund och månad | Redigeras i appen. När en rapport markeras som klar sparas en Word-fil i kundens mapp, standard `Rapporter`. |
@@ -76,7 +76,7 @@ Jobbet körs utan att någon är inloggad, så det behöver en egen registrering
 2. **Certifikat och hemligheter → Ny klienthemlighet**. Välj 24 månader och notera slutdatumet. Kopiera *värdet* direkt, det visas bara en gång.
 3. **API-behörigheter → Microsoft Graph → Programbehörigheter**: lägg bara till `Sites.Selected`. Den ger ingen åtkomst förrän den beviljas för en enskild webbplats (nästa punkt). Klicka **Bevilja administratörsmedgivande**.
 
-   Lägg **inte** till `Calendars.Read` här. Den skulle gälla alla brevlådor i organisationen. Kalenderåtkomsten ges i punkt 5, begränsad till en brevlåda.
+   Lägg **inte** till `Calendars.Read` här. Den skulle gälla alla brevlådor i organisationen. Kalenderåtkomsten ges i punkt 5, begränsad till en grupp.
 4. **Ge jobbet skrivbehörighet till kundwebbplatsen, och bara den.** En administratör gör det i [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer):
    - `GET https://graph.microsoft.com/v1.0/sites/lennox.sharepoint.com:/sites/Kunder`. Kopiera `id`.
    - `POST https://graph.microsoft.com/v1.0/sites/{id}/permissions` med:
@@ -85,14 +85,15 @@ Jobbet körs utan att någon är inloggad, så det behöver en egen registrering
        "grantedToIdentities": [{ "application": { "id": "<måndagsjobbets program-ID>", "displayName": "Klientdesk – måndagsjobb" } }] }
      ```
    Den som gör det behöver vara SharePoint-administratör (eller mer) och medlem på webbplatsen, och godkänner `Sites.FullControl.All` för sig själv i Graph Explorer.
-5. **Ge jobbet läsrätt till en kalender, den som måndagsjobbet läser.** Exchange-administratören gör det med *RBAC for Applications* i Exchange Online PowerShell (`Connect-ExchangeOnline`). Objekt-ID:t finns under *Enterprise applications*, inte under Appregistreringar:
+5. **Ge jobbet läsrätt till kalendrarna för alla som använder Klientdesk.** Måndagsjobbet läser kalendrarna för alla i varje kunds projektgrupp. IT skapar en e-postaktiverad säkerhetsgrupp, t.ex. *Klientdesk-användare*, med alla som använder Klientdesk, och begränsar jobbets kalenderåtkomst till gruppens medlemmar med *RBAC for Applications* i Exchange Online PowerShell (`Connect-ExchangeOnline`). Objekt-ID:t finns under *Enterprise applications*, inte under Appregistreringar:
    ```powershell
    New-ServicePrincipal -AppId <jobbappens program-ID> -ObjectId <objekt-ID under Enterprise applications> -DisplayName "Klientdesk – måndagsjobb"
-   New-ManagementScope -Name "Klientdesk calendar" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'gabe@lennoxpr.se'"
-   New-ManagementRoleAssignment -App <jobbappens program-ID> -Role "Application Calendars.Read" -CustomResourceScope "Klientdesk calendar"
-   Test-ServicePrincipalAuthorization -Identity <jobbappens program-ID> -Resource gabe@lennoxpr.se | Format-Table
+   $dn = (Get-DistributionGroup -Identity "<gruppens e-postadress>").DistinguishedName
+   New-ManagementScope -Name "Klientdesk calendars" -RecipientRestrictionFilter "MemberOfGroup -eq '$dn'"
+   New-ManagementRoleAssignment -App <jobbappens program-ID> -Role "Application Calendars.Read" -CustomResourceScope "Klientdesk calendars"
+   Test-ServicePrincipalAuthorization -Identity <jobbappens program-ID> -Resource <en medlems e-post> | Format-Table
    ```
-   Byter du kalender i Klientdesk (Inställningar → Måndagsjobbet) ändrar IT filtret till den nya brevlådan.
+   Nya kollegor läggs till i gruppen. Samma grupp kan användas för att begränsa vem som får logga in (*Assignment required* på appen Klientdesk).
 
 Lägg sedan in tre hemligheter i GitHub under **Settings → Secrets and variables → Actions → New repository secret**:
 
@@ -123,14 +124,14 @@ library:       '',                                          // tomt = standardbi
 clientsFolder: 'Kunder',                                    // mappen med en mapp per kund
 ```
 
-Vems kalender måndagsjobbet läser, när det postar och Fortnox Client-ID ställs in i appen under **Inställningar**. Värden för `calendarUser`, `mondayTime` och `fortnoxClientId` i en äldre `config.js` gäller tills de ändras där.
+När måndagsjobbet postar, en eventuell extra kalender och Fortnox Client-ID ställs in i appen under **Inställningar**. Värden för `calendarUser`, `mondayTime` och `fortnoxClientId` i en äldre `config.js` gäller tills de ändras där.
 
 ### 5. Första inloggningen
 
 Öppna appen och logga in. Klientdesk skapar en uppgiftslista per kund och sparar inställningarna i SharePoint. Under **Inställningar**:
 
 1. **Användare**: du är administratör om `config.js` kom från Kom igång-sidan. Lägg till kollegorna. Se *Inloggning, användare och projekt* nedan.
-2. **Måndagsjobbet**: välj vems kalender som läses (samma brevlåda som IT gav jobbet åtkomst till) och tid, 07:00–10:00.
+2. **Måndagsjobbet**: välj tid, 07:00–10:00. Jobbet läser kalendrarna för alla i varje kunds projektgrupp. Vill du att någon annans kalender läses för alla kunder, t.ex. den som bokar kundmöten, anger du den som extra kalender.
 3. **Kunder**: för varje kund väljer du **projektledare** och **medlemmar** och anger
    - **e-postdomäner**, t.ex. `kund.se`, så att möten kopplas till rätt kund automatiskt
    - **ord i mötesrubriker**, för interna möten om kunden
@@ -307,6 +308,7 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 
 - **Måndag 08:00** skapas dagordningarna och uppdateringarna postas. GitHub startar schemalagda jobb ibland några minuter sent. Jobbet körs en gång i timmen på måndagsmorgonen, väntar in rätt klockslag och gör jobbet bara en gång. Det blir därför rätt både på sommar- och vintertid.
 - Om en körning misslyckas mejlar GitHub dig, och Klientdesk visar det under Måndagsuppdatering.
+- Mötena kommer från kalendrarna för alla i kundens projektgrupp, projektledaren och medlemmarna, plus en eventuell extra kalender. Samma möte i flera kalendrar räknas en gång, och möten markerade som privata används inte. Förhandsvisningen i appen bygger på din egen kalender, så det postade inlägget kan ha fler möten.
 - Inlägget innehåller veckans möten, öppna uppgifter sorterade per aktivitet, **På gång externt** (externa händelser i kundens kalender de närmaste två veckorna, med vinkel och källa), tiden i Fortnox och det som blev klart. Har en kund bara externa händelser på gång postas inlägget ändå.
 - Uppgifterna i inlägget står under en rubrik per aktivitet, med ansvarig och datum på varje rad. Det som inte hör till någon aktivitet står sist under **Övriga uppgifter**. Har ingen av kundens öppna uppgifter en aktivitet blir det en enda lista. Exempel:
 
@@ -347,8 +349,8 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 | *AADSTS50011 … redirect URI* vid inloggning | Adressen i webbläsaren måste vara exakt `https://gabekarp.github.io/lennox-client-desk/`, med snedstreck sist. |
 | *Kräver administratörsgodkännande* | En administratör behöver bevilja medgivande i appregistreringen. |
 | Inga kunder | Kontrollera `siteUrl`, `library` och `clientsFolder` i `config.js`, eller töm dem och använd Kom igång-sidan igen. |
-| Måndagsjobbet: *Ingen kalender vald* | Välj kalender under Inställningar → Måndagsjobbet. |
-| Måndagsjobbet: kalendern ger *Access denied* | Jobbets kalenderåtkomst gäller en annan brevlåda. Be IT ändra filtret i steg 3.5. |
+| Måndagsjobbet: *N gick inte att läsa* | Några i projektgrupperna är inte med i gruppen som jobbet har kalenderåtkomst till. Be IT lägga till dem (steg 3.5). |
+| Måndagsjobbet: *kunder utan projektgrupp* | De kunderna får inga möten. Välj projektgrupp under Inställningar → Kunder, eller en extra kalender. |
 | ”Kunde inte läsa kanalen” | Du måste vara medlem i kanalen, och `ChannelMessage.Read.All` måste vara godkänd. |
 | Jobbet: *Inloggningen mot Microsoft misslyckades* | Kontrollera de tre GitHub-hemligheterna och att hemligheten inte har gått ut. |
 | Jobbet: *Access denied* mot SharePoint | Steg 3.4, behörigheten `write` på kundwebbplatsen, saknas. |

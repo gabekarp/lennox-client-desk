@@ -1301,7 +1301,7 @@ function vClient(){
   else if(tab==='media') body=mediaPanel(c);
   else if(tab==='report') body=cReport(c);
   else if(tab==='cal') body=calPanel(c);
-  else if(tab==='update') body=`${weekSeg()}<div style="margin-top:16px">${updCard(c,S.week)}</div>`;
+  else if(tab==='update') body=`${weekSeg()}<p class="hint" style="margin:10px 0 0">Mötena här kommer från din kalender. Det postade inlägget tar med mötena i kalendrarna för alla i projektgruppen.</p><div style="margin-top:12px">${updCard(c,S.week)}</div>`;
   else body=cOverview(c,open);
   const live=S.mode==='live';
   return `<div class="wrap">
@@ -1919,6 +1919,7 @@ function vMonday(){
   return `<div class="wrap">
     <div class="ph"><div><h1>Måndagsuppdatering</h1><p>${weekLabel(m)} · dagordningar för varje kundmöte och en uppdatering per kund</p></div><div class="sp">${weekSeg()}</div></div>
     ${autoBar(m)}
+    <p class="hint" style="margin:-4px 0 14px">Förhandsvisningen bygger på mötena i din egen kalender. Måndagsjobbet läser kalendrarna för alla i varje kunds projektgrupp, så det postade inlägget kan ha fler möten.</p>
     <section class="card"><header><h3>Dagordningar</h3><span class="hint">${n} ${n===1?'möte':'möten'}</span><span class="sp"></span><button class="btn pri" data-a="mkag" ${todo?'':'disabled'}>${I.doc} ${todo?`Skapa ${todo} ${todo===1?'dagordning':'dagordningar'} nu`:'Alla dagordningar finns'}</button></header>
       ${by.map(([c,a])=>`<div class="grp"><i class="dot" style="--c:${c.color}"></i>${esc(c.name)}<span class="n">${a.length}</span></div>${a.map(e=>`<div class="agr"><time>${esc(fD(e.start))} · ${fT(e.start)}</time><span class="t">${esc(e.subject)}</span><button class="btn sm ghost" data-a="prev" data-ev="${esc(e.id)}">Förhandsgranska</button><span data-ag="${esc(e.id)}">${agCell(e)}</span></div>`).join('')}`).join('')}
       ${un.length?`<div class="grp">Inte kopplat till en kund<span class="n">${un.length}</span></div>${un.map(e=>`<div class="agr"><time>${esc(fD(e.start))} · ${fT(e.start)}</time><span class="t">${esc(e.subject)}</span><select data-a2="assign" data-key="${esc(e.key)}" aria-label="Kund för ${esc(e.subject)}"><option value="">Vilken kund?</option>${cl.map(c=>`<option>${esc(c.name)}</option>`).join('')}<option value="none">Inte ett kundmöte</option></select></div>`).join('')}`:''}
@@ -2056,7 +2057,7 @@ function vSetup(){
       <li>I GitHub: klicka på pennan, markera allt i filen och klistra in. Klicka på <b>Commit changes</b>.</li>
       <li>Lägg in hemligheterna för de automatiska jobben${secrets?` under <a class="lnk" href="${esc(secrets)}" target="_blank" rel="noopener">Settings › Secrets and variables › Actions</a>`:''}: <code class="code">AZURE_TENANT_ID</code> (katalog-ID:t ovan), <code class="code">AZURE_CLIENT_ID</code> och <code class="code">AZURE_CLIENT_SECRET</code> från IT (jobbappen).</li>
       <li>Vänta en minut, ladda om den här sidan och logga in. Du är administratör${su.me?.email?` (${esc(su.me.email)})`:''}.</li>
-      <li>Under Inställningar: lägg till användare, välj projektgrupp per kund och vems kalender måndagsjobbet läser.</li>
+      <li>Under Inställningar: lägg till användare och välj projektgrupp per kund. Måndagsjobbet läser kalendrarna för alla i projektgruppen.</li>
     </ol>`:`<p>Rätta det som är markerat och testa igen.</p>`;
   return `<div class="signin setup"><h1>Klientdesk</h1><h2 class="sub">Kom igång</h2>
     ${done||su.running?list:''}${done||su.running?'':form}${result}
@@ -2182,10 +2183,10 @@ function vSettings(){
         <div class="full"><label class="lbl" for="s-out">Sista raden</label><input class="in" id="s-out" data-g="outro" value="${esc(S.cfg.outro)}"></div>
       </div>
     </section>
-    <section><h2>Måndagsjobbet</h2><p class="lead">Varje måndag kl. ${esc(mondayTime())} skapar ett GitHub-jobb dagordningar för veckans kundmöten och postar veckouppdateringen i varje kunds kanal via dess webhook. Mötena hämtas från en kalender, den du väljer här.${ghUrl()?` <a class="lnk" href="${esc(ghUrl('/actions'))}" target="_blank" rel="noopener">Se körningarna i GitHub ${I.ext}</a>`:''}</p>${autoBar(monday(today()))}
-      ${calUser()?'':'<div class="box acc" style="margin:12px 0"><b>Ingen kalender vald.</b> Välj vems kalender måndagsjobbet läser, annars postas ingen veckouppdatering.</div>'}
+    <section><h2>Måndagsjobbet</h2><p class="lead">Varje måndag kl. ${esc(mondayTime())} skapar ett GitHub-jobb dagordningar för veckans kundmöten och postar veckouppdateringen i varje kunds kanal via dess webhook. Mötena hämtas från kalendrarna för alla i kundens projektgrupp, projektledaren och medlemmarna. Samma möte räknas en gång, och privata möten används inte.${ghUrl()?` <a class="lnk" href="${esc(ghUrl('/actions'))}" target="_blank" rel="noopener">Se körningarna i GitHub ${I.ext}</a>`:''}</p>${autoBar(monday(today()))}
+      ${(()=>{const n=(S.allClients||S.clients).filter(c=>!c.hidden&&!peopleOf(c.name).length).length;return n&&!calUser()?`<div class="box acc" style="margin:12px 0"><b>${n} ${n===1?'kund saknar':'kunder saknar'} projektgrupp</b>, så måndagsjobbet läser inga kalendrar för ${n===1?'den':'dem'}. Välj projektgrupp under Kunder, eller en extra kalender nedan.</div>`:''})()}
       <div class="frm" style="margin-top:12px">
-        <div><label class="lbl" for="s-cal">Kalender som läses</label><input class="in" id="s-cal" type="email" data-g="calendarUser" list="s-cals" value="${esc(S.cfg.calendarUser||CD.calendarUser||'')}" placeholder="namn@lennoxpr.se"><datalist id="s-cals">${(S.cfg.team||[]).filter(t=>t.email).map(t=>`<option value="${esc(t.email)}">${esc(t.name)}</option>`).join('')}</datalist><span class="hint">IT begränsar jobbets kalenderåtkomst till den här brevlådan. Byter du, be IT ändra det också.</span></div>
+        <div><label class="lbl" for="s-cal">Läs även den här kalendern för alla kunder (valfritt)</label><input class="in" id="s-cal" type="email" data-g="calendarUser" list="s-cals" value="${esc(S.cfg.calendarUser||CD.calendarUser||'')}" placeholder="namn@lennoxpr.se"><datalist id="s-cals">${(S.cfg.team||[]).filter(t=>t.email).map(t=>`<option value="${esc(t.email)}">${esc(t.name)}</option>`).join('')}</datalist><span class="hint">T.ex. den som bokar kundmöten utan att vara med i projekten. Brevlådan måste ingå i gruppen som IT gav jobbet kalenderåtkomst till.</span></div>
         <div><label class="lbl" for="s-time">Tid på måndagar</label><select class="in" id="s-time" data-g="mondayTime">${[...new Set([...MONDAY_TIMES,mondayTime()])].sort().map(t=>`<option${t===mondayTime()?' selected':''}>${t}</option>`).join('')}</select></div>
       </div></section>
   </div>`;
