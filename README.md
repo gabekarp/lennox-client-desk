@@ -37,7 +37,7 @@ Räkna med ungefär en timme första gången. Steg 2 och 3 kräver en administra
 
 ### 1. GitHub Pages
 
-1. Repot är privat, och då kräver GitHub Pages **GitHub Pro** (eller ett Team-konto). Uppgradera under *Settings → Billing and plans* om det behövs.
+1. Repot ligger i organisationen **Lennox-PR** och är privat. Då kräver GitHub Pages att organisationen har planen **GitHub Team**. Kräv tvåstegsverifiering för alla i organisationen (*Settings → Authentication security*), eftersom den som kan ändra repot också styr jobben.
 2. I repot: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Under **Actions** kör du **Publicera Klientdesk** (eller gör en ändring i `config.js`). Efter en minut finns appen på adressen ovan. Tills steg 4 är klart visar den Kom igång-sidan.
 
@@ -70,10 +70,10 @@ Appen agerar bara som den som är inloggad och kommer inte åt något den person
 
 ### 3. Appregistrering för måndagsjobbet: ”Klientdesk – måndagsjobb”
 
-Jobbet körs utan att någon är inloggad, så det behöver en egen registrering med en hemlighet:
+Jobbet körs utan att någon är inloggad, så det behöver en egen registrering. Den har ingen hemlighet: Microsoft litar i stället på GitHub, och bara jobb som körs från grenen `main` i repot `Lennox-PR/lennox-client-desk` kan logga in som appen.
 
 1. **Ny registrering**: `Klientdesk – måndagsjobb`, endast den här organisationskatalogen, ingen omdirigerings-URI.
-2. **Certifikat och hemligheter → Ny klienthemlighet**. Välj 24 månader och notera slutdatumet. Kopiera *värdet* direkt, det visas bara en gång.
+2. **Certifikat och hemligheter → Federerade autentiseringsuppgifter → Lägg till autentiseringsuppgift** (*Federated credentials → Add credential*). Scenario: **GitHub Actions som distribuerar Azure-resurser** (*GitHub Actions deploying Azure resources*). Organisation `Lennox-PR`, lagringsplats `lennox-client-desk`, entitetstyp **Gren** (*Branch*), gren `main`, namn `github-main`. Identifieraren blir `repo:Lennox-PR/lennox-client-desk:ref:refs/heads/main`. Skapa **ingen** klienthemlighet.
 3. **API-behörigheter → Microsoft Graph → Programbehörigheter**: lägg bara till `Sites.Selected`. Den ger ingen åtkomst förrän den beviljas för en enskild webbplats (nästa punkt). Klicka **Bevilja administratörsmedgivande**.
 
    Lägg **inte** till `Calendars.Read` här. Den skulle gälla alla brevlådor i organisationen. Kalenderåtkomsten ges i punkt 5, begränsad till en grupp.
@@ -95,15 +95,14 @@ Jobbet körs utan att någon är inloggad, så det behöver en egen registrering
    ```
    Nya kollegor läggs till i gruppen. Samma grupp kan användas för att begränsa vem som får logga in (*Assignment required* på appen Klientdesk).
 
-Lägg sedan in tre hemligheter i GitHub under **Settings → Secrets and variables → Actions → New repository secret**:
+Lägg sedan in två värden i GitHub under **Settings → Secrets and variables → Actions → New repository secret**:
 
 | Namn | Värde |
 |---|---|
 | `AZURE_TENANT_ID` | Katalog-ID |
 | `AZURE_CLIENT_ID` | Måndagsjobbets program-ID |
-| `AZURE_CLIENT_SECRET` | Hemlighetens värde |
 
-Hemligheten läggs aldrig i en fil i repot.
+Ingen klienthemlighet behövs. Finns `AZURE_CLIENT_SECRET` kvar från en tidigare installation används den i stället för den federerade inloggningen. Byt så här: lägg till den federerade uppgiften (punkt 2), ta bort `AZURE_CLIENT_SECRET` i GitHub, kör ett jobb för hand och kontrollera att det blir grönt, och ta sedan bort hemligheten i Entra.
 
 ### 4. Kom igång-sidan (fyller i `config.js` åt dig)
 
@@ -339,8 +338,12 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 - Befintliga dagordningar skrivs aldrig över.
 - *Åtgärder* heter numera *uppgifter*. Nya listor heter ”Uppgifter – Kundnamn”. Listor som redan fanns heter fortfarande ”Åtgärder – Kundnamn” i SharePoint och fungerar som förut, eftersom Klientdesk hittar listan på dess id och inte på namnet. Vill du byta namn på en sådan lista gör du det i SharePoint (listans inställningar → Listnamn, beskrivning och navigering), och fliken i Teams döper du om med **Byt namn**.
 - Sparade månadsrapporter behåller rubriken *Genomförda åtgärder* tills du klickar på **Hämta om** eller **Uppdatera siffror**, eller skriver om rubriken själv.
-- Klienthemligheten slutar gälla efter högst 24 månader. Skapa en ny och byt `AZURE_CLIENT_SECRET` innan dess.
+- Jobben loggar in mot Microsoft utan lagrad hemlighet. Den federerade uppgiften i Entra är knuten till repots namn och grenen `main`, så om repot byter namn eller ägare måste uppgiften ändras.
 - Jobbets logg innehåller bara antal, aldrig kundnamn eller mötesrubriker.
+- Jobben postar bara till Microsofts adresser för Teams-arbetsflöden (som slutar på `logic.azure.com`, `api.powerplatform.com` eller `webhook.office.com`), även om någon ändrar en webhook i `config.json`.
+- Claude läser planeringsfilerna och söker på webben i två separata körningar. Körningen som läser filerna har inga webbverktyg, och webbsökningen ser varken filerna eller kundens interna planer. Claude Code har en fast version i `kalender.yml` (`CLAUDE_CODE_VERSION`); höj den medvetet.
+- Inloggningen sparas bara i webbläsarfliken och försvinner när den stängs. En ny flik loggar in igen automatiskt via Microsoft, utan lösenord.
+- Den publicerade sidan har en säkerhetspolicy (`automation/csp.mjs`, läggs in vid publiceringen) som bara låter den köra sina egna skript och bara prata med Microsoft. Ändrar du skripten i sidan räknas policyn om automatiskt.
 
 ## Felsökning
 
@@ -352,7 +355,8 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 | Måndagsjobbet: *N gick inte att läsa* | Några i projektgrupperna är inte med i gruppen som jobbet har kalenderåtkomst till. Be IT lägga till dem (steg 3.5). |
 | Måndagsjobbet: *kunder utan projektgrupp* | De kunderna får inga möten. Välj projektgrupp under Inställningar → Kunder, eller en extra kalender. |
 | ”Kunde inte läsa kanalen” | Du måste vara medlem i kanalen, och `ChannelMessage.Read.All` måste vara godkänd. |
-| Jobbet: *Inloggningen mot Microsoft misslyckades* | Kontrollera de tre GitHub-hemligheterna och att hemligheten inte har gått ut. |
+| Jobbet: *Inloggningen mot Microsoft misslyckades … AADSTS700213* (eller *AADSTS70021*) | Den federerade uppgiften i Entra matchar inte. Loggen visar exakt vilken identifierare (subject) GitHub skickar; kopiera den till uppgiften under jobbappens *Federerade autentiseringsuppgifter*. |
+| Jobbet: *Inloggningen mot Microsoft misslyckades* (annat fel) | Kontrollera `AZURE_TENANT_ID` och `AZURE_CLIENT_ID`. Används fortfarande en klienthemlighet: kontrollera att den inte har gått ut. |
 | Jobbet: *Access denied* mot SharePoint | Steg 3.4, behörigheten `write` på kundwebbplatsen, saknas. |
 | Fortnox-tid: *Fortnox godtog inte koden* | Koden gäller i 10 minuter och bara en gång. Anslut igen från Inställningar → Fortnox. |
 | Fortnox-tid: *Inloggningen mot Fortnox misslyckades* | Kontrollera `FORTNOX_CLIENT_ID` och `FORTNOX_CLIENT_SECRET`, och att anslutningen inte har tagits bort i Fortnox. |
@@ -365,6 +369,7 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 | Kalender: *ett kalenderflöde kunde inte läsas* | Kontrollera adressen. Status per flöde syns under Inställningar → Kunder. |
 | Uppgifter: fältet Aktivitet säger *Kolumnen saknas* | Listan saknar kolumnen och du fick inte lägga till den. Be någon med ägarbehörighet på kundwebbplatsen öppna kunden i Klientdesk en gång, eller lägg till en textkolumn med namnet `Activity` i listan. Ladda sedan om. |
 | Jobbet: *webhooken svarade 4xx* | Flödet i kanalen är avstängt eller borttaget. Skapa ett nytt och klistra in den nya adressen. |
+| Jobbet: *webhooken är inte en adress för Teams-arbetsflöden* | Adressen i Inställningar → Kunder är inte en webhook från Teams. Kopiera den igen från arbetsflödet i kanalen. |
 
 ## Filer
 
@@ -377,6 +382,7 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 | `fortnox.html` | Sidan Fortnox skickar tillbaka till när anslutningen godkänts |
 | `automation/monday.mjs` | Måndagsjobbet |
 | `automation/fortnox.mjs` | Hämtar tid från Fortnox |
+| `automation/csp.mjs` | Lägger in sidans säkerhetspolicy vid publiceringen |
 | `automation/media.mjs` | Hämtar publicitet från Retriever och skickar notiser |
 | `automation/kalender.mjs` | Läser kalenderflöden och startar Claude för kundkalendrarna |
 | `automation/lib.mjs` | Delad kod för jobben |

@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write   # federerad inloggning mot Microsoft, ingen lagrad hemlighet
 
 concurrency:
   group: kalender
@@ -28,6 +29,8 @@ jobs:
     timeout-minutes: 120
     env:
       TZ: Europe/Stockholm
+      # Fast version, så att en ny eller kapad version inte körs automatiskt. Höj medvetet efter att ha läst ändringarna.
+      CLAUDE_CODE_VERSION: 2.1.352
       HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +46,7 @@ jobs:
         if: env.HAS_CLAUDE == 'true'
         run: |
           if [ "$(date +%u)" = "1" ] || [ "${{ inputs.claude }}" = "true" ]; then
-            npm install -g @anthropic-ai/claude-code --no-audit --no-fund
+            npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" --no-audit --no-fund
           fi
       - name: Kalenderflöden och Claude
         working-directory: automation

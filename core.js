@@ -654,6 +654,10 @@ Svara bara med underlaget.`;
     const actions = [[l.list, 'Uppdatera status'], [l.desk, 'Öppna i Klientdesk'], [l.folder, 'Kundmappen']].filter(x => httpsOnly(x[0])).map(([url, title]) => ({ type: 'Action.OpenUrl', title, url }));
     return { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', msteams: { width: 'Full' }, body, actions };
   }
+  /* Bara Microsofts adresser för Teams-arbetsflöden (Power Automate/Logic Apps, äldre Office 365-anslutningar).
+     Webhooken ligger i config.json som alla på webbplatsen kan ändra, så jobben postar aldrig någon annanstans. */
+  const WEBHOOK_HOSTS = ['.logic.azure.com', '.api.powerplatform.com', '.webhook.office.com'];
+  const okWebhook = u => { try { const x = new URL(String(u || '').trim()); return x.protocol === 'https:' && !x.username && !x.password && WEBHOOK_HOSTS.some(h => x.hostname.toLowerCase().endsWith(h)); } catch { return false; } };
   const webhookPayload = card => ({ type: 'message', attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', contentUrl: null, content: card }] });
 
   const api = {
@@ -663,7 +667,7 @@ Svara bara med underlaget.`;
     MEDIA_TYPES, MEDIA_COLUMNS, MEDIA_SELECT, mediaListName, mediaType, mediaFields, fromMediaFields, fNum, fReach, fKr, mediaSummary, mediaCard, cleanByline, clientOfAny, reachLookup, reachOwn, reachSet, ownerNames, ownerEmails, ownerText, andList, setOwners,
     CAL_KINDS, CAL_STORED, EXT_TYPES, CAL_STATUS, CAL_COLUMNS, CAL_SELECT, CAL_FORMAT, calListName, calKind, kindOf, extType, calKey, calSame, calFields, fromCalFields, calPrompt, briefPrompt, parseCalJson, parseIcs, feedMatch,
     REPORT_SECTIONS, monthRange, monthLabel, shiftMonth, reportFileName, reportDocName, reportData, reportSection, reportSections, reportFigures,
-    fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload,
+    fold, slug, esc, md, cleanName, fill, clientOf, agendaName, agendaModel, agendaDoc, updateModel, updateHtml, updateCard, webhookPayload, okWebhook,
   };
   root.ClientDeskCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

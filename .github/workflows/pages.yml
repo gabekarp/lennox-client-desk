@@ -3,7 +3,7 @@ name: Publicera Klientdesk
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'fortnox.html', 'core.js', 'config.js', 'vendor/**', '.github/workflows/pages.yml']
+    paths: ['index.html', 'fortnox.html', 'core.js', 'config.js', 'vendor/**', 'automation/csp.mjs', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Samla webbplatsens filer
         run: mkdir _site && cp -r index.html fortnox.html core.js config.js vendor _site/ && touch _site/.nojekyll
+      - name: Lägg in säkerhetspolicyn
+        run: node automation/csp.mjs _site/index.html _site/fortnox.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

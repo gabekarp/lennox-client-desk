@@ -293,6 +293,7 @@ textarea.in{height:auto;padding:8px 10px;min-height:96px;resize:vertical;line-he
 .auto i.off{background:var(--amb)}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);white-space:nowrap}
 .pill.on{color:var(--ok)}
+.pill.warn{color:var(--red)}
 .msg.ro{cursor:default}
 .msg.ro:focus{background:none}
 .tbig{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:2px 0 12px}
@@ -610,13 +611,25 @@ async function initMsal(){
   await loadScript('vendor/msal-browser.min.js');
   msalApp=new window.msal.PublicClientApplication({
     auth:{clientId:CD.clientId,authority:'https://login.microsoftonline.com/'+CD.tenantId,redirectUri:location.origin+location.pathname,navigateToLoginRequestUrl:false},
-    cache:{cacheLocation:'localStorage'}
+    cache:{cacheLocation:'sessionStorage'}
   });
+  /* Inloggningen sparas bara i fliken och försvinner när den stängs. Rensa det som äldre versioner sparade permanent. */
+  try{for(const k of Object.keys(localStorage)) if(/^msal\.|login\.(windows\.net|microsoftonline\.com)/i.test(k)) localStorage.removeItem(k)}catch{}
   await msalApp.initialize();
-  const r=await msalApp.handleRedirectPromise();
+  let r=null; try{r=await msalApp.handleRedirectPromise()}catch(e){console.warn('Inloggningen avbröts',e.errorCode||e.message)}
   account=r?.account||msalApp.getAllAccounts()[0]||null;
-  if(account) msalApp.setActiveAccount(account);
+  /* Ny flik: logga in tyst igen med kontot som användes senast (bara e-postadressen sparas, ingen token). */
+  const hint=signinHint();
+  if(!account&&hint){try{account=(await msalApp.ssoSilent({scopes:SCOPES,loginHint:hint})).account}catch{}}
+  if(account){msalApp.setActiveAccount(account);try{localStorage.setItem('kd.hint',account.username||'')}catch{}}
   return true;
+}
+function signinHint(){try{return localStorage.getItem('kd.hint')||''}catch{return ''}}
+/* Om den tysta inloggningen inte gick (t.ex. Safari) går vi via Microsoft en gång per flik. Microsoft känner redan igen personen, så det brukar inte krävas lösenord. */
+function autoSignin(){
+  const hint=signinHint(); if(!hint) return false;
+  try{if(sessionStorage.getItem('kd.autoSignin'))return false;sessionStorage.setItem('kd.autoSignin','1')}catch{return false}
+  msalApp.loginRedirect({scopes:SCOPES,loginHint:hint}); return true;
 }
 async function token(){
   try{return (await msalApp.acquireTokenSilent({scopes:SCOPES,account})).accessToken}
@@ -889,8 +902,8 @@ function demoData(){
       {id:'r3',author:'Sara Ek',at:new Date(+postAt+2*36e5),text:'Anders skickar detaljerna om vårpaketet på onsdag.',webUrl:''}]},
   };
   const cfg={version:2,agendaFolder:'Mötesanteckningar/Dagordningar',calendarUser:'gabe@lennox.example',mondayTime:'08:00',team,meetingMap:{},intro:C.DEFAULT_INTRO,outro:C.DEFAULT_OUTRO,
-    clients:{'Nordkap Energi':{fortnox:['1001'],budget:40,domains:['nordkap.example'],keywords:['nordkap'],teamId:'t1',channelId:'c1',dest:'Lennox PR › Nordkap Energi',webhook:'https://exempel.invalid/webhook-1',listId:'l-Nordkap Energi',listUrl:''},
-      'Fjällhus Hotell':{fortnox:['1002'],budget:20,domains:['fjallhus.example'],keywords:['fjällhus'],teamId:'t1',channelId:'c2',dest:'Lennox PR › Fjällhus Hotell',webhook:'https://exempel.invalid/webhook-2',listId:'l-Fjällhus Hotell'},
+    clients:{'Nordkap Energi':{fortnox:['1001'],budget:40,domains:['nordkap.example'],keywords:['nordkap'],teamId:'t1',channelId:'c1',dest:'Lennox PR › Nordkap Energi',webhook:'https://exempel.westeurope.logic.azure.com/workflows/demo-1',listId:'l-Nordkap Energi',listUrl:''},
+      'Fjällhus Hotell':{fortnox:['1002'],budget:20,domains:['fjallhus.example'],keywords:['fjällhus'],teamId:'t1',channelId:'c2',dest:'Lennox PR › Fjällhus Hotell',webhook:'https://exempel.westeurope.logic.azure.com/workflows/demo-2',listId:'l-Fjällhus Hotell'},
       'Brightwater Bank':{fortnox:['1003'],budget:30,domains:['brightwater.example'],keywords:['brightwater'],listId:'l-Brightwater Bank'},
       'Stadsodling':{keywords:['stadsodling'],listId:'l-Stadsodling'}},
     reach:{'Dagens industri':280000,'Svenska Dagbladet':640000,'Dagens Nyheter':{Webb:1100000,Print:560000},'Breakit':95000,'Ny Teknik':210000,'Resumé':55000,'Aftonbladet':{Webb:2300000,Print:520000},'Göteborgs-Posten':390000,'Sveriges Radio Ekot':1000000,'Travel News':40000,'Fastighetsvärlden':60000}};
@@ -1902,7 +1915,7 @@ function weekSeg(){
   return `<div class="seg">${[[m,'Den här veckan'],[n,'Nästa vecka']].map(([w,l])=>`<button data-a="week" data-w="${ymd(w)}" class="${+S.week===+w?'on':''}">${l} · v${isoWeek(w)}</button>`).join('')}</div>`;
 }
 function autoBar(m){
-  const r=run(m), hooked=vis().filter(c=>c.webhook).length, last=Object.values(S.state?.runs||{}).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  const r=run(m), hooked=vis().filter(c=>C.okWebhook(c.webhook)).length, last=Object.values(S.state?.runs||{}).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
   return `<div class="auto"><i class="${hooked?'':'off'}"></i><span><b>${hooked?`Postas automatiskt måndag kl. ${esc(mondayTime())}`:'Automatisk postning är inte kopplad'}</b> ${hooked?`i ${hooked} ${hooked===1?'kanal':'kanaler'}`:'– lägg in en Workflows-webhook per kund i Inställningar'}</span>
     <span>${r?`Vecka ${isoWeek(m)}: postad ${esc(fD(new Date(r.at)))} ${fT(new Date(r.at))}${r.errors?` · <span class="late">${r.errors} fel</span>`:''}`:`Nästa körning: ${esc(fD(nextRun()))} ${fT(nextRun())}`}</span>
     ${last?`<span>Senaste körning: ${esc(fD(new Date(last.at)))} ${fT(new Date(last.at))}</span>`:''}
@@ -1939,7 +1952,7 @@ function updCard(c,m){
   const status=p?`<span class="posted">${I.check} Postad ${fT(p.at)}${p.url?` · <a class="lnk" href="${esc(p.url)}" target="_blank" rel="noopener">Öppna i Teams ${I.ext}</a>`:''}</span>`
     :r?.posted?`<span class="posted">${I.check} Postad automatiskt ${esc(fD(new Date(r.at)))} ${fT(new Date(r.at))}</span>`
     :r?.error?`<span class="late" style="font-size:13px">Automatisk postning misslyckades</span>`
-    :c.webhook?`<span class="pill">${I.clock} Postas ${esc(fD(nextRun()))} ${fT(nextRun())}</span>`:`<span class="pill">Ingen webhook – postas inte automatiskt</span>`;
+    :c.webhook&&!C.okWebhook(c.webhook)?`<span class="pill warn">Webhooken är inte en Teams-adress – postas inte</span>`:c.webhook?`<span class="pill">${I.clock} Postas ${esc(fD(nextRun()))} ${fT(nextRun())}</span>`:`<span class="pill">Ingen webhook – postas inte automatiskt</span>`;
   return `<section class="card"><header><i class="dot" style="--c:${c.color}"></i><h3>${esc(c.name)}</h3><span class="dest">${c.teamId?`${I.teams} ${esc(c.dest||'Teams')}`:'Ingen kanal vald'}</span><span class="sp"></span>${status}</header>
     <div class="msg ro" id="msg-${c.slug}">${updateHtml(updFor(c,m))}</div>
     <footer><span class="hint">Rubrik: Veckouppdatering · vecka ${isoWeek(m)}</span><span class="sp"></span><button class="btn" data-a="copy" data-c="${esc(c.name)}">${I.copy} Kopiera</button>${c.teamId?`<button class="btn" data-a="post" data-c="${esc(c.name)}" title="Postar som dig, direkt">${I.teams} Posta nu</button>`:`<a class="btn" href="#settings">Välj kanal</a>`}</footer></section>`;
@@ -2055,7 +2068,7 @@ function vSetup(){
     <p><button class="btn pri" data-a="sucopy">Kopiera config.js</button>${edit?` <a class="btn" href="${esc(edit)}" target="_blank" rel="noopener">Öppna config.js i GitHub ${I.ext}</a>`:''}</p>
     <ol class="steps">
       <li>I GitHub: klicka på pennan, markera allt i filen och klistra in. Klicka på <b>Commit changes</b>.</li>
-      <li>Lägg in hemligheterna för de automatiska jobben${secrets?` under <a class="lnk" href="${esc(secrets)}" target="_blank" rel="noopener">Settings › Secrets and variables › Actions</a>`:''}: <code class="code">AZURE_TENANT_ID</code> (katalog-ID:t ovan), <code class="code">AZURE_CLIENT_ID</code> och <code class="code">AZURE_CLIENT_SECRET</code> från IT (jobbappen).</li>
+      <li>Lägg in hemligheterna för de automatiska jobben${secrets?` under <a class="lnk" href="${esc(secrets)}" target="_blank" rel="noopener">Settings › Secrets and variables › Actions</a>`:''}: <code class="code">AZURE_TENANT_ID</code> (katalog-ID:t ovan) och <code class="code">AZURE_CLIENT_ID</code> (jobbappens program-ID från IT). Ingen klienthemlighet behövs: IT kopplar jobbappen till det här repot med en federerad autentiseringsuppgift.</li>
       <li>Vänta en minut, ladda om den här sidan och logga in. Du är administratör${su.me?.email?` (${esc(su.me.email)})`:''}.</li>
       <li>Under Inställningar: lägg till användare och välj projektgrupp per kund. Måndagsjobbet läser kalendrarna för alla i projektgruppen.</li>
     </ol>`:`<p>Rätta det som är markerat och testa igen.</p>`;
@@ -2577,8 +2590,8 @@ document.addEventListener('click',async e=>{
     case 'fsgo': {e.preventDefault();const st=fsState(cl);st.q='';if(st.stack.at(-1).id!==id)st.stack.push({id,name:t.dataset.n});if(S.route.tab!=='files')location.hash=`c-${cl.slug}-files`;else render();break}
     case 'fsup': {const st=S.fs[cl.name];st.stack=st.stack.slice(0,+t.dataset.i+1);render();break}
     case 'demofile': toast('När du är ansluten öppnas filen i SharePoint'); break;
-    case 'signin': msalApp.loginRedirect({scopes:SCOPES}); break;
-    case 'signout': msalApp.logoutRedirect({account}); break;
+    case 'signin': msalApp.loginRedirect({scopes:SCOPES,...(signinHint()?{loginHint:signinHint()}:{})}); break;
+    case 'signout': try{localStorage.removeItem('kd.hint')}catch{} msalApp.logoutRedirect({account}); break;
     case 'usedemo': store.set('demo',true); location.hash=''; location.reload(); break;
     case 'uselive': store.set('demo',false); location.hash=''; location.reload(); break;
     case 'addmate': S.cfg.team.push({name:'',email:'',role:'user'}); render(); setTimeout(()=>$$('[data-tm="name"]').at(-1)?.focus(),30); break;
@@ -2699,7 +2712,7 @@ document.addEventListener('change',e=>{
     if(f==='keywords') setClientCfg(c,{keywords:t.value.split(/[,;]+/).map(x=>x.trim()).filter(Boolean)});
     if(f==='fortnox') setClientCfg(c,{fortnox:t.value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean)});
     if(f==='budget'){const v=parseFloat(String(t.value).replace(',','.'));setClientCfg(c,{budget:isFinite(v)&&v>0?v:0})}
-    if(f==='webhook'){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('Webhooken ska börja med https://',true);return}setClientCfg(c,{webhook:v})}
+    if(f==='webhook'){const v=t.value.trim();if(v&&!C.okWebhook(v)){toast('Det här är inte en webhook från Teams Workflows. Kopiera adressen från arbetsflödet i Teams (den slutar på powerplatform.com eller logic.azure.com).',true);return}setClientCfg(c,{webhook:v})}
     if(f==='mediaNotify') setClientCfg(c,{mediaNotify:t.checked});
     if(f==='brief') setClientCfg(c,{brief:t.value.trim().slice(0,4000)});
     if(f==='research') setClientCfg(c,{research:t.checked});
@@ -2785,7 +2798,7 @@ function route(){
     render(); return;
   }
   if(ready&&account){api=live;S.mode='live'}
-  else if(ready){S.mode='signin'}
+  else if(ready){if(autoSignin())return;S.mode='signin'}
   else if(demoOK){api=demo;S.mode='demo';D=demoData()}
   else{S.mode='setup'}
   if(/^#(code|error|state)=/.test(location.hash)) history.replaceState(null,'',location.pathname);

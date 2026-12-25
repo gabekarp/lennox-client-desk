@@ -28,23 +28,49 @@ export function mergeClients(folders, cfgClients) {
   });
 }
 
-export function graphClient({ env, fetch, sleep, CD }) {
-  let tok = '';
-  async function token() {
-    for (const k of ['AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET']) if (!env[k]) throw new Error(`GitHub-secret ${k} saknas`);
-    const body = new URLSearchParams({ client_id: env.AZURE_CLIENT_ID, client_secret: env.AZURE_CLIENT_SECRET, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' });
-    const r = await fetch(`https://login.microsoftonline.com/${env.AZURE_TENANT_ID || CD.tenantId}/oauth2/v2.0/token`, { method: 'POST', body });
+/* Jobben loggar in utan lagrad hemlighet: GitHub intygar vilket repo och vilken gren som kör (federerad
+   autentiseringsuppgift i Entra). Finns AZURE_CLIENT_SECRET kvar används den i stället, så att bytet kan
+   göras i lugn och ro: IT lägger till den federerade uppgiften, sedan tar man bort hemligheten. */
+export const federatedAvailable = env => !!(env.ACTIONS_ID_TOKEN_REQUEST_URL && env.ACTIONS_ID_TOKEN_REQUEST_TOKEN);
+export const hasJobLogin = env => !!env.AZURE_CLIENT_ID && !!(env.AZURE_CLIENT_SECRET || federatedAvailable(env));
+const jwtSub = t => { try { return JSON.parse(Buffer.from(String(t).split('.')[1], 'base64url').toString()).sub || ''; } catch { return ''; } };
+
+export function graphClient({ env, fetch, sleep, CD, now = () => Date.now() }) {
+  let tok = '', exp = 0;
+  async function githubAssertion() {
+    const u = new URL(env.ACTIONS_ID_TOKEN_REQUEST_URL); u.searchParams.set('audience', 'api://AzureADTokenExchange');
+    const r = await fetch(u.href, { headers: { Authorization: 'bearer ' + env.ACTIONS_ID_TOKEN_REQUEST_TOKEN, Accept: 'application/json' } });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error('Inloggningen mot Microsoft misslyckades: ' + String(j.error_description || j.error || r.status).split('\n')[0]);
+    if (!r.ok || !j.value) throw new Error(`GitHub gav ingen inloggningsintygan (${r.status})`);
+    return j.value;
+  }
+  async function token() {
+    if (!env.AZURE_CLIENT_ID) throw new Error('GitHub-secret AZURE_CLIENT_ID saknas');
+    const p = { client_id: env.AZURE_CLIENT_ID, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' };
+    let assertion = '';
+    if (env.AZURE_CLIENT_SECRET) p.client_secret = env.AZURE_CLIENT_SECRET;
+    else if (federatedAvailable(env)) { assertion = await githubAssertion(); Object.assign(p, { client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: assertion }); }
+    else throw new Error('Varken federerad inloggning (permissions: id-token: write) eller AZURE_CLIENT_SECRET finns');
+    const r = await fetch(`https://login.microsoftonline.com/${env.AZURE_TENANT_ID || CD.tenantId}/oauth2/v2.0/token`, { method: 'POST', body: new URLSearchParams(p) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      let m = 'Inloggningen mot Microsoft misslyckades: ' + String(j.error_description || j.error || r.status).split('\n')[0];
+      const sub = assertion && jwtSub(assertion);
+      if (sub && /AADSTS7002(1|13)|federated/i.test(m)) m += ` Den federerade uppgiften i Entra måste ha exakt den här identifieraren (subject): ${sub}`;
+      throw new Error(m);
+    }
+    exp = now() + Math.max(60, (+j.expires_in || 3600) - 300) * 1000;
     return j.access_token;
   }
   async function g(p, o = {}) {
-    tok ||= await token();
+    if (!tok || now() >= exp) tok = await token();
     const h = { Authorization: 'Bearer ' + tok, ...(o.headers || {}) };
     let body = o.body;
     if (body && !(body instanceof Uint8Array) && typeof body !== 'string') { h['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
     for (let a = 0; ; a++) {
-      const r = await fetch(p.startsWith('http') ? p : G + p, { method: o.method || 'GET', headers: h, body });
+      const url = p.startsWith('http') ? p : G + p;
+      const r = await fetch(url, { method: o.method || 'GET', headers: h, body });
+      if (r.status === 401 && a === 0 && url.startsWith('https://graph.microsoft.com/')) { tok = await token(); h.Authorization = 'Bearer ' + tok; continue; }
       if ((r.status === 429 || r.status === 503 || r.status === 504) && a < 4) { await sleep((+r.headers.get('Retry-After') || 3) * 1000); continue; }
       if (r.status === 404 && o.ok404) return null;
       if (r.status === 409 && o.ok409) return { conflict: true };

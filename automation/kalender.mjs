@@ -12,20 +12,24 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { C, readConfig, graphClient, mergeClients, isMain } from './lib.mjs';
+import { C, readConfig, graphClient, mergeClients, isMain, hasJobLogin } from './lib.mjs';
 import { parseFeed } from './media.mjs';
 
 const OFFICE = /\.(docx?|pptx?|xlsx?|odt|odp|ods|rtf)$/i, PDF = /\.pdf$/i, TXT = /\.(txt|md)$/i;
 const FEED_DAYS = 183; // hur långt fram kalenderflöden läses
+/* Verktyg som aldrig får användas: inga skrivande eller körande verktyg, och webb och filer aldrig i samma körning. */
+const ALWAYS_OFF = ['Bash', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit', 'Task', 'TodoWrite'];
+const NO_WEB = ['WebSearch', 'WebFetch', ...ALWAYS_OFF], NO_FILES = ['Read', 'Glob', 'Grep', 'LS', 'NotebookRead', ...ALWAYS_OFF];
 const safeName = s => String(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').slice(0, 120);
 
 /* Kör Claude Code utan dialog. Bara de verktyg som behövs, och bara inloggningen i miljön (inga andra secrets). */
-export function runClaude({ prompt, cwd, env, tools, turns = 40, timeoutMs = 20 * 60 * 1000 }) {
+export function runClaude({ prompt, cwd, env, tools, disallowed = [], turns = 40, timeoutMs = 20 * 60 * 1000 }) {
   return new Promise((resolve, reject) => {
     const childEnv = { PATH: env.PATH || process.env.PATH, HOME: env.HOME || process.env.HOME, TZ: env.TZ || 'Europe/Stockholm' };
     if (env.CLAUDE_CODE_OAUTH_TOKEN) childEnv.CLAUDE_CODE_OAUTH_TOKEN = env.CLAUDE_CODE_OAUTH_TOKEN;
     else if (env.ANTHROPIC_API_KEY) childEnv.ANTHROPIC_API_KEY = env.ANTHROPIC_API_KEY;
     const args = ['-p', prompt, '--output-format', 'json', '--allowedTools', tools.join(','), '--max-turns', String(turns)];
+    if (disallowed.length) args.push('--disallowedTools', disallowed.join(','));
     if (env.CLAUDE_MODEL) args.push('--model', env.CLAUDE_MODEL);
     const p = spawn(env.CLAUDE_BIN || 'claude', args, { cwd, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', done = false;
@@ -45,7 +49,7 @@ export function runClaude({ prompt, cwd, env, tools, turns = 40, timeoutMs = 20 
 
 export async function run({ env = process.env, fetch = globalThis.fetch, now = () => new Date(), sleep = ms => new Promise(r => setTimeout(r, ms)), log = console.log, claude = runClaude } = {}) {
   const CD = readConfig(env.CONFIG_FILE || undefined);
-  if (!env.AZURE_CLIENT_ID || !env.AZURE_CLIENT_SECRET || !CD.siteUrl) { log('Microsoft 365 är inte uppsatt än (GitHub-secrets eller siteUrl i config.js saknas) – hoppar över.'); return { skipped: 'not-configured' }; }
+  if (!hasJobLogin(env) || !CD.siteUrl) { log('Microsoft 365 är inte uppsatt än (AZURE_CLIENT_ID, federerad inloggning eller siteUrl i config.js saknas) – hoppar över.'); return { skipped: 'not-configured' }; }
   const gc = graphClient({ env, fetch, sleep, CD }), { g, gAll, enc } = gc;
   const sp = await gc.open();
   const cfg = (await sp.readJson('config.json')) || {};
@@ -151,30 +155,53 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     catch (e) { errors++; log(`Kund ${idx}: planeringsmappen kunde inte läsas (${e.message}).`); }
     const changed = files.filter(f => state.files[f.id] !== f.lastModifiedDateTime).slice(0, 12);
     if (!changed.length && !web) continue;
-    const dir = mkdtempSync(path.join(tmpdir(), 'kalender-'));
-    try {
-      mkdirSync(path.join(dir, 'plans'));
-      const read = [];
-      for (const f of changed) {
-        try { const d = await download(f); writeFileSync(path.join(dir, 'plans', d.name), d.buf); read.push(f); }
-        catch (e) { errors++; log(`Kund ${idx}: en planeringsfil kunde inte hämtas (${e.message}).`); }
-      }
-      if (!read.length && !web) continue;
-      await load();
-      const prompt = C.calPrompt({ client: c.name, today, existing: ex.items.map(x => ({ date: x.date, title: x.title })), brief: c.brief, where: 'job', plans: read.length > 0, web });
-      const res = await claude({ prompt, cwd: dir, env, tools: ['Read', 'Glob', ...(web ? ['WebSearch', 'WebFetch'] : [])], turns: web ? 50 : 25 });
-      const { events, skipped } = C.parseCalJson(res.text, { today, origin: 'Claude' });
-      let n = 0;
+    /* Två separata körningar, så att en webbsida aldrig kan få Claude att skicka kundens planeringsfiler vidare:
+       planeringsfilerna läses utan webbverktyg, och webbsökningen görs i en tom mapp utan filverktyg och
+       utan kundens interna planer i underlaget. */
+    let n = 0, dup = 0, skippedAll = 0, read = [], failed = '';
+    const done = [];
+    const take = async (events, origin) => {
       for (const e of events) {
-        e.origin = read.length && e.kind !== 'extern' ? 'Planeringsunderlag' : 'Claude';
+        e.origin = origin === 'plans' && e.kind !== 'extern' ? 'Planeringsunderlag' : 'Claude';
         if (e.kind === 'extern' && !e.url) e.sure = 'Preliminärt';
-        if (await add(e)) n++;
+        if (await add(e)) n++; else dup++;
       }
-      for (const f of read) state.files[f.id] = f.lastModifiedDateTime;
-      Object.assign(cst, { last: new Date().toISOString(), added: n, files: read.length }); delete cst.error;
-      log(`Kund ${idx}: Claude ${read.length ? `läste ${read.length} ${read.length === 1 ? 'planeringsfil' : 'planeringsfiler'}${web ? ', letade på webben' : ''}` : 'letade på webben'} och lade till ${n} ${n === 1 ? 'händelse' : 'händelser'}${events.length - n ? ` (${events.length - n} fanns redan)` : ''}${skipped ? `, ${skipped} saknade giltigt datum` : ''}.`);
-    } catch (e) { errors++; cst.error = String(e.message).slice(0, 200); log(`Kund ${idx}: Claude-delen misslyckades (${cst.error}).`); }
-    finally { rmSync(dir, { recursive: true, force: true }); }
+    };
+    if (changed.length) {
+      const dir = mkdtempSync(path.join(tmpdir(), 'kalender-plans-'));
+      try {
+        mkdirSync(path.join(dir, 'plans'));
+        for (const f of changed) {
+          try { const d = await download(f); writeFileSync(path.join(dir, 'plans', d.name), d.buf); read.push(f); }
+          catch (e) { errors++; log(`Kund ${idx}: en planeringsfil kunde inte hämtas (${e.message}).`); }
+        }
+        if (read.length) {
+          await load();
+          const prompt = C.calPrompt({ client: c.name, today, existing: ex.items.map(x => ({ date: x.date, title: x.title })), brief: c.brief, where: 'job', plans: true, web: false });
+          const res = await claude({ prompt, cwd: dir, env, tools: ['Read', 'Glob'], disallowed: NO_WEB, turns: 25 });
+          const { events, skipped } = C.parseCalJson(res.text, { today, origin: 'Claude' });
+          skippedAll += skipped || 0; await take(events, 'plans');
+          for (const f of read) state.files[f.id] = f.lastModifiedDateTime;
+          done.push(`läste ${read.length} ${read.length === 1 ? 'planeringsfil' : 'planeringsfiler'}`);
+        }
+      } catch (e) { errors++; failed = String(e.message).slice(0, 200); log(`Kund ${idx}: Claude kunde inte läsa planeringsfilerna (${failed}).`); }
+      finally { rmSync(dir, { recursive: true, force: true }); }
+    }
+    if (web) {
+      const dir = mkdtempSync(path.join(tmpdir(), 'kalender-web-'));
+      try {
+        await load();
+        const prompt = C.calPrompt({ client: c.name, today, existing: ex.items.filter(x => x.kind === 'extern').map(x => ({ date: x.date, title: x.title })), brief: c.brief, where: 'job', plans: false, web: true });
+        const res = await claude({ prompt, cwd: dir, env, tools: ['WebSearch', 'WebFetch'], disallowed: NO_FILES, turns: 50 });
+        const { events, skipped } = C.parseCalJson(res.text, { today, origin: 'Claude' });
+        skippedAll += skipped || 0; await take(events, 'web');
+        done.push('letade på webben');
+      } catch (e) { errors++; failed = String(e.message).slice(0, 200); log(`Kund ${idx}: Claudes webbsökning misslyckades (${failed}).`); }
+      finally { rmSync(dir, { recursive: true, force: true }); }
+    }
+    Object.assign(cst, { last: new Date().toISOString(), added: n, files: read.length });
+    if (failed) cst.error = failed; else delete cst.error;
+    if (done.length) log(`Kund ${idx}: Claude ${done.join(' och ')} och lade till ${n} ${n === 1 ? 'händelse' : 'händelser'}${dup ? ` (${dup} fanns redan)` : ''}${skippedAll ? `, ${skippedAll} saknade giltigt datum` : ''}.`);
   }
   if (useClaude) state.claudeAt = t.toISOString();
   state.updated = new Date().toISOString();

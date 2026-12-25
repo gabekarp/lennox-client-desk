@@ -8,7 +8,7 @@
 // Loggen innehåller bara antal, aldrig kundnamn eller mötesrubriker.
 
 import { createRequire } from 'node:module';
-import { C, readConfig, graphClient, mergeClients, isMain } from './lib.mjs';
+import { C, readConfig, graphClient, mergeClients, isMain, hasJobLogin } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
 const docx = require('docx');
@@ -18,7 +18,7 @@ export { readConfig };
 export async function run({ env = process.env, fetch = globalThis.fetch, now = () => new Date(), sleep = ms => new Promise(r => setTimeout(r, ms)), log = console.log } = {}) {
   const CD = readConfig(env.CONFIG_FILE || undefined);
   const force = env.FORCE === 'true', manual = env.MANUAL === 'true', dry = env.DRY_RUN === 'true';
-  if (!env.AZURE_CLIENT_ID || !env.AZURE_CLIENT_SECRET || !CD.siteUrl) { log('Microsoft 365 är inte uppsatt än (GitHub-secrets eller siteUrl i config.js saknas) – hoppar över.'); return { skipped: 'not-configured' }; }
+  if (!hasJobLogin(env) || !CD.siteUrl) { log('Microsoft 365 är inte uppsatt än (AZURE_CLIENT_ID, federerad inloggning eller siteUrl i config.js saknas) – hoppar över.'); return { skipped: 'not-configured' }; }
   const start = now();
   if (!manual && !force && start.getDay() !== 1) { log('Inte måndag – inget att göra.'); return { skipped: 'not-monday' }; }
 
@@ -128,6 +128,7 @@ export async function run({ env = process.env, fetch = globalThis.fetch, now = (
     idx++;
     const ev = byClient.get(c.name), its = items[c.name];
     if (!c.webhook) continue;
+    if (!C.okWebhook(c.webhook)) { errors++; run.clients[c.name] = { posted: false, error: 'webhooken är inte en Teams-adress' }; log(`Kund ${idx}: webhooken är inte en adress för Teams-arbetsflöden – inget postat. Klistra in den igen under Inställningar › Kunder.`); continue; }
     if (!ev.length && !its.some(i => i.status !== 'Klar') && !C.upcomingExternal(cal[c.name], week).length) { run.clients[c.name] = { posted: false, skipped: 'inget att rapportera' }; continue; }
     const desk = CD.appUrl ? CD.appUrl.replace(/#.*$/, '') + '#c-' + c.slug : '';
     const model = C.updateModel({ client: c, week, events: ev, items: its, agendas, intro: cfg.intro, outro: cfg.outro, links: { list: c.listUrl, desk, folder: c.webUrl }, now: day,
