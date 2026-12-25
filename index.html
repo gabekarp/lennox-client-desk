@@ -2018,15 +2018,25 @@ async function resolveFolder(raw){
   let d=drives.filter(x=>{const r=rel(x).toLowerCase();return low===r||low.startsWith(r+'/')}).sort((a,b)=>rel(b).length-rel(a).length)[0];
   let folder=d?P.slice(rel(d).length).replace(/^\/+/,''):'';
   if(!d){
-    /* Sista utvägen: låt SharePoint själv slå upp mappen från adressen (t.ex. när biblioteket heter något annat i adressen än i listan). */
-    try{
-      const full=`https://${u.hostname}${encodeURI(P)}`, b=btoa(unescape(encodeURIComponent(full))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
-      const it=await g(`/shares/u!${b}/driveItem?$select=id,name,root,parentReference`);
-      d=drives.find(x=>x.id===it.parentReference?.driveId);
-      if(d) folder=it.root?'':(((it.parentReference?.path||'').split('root:')[1]||'')+'/'+it.name).replace(/^\/+/,'');
-    }catch{}
+    /* Låt SharePoint själv slå upp mappen från adressen (t.ex. när biblioteket heter något annat i adressen än i listan). */
+    for(const full of [`https://${u.hostname}${encodeURI(P)}`,String(raw).trim()]){
+      try{
+        const b=btoa(unescape(encodeURIComponent(full))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+        const it=await g(`/shares/u!${b}/driveItem?$select=id,name,root,parentReference`);
+        d=drives.find(x=>x.id===it.parentReference?.driveId);
+        if(d){folder=it.root?'':(((it.parentReference?.path||'').split('root:')[1]||'')+'/'+it.name).replace(/^\/+/,'');break}
+      }catch{}
+    }
   }
-  if(!d) throw new Error(`Hittar inget dokumentbibliotek för adressen på ${site.displayName}. Öppna mappen i SharePoint och kopiera adressen igen.`);
+  if(!d){
+    /* Sista utvägen: leta efter mappen (allt efter biblioteksnamnet i adressen) i varje bibliotek på webbplatsen. */
+    const rest=P.slice(sitePath.length).split('/').filter(Boolean).slice(1).join('/');
+    for(const x of rest?drives:[]){
+      const hit=await g(`/drives/${x.id}/root:/${enc(rest)}?$select=id,folder`,{ok404:true}).catch(()=>null);
+      if(hit?.folder){d=x;folder=rest;break}
+    }
+  }
+  if(!d) throw new Error(`Hittar inget dokumentbibliotek för adressen på ${site.displayName}. Bibliotek på webbplatsen: ${drives.map(x=>`${x.name} (${rel(x)})`).join(', ')||'inga'}. Adressen pekar på: ${P}.`);
   const root=folder?await g(`/drives/${d.id}/root:/${enc(folder)}?$select=id,folder`,{ok404:true}):await g(`/drives/${d.id}/root?$select=id`);
   if(!root) throw new Error(`Hittar inte mappen ”${folder}” i ${d.name}.`);
   const kids=(await gAll(`/drives/${d.id}/items/${root.id}/children?$top=200&$select=name,folder`)).filter(x=>x.folder&&!/^[_.]/.test(x.name));
