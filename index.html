@@ -2012,10 +2012,21 @@ async function resolveFolder(raw){
   const m=path.match(/^\/(sites|teams)\/[^/]+/i); if(!m) throw new Error('Hittar ingen webbplats (/sites/… eller /teams/…) i adressen.');
   const sitePath=m[0], site=await g(`/sites/${u.hostname}:${encodeURI(sitePath)}?$select=id,displayName,webUrl`);
   const drives=(await g(`/sites/${site.id}/drives?$select=id,name,webUrl`)).value, def=await g(`/sites/${site.id}/drive?$select=id`);
-  const rel=x=>decodeURIComponent(new URL(x.webUrl).pathname).replace(/\/+$/,'');
-  const d=drives.filter(x=>{const r=rel(x);return path===r||path.startsWith(r+'/')}).sort((a,b)=>rel(b).length-rel(a).length)[0];
+  /* SharePoint skiljer inte på stora och små bokstäver i adresser (LennoxPR = lennoxpr), och å/ä/ö kan vara kodade på två sätt. */
+  const P=path.normalize('NFC'), low=P.toLowerCase();
+  const rel=x=>decodeURIComponent(new URL(x.webUrl).pathname).normalize('NFC').replace(/\/+$/,'');
+  let d=drives.filter(x=>{const r=rel(x).toLowerCase();return low===r||low.startsWith(r+'/')}).sort((a,b)=>rel(b).length-rel(a).length)[0];
+  let folder=d?P.slice(rel(d).length).replace(/^\/+/,''):'';
+  if(!d){
+    /* Sista utvägen: låt SharePoint själv slå upp mappen från adressen (t.ex. när biblioteket heter något annat i adressen än i listan). */
+    try{
+      const full=`https://${u.hostname}${encodeURI(P)}`, b=btoa(unescape(encodeURIComponent(full))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+      const it=await g(`/shares/u!${b}/driveItem?$select=id,name,root,parentReference`);
+      d=drives.find(x=>x.id===it.parentReference?.driveId);
+      if(d) folder=it.root?'':(((it.parentReference?.path||'').split('root:')[1]||'')+'/'+it.name).replace(/^\/+/,'');
+    }catch{}
+  }
   if(!d) throw new Error(`Hittar inget dokumentbibliotek för adressen på ${site.displayName}. Öppna mappen i SharePoint och kopiera adressen igen.`);
-  const folder=path.slice(rel(d).length).replace(/^\/+/,'');
   const root=folder?await g(`/drives/${d.id}/root:/${enc(folder)}?$select=id,folder`,{ok404:true}):await g(`/drives/${d.id}/root?$select=id`);
   if(!root) throw new Error(`Hittar inte mappen ”${folder}” i ${d.name}.`);
   const kids=(await gAll(`/drives/${d.id}/items/${root.id}/children?$top=200&$select=name,folder`)).filter(x=>x.folder&&!/^[_.]/.test(x.name));
