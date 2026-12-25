@@ -5,17 +5,17 @@
    Kalender och tid för måndagsjobbet och Fortnox Client-ID ställs in i Klientdesk › Inställningar. */
 window.CLIENT_DESK = {
   // Appregistreringen "Klientdesk" i Microsoft Entra (översiktssidan)
-  clientId: '',          // Application (client) ID
-  tenantId: '',          // Directory (tenant) ID
+  clientId: '801cacf7-2b63-435a-97ce-757b9c67683e',          // Application (client) ID
+  tenantId: '02022748-1bc7-48d4-b46c-1f822f81fcf8',          // Directory (tenant) ID
 
   // Administratörer som alltid har full åtkomst, med e-posten de loggar in med.
   // Fler administratörer och alla användare läggs till under Inställningar › Användare.
-  admins: [],
+  admins: ['karin.ander@lennoxpr.se'],
 
   // SharePoint: webbplatsen och mappen som har en mapp per kund
-  siteUrl: '',
+  siteUrl: 'https://lennoxpr.sharepoint.com/sites/LennoxPR',
   library: '',            // dokumentbibliotekets namn; tomt = standardbiblioteket
-  clientsFolder: '',
+  clientsFolder: '2. Kunder',
 
   // Länkar
   appUrl: 'https://lennox-pr.github.io/lennox-client-desk/',
