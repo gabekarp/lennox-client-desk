@@ -14,7 +14,7 @@ Projektdesk för Lennox PR:s kundarbete, byggd på Microsoft 365.
 - **Kalender per kund**: möten, uppgifter med datum, planerade aktiviteter ur årsplaner och workshops, kundens egna händelser och externa händelser att känna till eller nyhetshaka på, färgkodade per typ. Claude fyller på varje vecka, och du kan hämta in mer från kundens Claude-projekt.
 - **I Teams**: varje kanal har kundens uppgiftslista som flik, där vem som helst kan ändra status. Svar på veckouppdateringen syns i Klientdesk och kan göras om till uppgifter med ett klick.
 
-Adress: **https://gabekarp.github.io/lennox-client-desk/**
+Adress: **https://lennox-pr.github.io/lennox-client-desk/**
 
 ## Så hänger det ihop
 
@@ -48,7 +48,7 @@ Själva sidan går att nå för alla som har adressen, men den innehåller ingen
 I **entra.microsoft.com → Appregistreringar → Ny registrering**:
 
 1. Namn: `Klientdesk`. Kontotyper: **endast den här organisationskatalogen**.
-2. Omdirigerings-URI: **Ensidesprogram (SPA)**, `https://gabekarp.github.io/lennox-client-desk/`
+2. Omdirigerings-URI: **Ensidesprogram (SPA)**, `https://lennox-pr.github.io/lennox-client-desk/`
 3. **API-behörigheter → Lägg till → Microsoft Graph → Delegerade behörigheter**:
 
    | Behörighet | Varför |
@@ -64,7 +64,7 @@ I **entra.microsoft.com → Appregistreringar → Ny registrering**:
 4. Klicka **Bevilja administratörsmedgivande**.
 5. Notera **Program-ID (klient)** och **Katalog-ID (klientorganisation)**. De fylls i på Kom igång-sidan i steg 4.
 
-Lägg gärna till `https://gabekarp.github.io/lennox-client-desk/index.html` som en andra omdirigerings-URI, ifall någon öppnar sidan med den adressen.
+Lägg gärna till `https://lennox-pr.github.io/lennox-client-desk/index.html` som en andra omdirigerings-URI, ifall någon öppnar sidan med den adressen.
 
 Appen agerar bara som den som är inloggad och kommer inte åt något den personen inte redan kan öppna.
 
@@ -166,7 +166,7 @@ Kräver att Lennox Fortnox har licens för tidredovisning och en integrationslic
 
 1. **Registrera appen i Fortnox.** Logga in på [Fortnox utvecklarportal](https://apps.fortnox.se/developer) med ett Fortnox-konto. Det kan vara ett eget utvecklarkonto, det behöver inte vara Lennox. Skapa en app som heter `Klientdesk`:
    - Behörigheter: **Tidredovisning** (`timereporting`) och **Företagsinformation** (`companyinformation`).
-   - Omdirigerings-URI: `https://gabekarp.github.io/lennox-client-desk/fortnox.html`
+   - Omdirigerings-URI: `https://lennox-pr.github.io/lennox-client-desk/fortnox.html`
    - Slå på **servicekonto**, alltså att bara en administratör kan aktivera.
    - Kopiera **Client-ID** och **Client-Secret**.
 2. Lägg in Client-ID i Klientdesk under **Inställningar → Fortnox**. Det är inte hemligt.
@@ -349,7 +349,7 @@ Kolumnen läggs till automatiskt i befintliga listor första gången någon som 
 
 | Problem | Lösning |
 |---|---|
-| *AADSTS50011 … redirect URI* vid inloggning | Adressen i webbläsaren måste vara exakt `https://gabekarp.github.io/lennox-client-desk/`, med snedstreck sist. |
+| *AADSTS50011 … redirect URI* vid inloggning | Adressen i webbläsaren måste vara exakt `https://lennox-pr.github.io/lennox-client-desk/`, med snedstreck sist. |
 | *Kräver administratörsgodkännande* | En administratör behöver bevilja medgivande i appregistreringen. |
 | Inga kunder | Kontrollera `siteUrl`, `library` och `clientsFolder` i `config.js`, eller töm dem och använd Kom igång-sidan igen. |
 | Måndagsjobbet: *N gick inte att läsa* | Några i projektgrupperna är inte med i gruppen som jobbet har kalenderåtkomst till. Be IT lägga till dem (steg 3.5). |

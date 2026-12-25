@@ -18,6 +18,6 @@ window.CLIENT_DESK = {
   clientsFolder: '',
 
   // Länkar
-  appUrl: 'https://gabekarp.github.io/lennox-client-desk/',
-  repo: 'gabekarp/lennox-client-desk'
+  appUrl: 'https://lennox-pr.github.io/lennox-client-desk/',
+  repo: 'Lennox-PR/lennox-client-desk'
 };
